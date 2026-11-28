@@ -6,6 +6,7 @@ import "@tempi-marathon/ha-panel-ui/components/badge/badge.js";
 import "@tempi-marathon/ha-panel-ui/components/button/button.js";
 import "@tempi-marathon/ha-panel-ui/components/checkbox/checkbox.js";
 import "@tempi-marathon/ha-panel-ui/components/data-table/data-table.js";
+import { formatHassError } from "@tempi-marathon/ha-panel-ui/helpers/errors.js";
 import { confirm as confirmDialog } from "@tempi-marathon/ha-panel-ui/components/confirm/confirm.js";
 import "@tempi-marathon/ha-panel-ui/components/filter-bar/filter-bar.js";
 import "@tempi-marathon/ha-panel-ui/components/form/form-section.js";
@@ -42,11 +43,7 @@ import {
   scanProductBarcode,
   type ScanHandle,
 } from "./barcode-scan";
-import {
-  BARCODE_NOT_FOUND_MESSAGE,
-  formatHassError,
-  isBarcodeNotFound,
-} from "./errors";
+import { BARCODE_NOT_FOUND_MESSAGE, isBarcodeNotFound } from "./errors";
 import {
   filterAndSortItems,
   formatItemMeasure,
@@ -65,7 +62,7 @@ import {
   householdFromSettings,
   petFoodBreakdown,
 } from "./household";
-import { statusLabel, t } from "./localize";
+import { createPanelLocalize, statusLabel } from "./localize";
 import { panelViewState, SORTS, type PanelSort } from "./view_state";
 import { readinessTone } from "./readiness_tone";
 import type { HomeAssistant } from "./types";
@@ -161,6 +158,7 @@ export class ReadyHomePanel extends LitElement {
   private _connected = false;
   private _scanHandle: ScanHandle | null = null;
   private _viewHydrated = false;
+  private _localize = createPanelLocalize(() => this.hass);
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -302,11 +300,11 @@ export class ReadyHomePanel extends LitElement {
   }
 
   private _t(key: string, vars?: Record<string, string | number>): string {
-    return t(this.hass, key, vars);
+    return this._localize(key, vars);
   }
 
   private _statusLabel(status: string): string {
-    return statusLabel(this.hass, status);
+    return statusLabel(this._localize, status);
   }
 
   /** Filter definitions for the filter bar (status chips, then one list per field). */

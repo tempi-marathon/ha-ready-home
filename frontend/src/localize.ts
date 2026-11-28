@@ -1,8 +1,10 @@
 /** Panel UI strings (en / nl). Entity/config translations live in HA JSON. */
 
+import {
+  createLocalize,
+  type Localize,
+} from "@tempi-marathon/ha-panel-ui/helpers/localize.js";
 import type { HomeAssistant } from "./types";
-
-export type PanelLang = "en" | "nl";
 
 const EN: Record<string, string> = {
   "status.expired": "Expired",
@@ -220,35 +222,25 @@ const NL: Record<string, string> = {
   "error.generic": "Er ging iets mis",
 };
 
-const TABLES: Record<PanelLang, Record<string, string>> = { en: EN, nl: NL };
 
-export function panelLanguage(hass: HomeAssistant | undefined | null): PanelLang {
-  const raw =
-    hass?.locale?.language || hass?.language || "en";
-  const base = String(raw).toLowerCase().split("-")[0];
-  return base === "nl" ? "nl" : "en";
+/** Localize panel strings in the language Home Assistant reports (nl or English). */
+export function createPanelLocalize(
+  getHass: () => HomeAssistant | undefined | null,
+): Localize<string> {
+  return createLocalize<string>(
+    { en: EN, nl: NL },
+    {
+      language: () => {
+        const hass = getHass();
+        return hass?.locale?.language || hass?.language || "en";
+      },
+    },
+  );
 }
 
-export function t(
-  hass: HomeAssistant | undefined | null,
-  key: string,
-  vars?: Record<string, string | number>,
-): string {
-  const lang = panelLanguage(hass);
-  let text = TABLES[lang][key] ?? TABLES.en[key] ?? key;
-  if (vars) {
-    for (const [name, value] of Object.entries(vars)) {
-      text = text.replaceAll(`{${name}}`, String(value));
-    }
-  }
-  return text;
-}
-
-export function statusLabel(
-  hass: HomeAssistant | undefined | null,
-  status: string,
-): string {
+/** Translated status label, or the raw status when it has no translation. */
+export function statusLabel(localize: Localize<string>, status: string): string {
   const key = `status.${status}`;
-  const translated = t(hass, key);
+  const translated = localize(key);
   return translated === key ? status : translated;
 }
