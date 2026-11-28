@@ -1,11 +1,14 @@
 /** Ready Home sidebar management panel. */
 
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, html, nothing } from "lit";
+import { MDI_CLIPBOARD_CHECK, MDI_DOTS_VERTICAL, MDI_FOOD, MDI_MENU, MDI_PAW, MDI_SHIELD_CHECK, MDI_WATER, STOCK_UNITS, ucfirst } from "./panel_constants";
+import { panelStyles } from "./panel_styles";
 import { property, state } from "lit/decorators.js";
 import "@tempi-marathon/ha-panel-ui/components/badge/badge.js";
 import "@tempi-marathon/ha-panel-ui/components/button/button.js";
 import "@tempi-marathon/ha-panel-ui/components/checkbox/checkbox.js";
 import "@tempi-marathon/ha-panel-ui/components/data-table/data-table.js";
+import { formatHassError } from "@tempi-marathon/ha-panel-ui/helpers/errors.js";
 import { confirm as confirmDialog } from "@tempi-marathon/ha-panel-ui/components/confirm/confirm.js";
 import "@tempi-marathon/ha-panel-ui/components/filter-bar/filter-bar.js";
 import "@tempi-marathon/ha-panel-ui/components/form/form-section.js";
@@ -42,11 +45,7 @@ import {
   scanProductBarcode,
   type ScanHandle,
 } from "./barcode-scan";
-import {
-  BARCODE_NOT_FOUND_MESSAGE,
-  formatHassError,
-  isBarcodeNotFound,
-} from "./errors";
+import { BARCODE_NOT_FOUND_MESSAGE, isBarcodeNotFound } from "./errors";
 import {
   filterAndSortItems,
   formatItemMeasure,
@@ -60,14 +59,13 @@ import {
   sortedOptionList,
 } from "./inventory_view";
 import { type HeaderAction, headerActions } from "./header_actions";
-import {
-  foodBreakdown,
-  householdFromSettings,
-  petFoodBreakdown,
-} from "./household";
-import { statusLabel, t } from "./localize";
+import { createPanelLocalize, statusLabel } from "./localize";
 import { panelViewState, SORTS, type PanelSort } from "./view_state";
 import { readinessTone } from "./readiness_tone";
+import { renderCompletenessDialog, renderReadinessDialog } from "./views/explain_dialogs";
+import { renderHouseholdDialog } from "./views/household_dialog";
+import { renderItemDialog } from "./views/item_dialog";
+import { renderTemplateDialog } from "./views/template_dialog";
 import type { HomeAssistant } from "./types";
 
 const PANEL_TAG = "ready-home-panel";
@@ -76,40 +74,6 @@ const BRAND_LOGO_URL = `${BRAND_BASE}/logo.png`;
 const BRAND_LOGO_2X_URL = `${BRAND_BASE}/logo@2x.png`;
 const BRAND_DARK_LOGO_URL = `${BRAND_BASE}/dark_logo.png`;
 const BRAND_DARK_LOGO_2X_URL = `${BRAND_BASE}/dark_logo@2x.png`;
-
-/** mdi:menu — open HA sidebar on narrow layouts. */
-const MDI_MENU =
-  "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
-/** mdi:close — dismiss dialog. */
-/** mdi:dots-vertical — overflow menu trigger. */
-const MDI_DOTS_VERTICAL =
-  "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z";
-const MDI_CLOSE =
-  "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
-/** mdi:shield-check — overall readiness. */
-const MDI_SHIELD_CHECK =
-  "M10,17L6,13L7.41,11.59L10,14.17L16.59,7.58L18,9M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z";
-/** mdi:water — water readiness. */
-const MDI_WATER =
-  "M12,20A6,6 0 0,1 6,14C6,10 12,3.25 12,3.25C12,3.25 18,10 18,14A6,6 0 0,1 12,20Z";
-/** mdi:food — food readiness. */
-const MDI_FOOD =
-  "M18.06 23H19.72C20.56 23 21.25 22.35 21.35 21.53L23 5.05H18V1H16.03V5.05H11.06L11.36 7.39C13.07 7.86 14.67 8.71 15.63 9.65C17.07 11.07 18.06 12.54 18.06 14.94V23M1 22V21H16.03V22C16.03 22.54 15.58 23 15 23H2C1.45 23 1 22.54 1 22M16.03 15C16.03 7 1 7 1 15H16.03M1 17H16V19H1V17Z";
-/** mdi:paw — pet food readiness. */
-const MDI_PAW =
-  "M8.35,3C9.53,2.83 10.78,4.12 11.14,5.9C11.5,7.67 10.85,9.25 9.67,9.43C8.5,9.61 7.24,8.32 6.88,6.54C6.5,4.77 7.17,3.19 8.35,3M15.5,3C16.69,3.19 17.35,4.77 17,6.54C16.62,8.32 15.37,9.61 14.19,9.43C13,9.25 12.35,7.67 12.71,5.9C13.08,4.12 14.33,2.83 15.5,3M3,7.6C4.14,7.11 5.69,8 6.5,9.55C7.26,11.13 7,12.79 5.87,13.28C4.74,13.77 3.2,12.89 2.41,11.32C1.62,9.75 1.9,8.08 3,7.6M21,7.6C22.1,8.08 22.38,9.75 21.59,11.32C20.8,12.89 19.26,13.77 18.13,13.28C17,12.79 16.74,11.13 17.5,9.55C18.31,8 19.86,7.11 21,7.6M19.33,18.38C19.37,19.32 18.65,20.36 17.79,20.75C16,21.57 13.88,19.87 11.89,19.87C9.9,19.87 7.76,21.64 6,20.75C5,20.26 4.31,18.96 4.44,17.88C4.62,16.39 6.41,15.59 7.47,14.5C8.88,13.09 9.88,10.44 11.89,10.44C13.89,10.44 14.95,13.05 16.3,14.5C17.41,15.72 19.26,16.75 19.33,18.38Z";
-/** mdi:clipboard-check — category completeness. */
-const MDI_CLIPBOARD_CHECK =
-  "M10,17L6,13L7.41,11.59L10,14.17L16.59,7.58L18,9M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3Z";
-
-const STOCK_UNITS = ["box", "pack", "piece"] as const;
-const CONTENTS_UNITS = ["gram", "kilogram", "liter", "milliliter"] as const;
-const PRIORITIES = ["essential", "important", "optional"] as const;
-
-function ucfirst(value: string): string {
-  if (!value) return value;
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
 
 const TEMPLATE_NOTICE_MS = 6000;
 
@@ -129,8 +93,8 @@ export class ReadyHomePanel extends LitElement {
     config?: Record<string, unknown>;
   };
 
-  @state() private _snapshot: Snapshot | null = null;
-  @state() private _settings: SettingsDto | null = null;
+  @state() _snapshot: Snapshot | null = null;
+  @state() _settings: SettingsDto | null = null;
   @state() private _search = "";
   @state() private _filterStatus = "all";
   @state() private _filterLocation = "";
@@ -138,22 +102,22 @@ export class ReadyHomePanel extends LitElement {
   @state() private _filterReadiness = "";
   @state() private _sort: PanelSort = "name";
   @state() private _dialogOpen = false;
-  @state() private _editing: InventoryItemDto | null = null;
-  @state() private _form: Record<string, string> = {};
-  @state() private _error = "";
-  @state() private _barcodeError = "";
-  @state() private _fieldErrors: Record<string, string> = {};
-  @state() private _saving = false;
-  @state() private _scanning = false;
+  @state() _editing: InventoryItemDto | null = null;
+  @state() _form: Record<string, string> = {};
+  @state() _error = "";
+  @state() _barcodeError = "";
+  @state() _fieldErrors: Record<string, string> = {};
+  @state() _saving = false;
+  @state() _scanning = false;
   @state() private _pendingRemoveIds: string[] = [];
   @state() private _completenessOpen = false;
   @state() private _moreOpen = false;
   @state() private _readinessOpen = false;
   @state() private _householdModal: "food" | "pet_food" | null = null;
   @state() private _templateOpen = false;
-  @state() private _templates: KitTemplateDto[] = [];
-  @state() private _templateBusy = false;
-  @state() private _templateUnchecked: Record<string, Set<string>> = {};
+  @state() _templates: KitTemplateDto[] = [];
+  @state() _templateBusy = false;
+  @state() _templateUnchecked: Record<string, Set<string>> = {};
   @state() private _templateNotice = "";
   private _templateNoticeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -161,6 +125,7 @@ export class ReadyHomePanel extends LitElement {
   private _connected = false;
   private _scanHandle: ScanHandle | null = null;
   private _viewHydrated = false;
+  private _localize = createPanelLocalize(() => this.hass);
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -215,7 +180,7 @@ export class ReadyHomePanel extends LitElement {
   }
 
   /** Admins can mutate inventory; other logged-in users are read-only. */
-  private _canWrite(): boolean {
+  _canWrite(): boolean {
     return this.hass?.user?.is_admin === true;
   }
 
@@ -301,12 +266,12 @@ export class ReadyHomePanel extends LitElement {
     return itemStatus(item, this._snapshot?.buckets);
   }
 
-  private _t(key: string, vars?: Record<string, string | number>): string {
-    return t(this.hass, key, vars);
+  _t(key: string, vars?: Record<string, string | number>): string {
+    return this._localize(key, vars);
   }
 
   private _statusLabel(status: string): string {
-    return statusLabel(this.hass, status);
+    return statusLabel(this._localize, status);
   }
 
   /** Filter definitions for the filter bar (status chips, then one list per field). */
@@ -376,12 +341,12 @@ export class ReadyHomePanel extends LitElement {
     this._persistViewState();
   };
 
-  private _pct(value: number | null | undefined): string {
+  _pct(value: number | null | undefined): string {
     if (value == null || Number.isNaN(Number(value))) return "—";
     return `${Math.round(Number(value))}%`;
   }
 
-  private _completenessPercent(): number | null {
+  _completenessPercent(): number | null {
     const raw = this._snapshot?.completeness?.overall_percent;
     if (raw == null || Number.isNaN(Number(raw))) return null;
     return Number(raw);
@@ -395,7 +360,7 @@ export class ReadyHomePanel extends LitElement {
     return `${days}d`;
   }
 
-  private _formatAmount(value: number | null | undefined, unit: string): string {
+  _formatAmount(value: number | null | undefined, unit: string): string {
     if (value == null || Number.isNaN(Number(value))) return "—";
     const n = Number(value);
     const rounded =
@@ -481,7 +446,7 @@ export class ReadyHomePanel extends LitElement {
     );
   };
 
-  private _optionList(options: string[], current: string): string[] {
+  _optionList(options: string[], current: string): string[] {
     return sortedOptionList(options, current);
   }
 
@@ -613,7 +578,7 @@ export class ReadyHomePanel extends LitElement {
     items[(current + step + items.length) % items.length].focus();
   };
 
-  private _mdButton(
+  _mdButton(
     label: string,
     opts: {
       variant?: "filled" | "outlined" | "text" | "danger-text";
@@ -812,13 +777,13 @@ export class ReadyHomePanel extends LitElement {
       </div>
 
       <div class="overlays"></div>
-      ${this._dialogOpen ? this._renderDialog() : nothing}
-      ${this._completenessOpen ? this._renderCompletenessDialog() : nothing}
-      ${this._readinessOpen ? this._renderReadinessDialog() : nothing}
+      ${this._dialogOpen ? renderItemDialog(this) : nothing}
+      ${this._completenessOpen ? renderCompletenessDialog(this) : nothing}
+      ${this._readinessOpen ? renderReadinessDialog(this) : nothing}
       ${this._householdModal
-        ? this._renderHouseholdDialog(this._householdModal)
+        ? renderHouseholdDialog(this, this._householdModal)
         : nothing}
-      ${this._templateOpen ? this._renderTemplateDialog() : nothing}
+      ${this._templateOpen ? renderTemplateDialog(this) : nothing}
     `;
   }
 
@@ -858,7 +823,7 @@ export class ReadyHomePanel extends LitElement {
     return contentsToLiters(amount, unit);
   }
 
-  private _formatMeasureNumber(value: number): string {
+  _formatMeasureNumber(value: number): string {
     const n = Number(value);
     if (Number.isNaN(n)) return "—";
     return Math.abs(n - Math.round(n)) < 0.05
@@ -866,18 +831,18 @@ export class ReadyHomePanel extends LitElement {
       : String(Math.round(n * 100) / 100);
   }
 
-  private _contentsUnitLabel(unit: string): string {
+  _contentsUnitLabel(unit: string): string {
     return ucfirst(unit || "unit");
   }
 
-  private _formTotalContents(): number | null {
+  _formTotalContents(): number | null {
     const qty = this._parseDecimal(this._form.quantity || "0");
     const contents = this._parseDecimal(this._form.contents_per_unit || "");
     if (!this._form.contents_per_unit || Number.isNaN(contents)) return null;
     return qty * contents;
   }
 
-  private _formTotalCalories(): number | null {
+  _formTotalCalories(): number | null {
     const total = this._formTotalContents();
     const cal = this._parseDecimal(this._form.calories_per_content || "");
     if (total == null || !this._form.calories_per_content || Number.isNaN(cal)) {
@@ -886,7 +851,7 @@ export class ReadyHomePanel extends LitElement {
     return total * cal;
   }
 
-  private _formTotalLiters(): number | null {
+  _formTotalLiters(): number | null {
     const total = this._formTotalContents();
     if (total == null || !this._form.contents_unit) return null;
     return this._contentsToLiters(total, this._form.contents_unit);
@@ -932,7 +897,7 @@ export class ReadyHomePanel extends LitElement {
     this._householdModal = which;
   }
 
-  private _closeHousehold = () => {
+  _closeHousehold = () => {
     const which = this._householdModal;
     if (!which) return;
     this._householdModal = null;
@@ -942,97 +907,6 @@ export class ReadyHomePanel extends LitElement {
         ?.focus(),
     );
   };
-
-  private _renderHouseholdDialog(which: "food" | "pet_food") {
-    const h = householdFromSettings(this._settings);
-    const title = this._t(
-      which === "food" ? "household.food_title" : "household.pet_food_title",
-    );
-    return html`
-      <hpu-modal
-        class="household-dialog"
-        open
-        heading=${title}
-        @hpu-close=${this._closeHousehold}
-      >
-        ${!h
-          ? html`<p class="field-hint">${this._t("household.not_configured")}</p>`
-          : which === "food"
-            ? this._renderFoodTable(h)
-            : this._renderPetFoodTable(h)}
-      </hpu-modal>
-    `;
-  }
-
-  private _renderFoodTable(h: NonNullable<ReturnType<typeof householdFromSettings>>) {
-    const f = foodBreakdown(h);
-    const days = Math.round(f.days * 10) / 10;
-    return html`
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>${this._t("household.category")}</th>
-              <th>${this._t("household.count")}</th>
-              <th>${this._t("household.per_person")}</th>
-              <th>${this._t("household.subtotal")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${f.rows.map(
-              (r) => html`<tr>
-                <td>${this._t(`household.${r.key}`)}</td>
-                <td>${r.count}</td>
-                <td>${this._formatAmount(r.caloriesPerPerson, "kcal")}</td>
-                <td>${this._formatAmount(r.caloriesSubtotal, "kcal")}</td>
-              </tr>`,
-            )}
-            <tr>
-              <th colspan="3">${this._t("household.total_per_day")}</th>
-              <td>${this._formatAmount(f.dailyTotal, "kcal")}</td>
-            </tr>
-            <tr>
-              <th colspan="3">${this._t("household.total_period", { days })}</th>
-              <td>${this._formatAmount(f.periodTotal, "kcal")}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  private _renderPetFoodTable(h: NonNullable<ReturnType<typeof householdFromSettings>>) {
-    const p = petFoodBreakdown(h);
-    const days = Math.round(p.days * 10) / 10;
-    return html`
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>${this._t("household.pet")}</th>
-              <th>${this._t("household.food_per_day")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${p.rows.map(
-              (r) => html`<tr>
-                <td>${r.name}${r.type ? html` (${r.type})` : nothing}</td>
-                <td>${this._formatAmount(r.foodPerDay, "g")}</td>
-              </tr>`,
-            )}
-            <tr>
-              <th>${this._t("household.total_per_day")}</th>
-              <td>${this._formatAmount(p.dailyTotal, "g")}</td>
-            </tr>
-            <tr>
-              <th>${this._t("household.pet_food_period", { days })}</th>
-              <td>${this._formatAmount(p.periodTotal, "g")}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
 
   private _columns(): Column<InventoryItemDto>[] {
     const write = this._canWrite();
@@ -1073,262 +947,15 @@ export class ReadyHomePanel extends LitElement {
     ];
   }
 
-  private _formReadiness(): ReadinessKind {
+  _formReadiness(): ReadinessKind {
     return this._readinessKind(this._form.category || "");
   }
 
-  private _showCaloriesField(): boolean {
+  _showCaloriesField(): boolean {
     return showCaloriesField(this._formReadiness());
   }
 
-  private _renderDialog() {
-    const f = this._form;
-    const locations = this._optionList(
-      this._settings?.locations ?? [],
-      f.location || "",
-    );
-    const categories = this._optionList(
-      this._settings?.categories ?? [],
-      f.category || "",
-    );
-    const kind = this._formReadiness();
-    const totalContents = this._formTotalContents();
-    const totalLiters = this._formTotalLiters();
-    const totalCalories = this._formTotalCalories();
-    const contentsLabel = this._contentsUnitLabel(f.contents_unit || "unit");
-    let qtyHint = "";
-    if (totalContents != null && f.contents_unit) {
-      qtyHint = `Total on hand: ${this._formatMeasureNumber(totalContents)} ${contentsLabel}`;
-      if (totalLiters != null) {
-        qtyHint += ` · ${this._formatMeasureNumber(totalLiters)} L`;
-      }
-      if (totalCalories != null) {
-        qtyHint += ` · ${this._formatMeasureNumber(totalCalories)} kcal`;
-      }
-    }
-
-    const write = this._canWrite();
-    const dialogTitle = this._editing
-      ? write
-        ? this._t("dialog.edit_title")
-        : this._t("dialog.edit_title")
-      : this._t("dialog.add_title");
-
-    return html`
-      <hpu-modal
-        open
-        heading=${dialogTitle}
-        @hpu-close=${(e: CustomEvent<{ reason: string }>) => {
-          // A stray click outside must not throw away what was typed.
-          if (e.detail.reason === "backdrop") {
-            e.preventDefault();
-            return;
-          }
-          this._closeDialog();
-        }}
-      >
-        <hpu-form
-          @hpu-submit=${() => void this._save()}
-          @hpu-invalid=${() => void this._save()}
-        >
-          <hpu-form-section heading="Details" plain>
-            <div class="barcode-row">
-              ${this._textField("barcode", this._t("field.barcode"), {
-                write,
-                error: this._barcodeError,
-              })}
-              ${write
-                ? html`
-                    ${this._mdButton(this._t("action.scan"), {
-                      variant: "outlined",
-                      disabled: this._scanning,
-                      onClick: () => void this._scanBarcode(),
-                    })}
-                    ${this._mdButton(this._t("action.lookup"), {
-                      variant: "outlined",
-                      disabled: this._scanning || !(f.barcode || "").trim(),
-                      onClick: () => void this._lookupBarcode(),
-                    })}
-                  `
-                : nothing}
-            </div>
-            ${this._textField("name", "Name", { write, required: write })}
-            <div class="row2">
-              ${this._selectField(
-                "location",
-                "Location",
-                locations.map((l) => ({ value: l, label: l })),
-                { write, required: write, placeholder: "Select location" },
-              )}
-              ${this._selectField(
-                "category",
-                "Category",
-                categories.map((c) => ({ value: c, label: c })),
-                { write, required: write, placeholder: "Select category" },
-              )}
-            </div>
-            ${this._selectField(
-              "priority",
-              this._t("field.priority"),
-              PRIORITIES.map((p) => ({
-                value: p,
-                label: this._t(`priority.${p}`),
-              })),
-              { write, fallback: "important" },
-            )}
-            ${this._textField("notes", this._t("field.notes"), { write })}
-          </hpu-form-section>
-
-          <hpu-form-section heading="Stock" plain>
-            <div class="row3">
-              ${this._textField("quantity", "Quantity", {
-                write,
-                required: write,
-                inputmode: "decimal",
-                fallback: "1",
-                hint: qtyHint,
-              })}
-              ${this._textField("desired_quantity", "Desired quantity", {
-                write,
-                inputmode: "decimal",
-                fallback: "0",
-              })}
-              ${this._selectField(
-                "unit",
-                "Unit",
-                STOCK_UNITS.map((u) => ({ value: u, label: ucfirst(u) })),
-                { write, required: write, fallback: "piece" },
-              )}
-            </div>
-            <div class="row2">
-              ${this._textField("contents_per_unit", "Contents per unit", {
-                write,
-                required:
-                  write &&
-                  (kind === "food" || kind === "water" || kind === "pet_food"),
-                inputmode: "decimal",
-                hint: "How much is in one bottle, can, or pack?",
-              })}
-              ${this._selectField(
-                "contents_unit",
-                "Contents unit",
-                CONTENTS_UNITS.map((u) => ({ value: u, label: ucfirst(u) })),
-                {
-                  write,
-                  required:
-                    write &&
-                    (kind === "food" || kind === "water" || kind === "pet_food"),
-                  placeholder: "Select unit",
-                  hint: "Liter, milliliter, gram, or kilogram for one stock unit.",
-                },
-              )}
-            </div>
-            ${this._showCaloriesField()
-              ? this._textField(
-                  "calories_per_content",
-                  `Calories (kcal) per ${contentsLabel}`,
-                  {
-                    write,
-                    required: write && kind === "food",
-                    inputmode: "decimal",
-                    hint: `Calories per contents unit${
-                      totalCalories != null
-                        ? ` · Total calories on hand: ${this._formatMeasureNumber(totalCalories)} kcal`
-                        : ""
-                    }`,
-                  },
-                )
-              : nothing}
-            ${kind === "none"
-              ? html`<div class="field-hint">
-                  Category is not mapped to food, water or pet food — this item will not
-                  count toward readiness.
-                </div>`
-              : nothing}
-          </hpu-form-section>
-
-          <hpu-form-section heading="Dates" plain>
-            ${this._textField("expiry_date", "Expiry", { write, type: "date" })}
-          </hpu-form-section>
-
-          ${this._error
-            ? html`<div class="error" role="alert">${this._error}</div>`
-            : nothing}
-        </hpu-form>
-        <div slot="actions">
-          ${this._mdButton(
-            write ? this._t("action.cancel") : this._t("action.close"),
-            {
-              variant: "text",
-              onClick: this._closeDialog,
-            },
-          )}
-          ${write
-            ? this._mdButton(this._t("action.save"), {
-                variant: "filled",
-                disabled: this._saving,
-                onClick: () => void this._save(),
-              })
-            : nothing}
-        </div>
-      </hpu-modal>
-    `;
-  }
-
-  private _textField(
-    key: string,
-    label: string,
-    o: {
-      write: boolean;
-      required?: boolean;
-      type?: "text" | "date";
-      inputmode?: string;
-      hint?: string;
-      error?: string;
-      fallback?: string;
-    },
-  ) {
-    return html`<hpu-input
-      name=${key}
-      label=${label}
-      type=${o.type ?? "text"}
-      inputmode=${o.inputmode ?? ""}
-      hint=${o.hint ?? ""}
-      error=${o.error ?? this._fieldErrors[key] ?? ""}
-      ?required=${o.required ?? false}
-      ?disabled=${!o.write}
-      .value=${this._form[key] || o.fallback || ""}
-      @hpu-input=${this._onField(key)}
-    ></hpu-input>`;
-  }
-
-  private _selectField(
-    key: string,
-    label: string,
-    options: { value: string; label: string }[],
-    o: {
-      write: boolean;
-      required?: boolean;
-      placeholder?: string;
-      hint?: string;
-      fallback?: string;
-    },
-  ) {
-    return html`<hpu-select
-      name=${key}
-      label=${label}
-      placeholder=${o.placeholder ?? ""}
-      hint=${o.hint ?? ""}
-      error=${this._fieldErrors[key] ?? ""}
-      ?required=${o.required ?? false}
-      ?disabled=${!o.write}
-      .options=${options}
-      .value=${this._form[key] || o.fallback || ""}
-      @hpu-change=${this._onField(key)}
-    ></hpu-select>`;
-  }
-
-  private _onField(key: string) {
+  _onField(key: string) {
     return (e: Event) => {
       const value = (e as CustomEvent<{ value: string }>).detail.value;
       this._form = { ...this._form, [key]: value };
@@ -1386,7 +1013,7 @@ export class ReadyHomePanel extends LitElement {
     this._readinessOpen = true;
   };
 
-  private _closeReadiness = () => {
+  _closeReadiness = () => {
     this._readinessOpen = false;
     void this.updateComplete.then(() =>
       this.shadowRoot
@@ -1395,26 +1022,11 @@ export class ReadyHomePanel extends LitElement {
     );
   };
 
-  private _renderReadinessDialog() {
-    const title = this._t("readiness.title");
-    return html`
-      <hpu-modal
-        class="explain-dialog"
-        open
-        heading=${title}
-        @hpu-close=${this._closeReadiness}
-      >
-        <p>${this._t("readiness.explain")}</p>
-        <p class="field-hint">${this._t("readiness.example")}</p>
-      </hpu-modal>
-    `;
-  }
-
   private _openCompleteness = () => {
     this._completenessOpen = true;
   };
 
-  private _closeCompleteness = () => {
+  _closeCompleteness = () => {
     this._completenessOpen = false;
     void this.updateComplete.then(() =>
       this.shadowRoot
@@ -1423,77 +1035,7 @@ export class ReadyHomePanel extends LitElement {
     );
   };
 
-  private _renderCompletenessDialog() {
-    const completeness = this._snapshot?.completeness;
-    const categories = Object.entries(completeness?.categories ?? {});
-    const overall = this._completenessPercent();
-    const title = this._t("completeness.title");
-    const allComplete = categories.every(([, c]) => c.missing.length === 0);
-    return html`
-      <hpu-modal
-        class="completeness-dialog"
-        open
-        heading=${title}
-        @hpu-close=${this._closeCompleteness}
-      >
-          <p>${this._t("completeness.explain")}</p>
-          <p class="field-hint">${this._t("completeness.example")}</p>
-          <div class="completeness-overall">
-            ${this._t("completeness.overall")}:
-            <strong>${this._pct(overall)}</strong>
-          </div>
-          ${allComplete
-            ? html`<p class="completeness-all">
-                ${this._t("completeness.all_complete")}
-              </p>`
-            : nothing}
-          ${categories.map(
-            ([name, c]) => html`
-              <section class="completeness-category">
-                <div class="completeness-category-head">
-                  <span class="completeness-category-name">${name}</span>
-                  <span class="completeness-category-score">
-                    ${c.complete}/${c.total} · ${this._pct(c.percent)}
-                    ${c.missing.length === 0
-                      ? html`<span
-                          class="completeness-check"
-                          title=${this._t("completeness.category_complete")}
-                          aria-label=${this._t("completeness.category_complete")}
-                          >✓</span
-                        >`
-                      : nothing}
-                  </span>
-                </div>
-                ${c.missing.length > 0
-                  ? html`<ul class="completeness-missing">
-                      ${c.missing.map(
-                        (m) => html`
-                          <li>
-                            <span class="completeness-item-name">${m.name}</span>
-                            <span
-                              class="completeness-reason ${m.expired
-                                ? "completeness-reason-expired"
-                                : ""}"
-                              >${m.expired
-                                ? this._t("completeness.expired")
-                                : this._t("completeness.stock", {
-                                    quantity: m.quantity,
-                                    desired: m.desired_quantity,
-                                  })}</span
-                            >
-                          </li>
-                        `,
-                      )}
-                    </ul>`
-                  : nothing}
-              </section>
-            `,
-          )}
-      </hpu-modal>
-    `;
-  }
-
-  private _closeTemplates = () => {
+  _closeTemplates = () => {
     this._templateOpen = false;
     this._templateUnchecked = {};
   };
@@ -1510,7 +1052,7 @@ export class ReadyHomePanel extends LitElement {
     }
   }
 
-  private _templateMissing(tpl: KitTemplateDto) {
+  _templateMissing(tpl: KitTemplateDto) {
     return missingItems(
       tpl.items,
       (this._snapshot?.items ?? []).map((i) => i.name),
@@ -1521,14 +1063,14 @@ export class ReadyHomePanel extends LitElement {
     this._templateUnchecked = { ...this._templateUnchecked, [templateId]: names };
   }
 
-  private _toggleTemplateItem(tpl: KitTemplateDto, name: string, checked: boolean) {
+  _toggleTemplateItem(tpl: KitTemplateDto, name: string, checked: boolean) {
     const next = new Set(this._templateUnchecked[tpl.id] ?? []);
     if (checked) next.delete(name);
     else next.add(name);
     this._setTemplateUnchecked(tpl.id, next);
   }
 
-  private _toggleTemplateAll(tpl: KitTemplateDto) {
+  _toggleTemplateAll(tpl: KitTemplateDto) {
     const missing = this._templateMissing(tpl);
     const state = toggleState(missing, this._templateUnchecked[tpl.id] ?? new Set());
     this._setTemplateUnchecked(
@@ -1537,7 +1079,7 @@ export class ReadyHomePanel extends LitElement {
     );
   }
 
-  private async _applyTemplate(tpl: KitTemplateDto) {
+  async _applyTemplate(tpl: KitTemplateDto) {
     if (!this.hass || this._templateBusy) return;
     const chosen = selectedItems(
       this._templateMissing(tpl),
@@ -1567,7 +1109,7 @@ export class ReadyHomePanel extends LitElement {
       this._closeTemplates();
     } catch (err) {
       this._error = formatHassError(err);
-      showToast({ message: this._error, tone: "danger" });
+      this._toast(this._error, "danger");
     } finally {
       this._templateBusy = false;
     }
@@ -1578,89 +1120,11 @@ export class ReadyHomePanel extends LitElement {
     this._error = "";
     try {
       await this.hass.callService("ready_home", "push_restock_list", {});
-      showToast({ message: this._t("toast.restock_pushed"), tone: "success" });
+      this._toast(this._t("toast.restock_pushed"), "success");
     } catch (err) {
       this._error = formatHassError(err);
-      showToast({ message: this._error, tone: "danger" });
+      this._toast(this._error, "danger");
     }
-  }
-
-  private _renderTemplateCard(tpl: KitTemplateDto) {
-    const missing = this._templateMissing(tpl);
-    const unchecked = this._templateUnchecked[tpl.id] ?? new Set<string>();
-    const selected = selectedItems(missing, unchecked);
-    const state = toggleState(missing, unchecked);
-    return html`
-      <div class="template-card">
-        <div class="template-card-body">
-          <strong>${tpl.name}</strong>
-          <p>${tpl.description}</p>
-          <span class="item-count"
-            >${missing.length
-              ? this._t("template.to_add", { n: missing.length })
-              : this._t("template.none_missing")}</span
-          >
-        </div>
-        ${missing.length
-          ? html`
-              <details class="template-items">
-                <summary>${this._t("template.items")}</summary>
-                <hpu-checkbox
-                  class="template-item template-select-all"
-                  .checked=${state === "all"}
-                  .indeterminate=${state === "partial"}
-                  @hpu-change=${() => this._toggleTemplateAll(tpl)}
-                  >${this._t("template.select_all")}</hpu-checkbox
-                >
-                ${missing.map(
-                  (item) => html`
-                    <hpu-checkbox
-                      class="template-item"
-                      .checked=${!unchecked.has(item.name)}
-                      @hpu-change=${(e: CustomEvent<{ checked: boolean }>) =>
-                        this._toggleTemplateItem(
-                          tpl,
-                          item.name,
-                          e.detail.checked,
-                        )}
-                      >${item.name}</hpu-checkbox
-                    >
-                  `,
-                )}
-              </details>
-            `
-          : nothing}
-        ${this._mdButton(
-          this._t("template.add_selected", { n: selected.length }),
-          {
-            variant: "filled",
-            disabled: this._templateBusy || selected.length === 0,
-            onClick: () => void this._applyTemplate(tpl),
-          },
-        )}
-      </div>
-    `;
-  }
-
-  private _renderTemplateDialog() {
-    return html`
-      <hpu-modal
-        open
-        heading=${this._t("dialog.template_title")}
-        @hpu-close=${this._closeTemplates}
-      >
-        <p class="field-hint">${this._t("template.skip_existing")}</p>
-        <div class="template-list">
-          ${this._templates.map((tpl) => this._renderTemplateCard(tpl))}
-        </div>
-        <div slot="actions">
-          ${this._mdButton(this._t("action.close"), {
-            variant: "text",
-            onClick: this._closeTemplates,
-          })}
-        </div>
-      </hpu-modal>
-    `;
   }
 
   private _openAdd = () => {
@@ -1716,7 +1180,7 @@ export class ReadyHomePanel extends LitElement {
     this._dialogOpen = true;
   };
 
-  private _closeDialog = () => {
+  _closeDialog = () => {
     this._abortScan();
     this._dialogOpen = false;
     this._fieldErrors = {};
@@ -1754,17 +1218,19 @@ export class ReadyHomePanel extends LitElement {
       await this.hass.callService("ready_home", "remove_item", {
         item_id: item.id,
       });
-      showToast({
-        message: this._t("toast.removed", { name: item.name }),
-        tone: "success",
-      });
+      this._toast(this._t("toast.removed", { name: item.name }), "success");
     } catch (err) {
       this._pendingRemoveIds = this._pendingRemoveIds.filter(
         (id) => id !== item.id,
       );
       this._error = formatHassError(err);
-      showToast({ message: this._error, tone: "danger" });
+      this._toast(this._error, "danger");
     }
+  }
+
+  /** Show a result toast in the panel, so it follows the panel's theme. */
+  private _toast(message: string, tone: "success" | "danger") {
+    showToast({ message, tone, host: this._overlayHost() });
   }
 
   /** Themed overlays mount inside the panel so they inherit its theme. */
@@ -1772,7 +1238,7 @@ export class ReadyHomePanel extends LitElement {
     return this.shadowRoot?.querySelector<HTMLElement>(".overlays") ?? undefined;
   }
 
-  private async _save() {
+  async _save() {
     if (!this._canWrite()) return;
     const errors = this._validateForm();
     this._fieldErrors = errors;
@@ -1822,19 +1288,16 @@ export class ReadyHomePanel extends LitElement {
       this._dialogOpen = false;
       this._fieldErrors = {};
       this._barcodeError = "";
-      showToast({
-        message: this._t("toast.saved", { name }),
-        tone: "success",
-      });
+      this._toast(this._t("toast.saved", { name }), "success");
     } catch (err) {
       this._error = formatHassError(err);
-      showToast({ message: this._error, tone: "danger" });
+      this._toast(this._error, "danger");
     } finally {
       this._saving = false;
     }
   }
 
-  private async _lookupBarcode() {
+  async _lookupBarcode() {
     if (!this._canWrite()) return;
     const code = this._form.barcode?.trim();
     if (!code) return;
@@ -1888,7 +1351,7 @@ export class ReadyHomePanel extends LitElement {
   }
 
   /** Dialog Scan button. */
-  private async _scanBarcode() {
+  async _scanBarcode() {
     if (!this._canWrite()) return;
     if (!hasCompanionBarcodeScanner(this.hass)) {
       this._barcodeError = this._t("companion.scan_needed");
@@ -1916,336 +1379,7 @@ export class ReadyHomePanel extends LitElement {
     }
   }
 
-  static styles = css`
-    :host {
-      display: block;
-      height: 100%;
-      color: var(--primary-text-color);
-      background: var(--primary-background-color, transparent);
-      font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
-      --rh-ready-color: #4ca448;
-    }
-    .page {
-      height: 100%;
-      overflow: auto;
-      box-sizing: border-box;
-    }
-    .header {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 20px 24px 4px;
-      box-sizing: border-box;
-    }
-    .header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .brand-heading {
-      margin: 0;
-      line-height: 0;
-      min-width: 0;
-    }
-    .brand-logo {
-      display: block;
-      height: 40px;
-      width: auto;
-      max-width: min(280px, 100%);
-      object-fit: contain;
-    }
-    .more {
-      position: relative;
-      flex-shrink: 0;
-    }
-    .more-menu {
-      position: absolute;
-      top: calc(100% + 4px);
-      right: 0;
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      min-width: 12rem;
-      padding: 4px;
-      border: 1px solid var(--divider-color, #e0e0e0);
-      border-radius: 12px;
-      background: var(--card-background-color, #fff);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-    }
-    .more-item {
-      padding: 10px 12px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--primary-text-color);
-      text-align: left;
-      cursor: pointer;
-    }
-    .more-item:hover,
-    .more-item:focus-visible {
-      background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.06);
-      outline: none;
-    }
-    .more-item[disabled] {
-      opacity: 0.5;
-      cursor: default;
-    }
-    .content {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 20px 24px 40px;
-      box-sizing: border-box;
-    }
-    h2 {
-      margin: 0 0 12px;
-      font-size: 1.3rem;
-      font-weight: 500;
-    }
-    .stats {
-      margin-bottom: 16px;
-    }
-    .completeness-overall {
-      font-size: 1.1rem;
-    }
-    .completeness-category-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      font-weight: 500;
-    }
-    .completeness-check {
-      color: var(--rh-ready-color);
-      margin-left: 6px;
-    }
-    .completeness-missing {
-      list-style: none;
-      margin: 6px 0 0;
-      padding: 0 0 0 12px;
-    }
-    .completeness-missing li {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 4px 0;
-      border-bottom: 1px solid var(--divider-color);
-    }
-    .completeness-item-name {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    .completeness-reason {
-      flex-shrink: 0;
-      color: var(--secondary-text-color);
-    }
-    .completeness-reason-expired {
-      color: var(--error-color, #c62828);
-    }
-    .inventory {
-      background: var(--card-background-color, #fff);
-      border-radius: var(--ha-card-border-radius, 12px);
-      border: 1px solid var(--divider-color);
-      box-shadow: var(--ha-card-box-shadow, none);
-      padding: 16px;
-      box-sizing: border-box;
-    }
-    .toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .toolbar-row {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 10px;
-    }
-    .filter-bar {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-    .sort {
-      flex: 0 0 auto;
-      max-width: 10.5rem;
-    }
-    .inventory-meta {
-      display: flex;
-      justify-content: flex-end;
-    }
-    .item-count {
-      font-size: 0.8rem;
-      color: var(--secondary-text-color);
-    }
-    select,
-    input,
-    button {
-      font: inherit;
-    }
-    select,
-    input {
-      padding: 8px 10px;
-      border-radius: var(--ha-border-radius-lg, 12px);
-      border: 1px solid var(--divider-color);
-      background: var(--card-background-color, var(--primary-background-color));
-      color: var(--primary-text-color);
-    }
-    .table-wrap {
-      overflow-x: auto;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 1rem;
-    }
-    th,
-    td {
-      text-align: left;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--divider-color);
-      vertical-align: middle;
-    }
-    tbody tr:last-child td {
-      border-bottom: none;
-    }
-    .inventory-table {
-      display: block;
-    }
-    .empty {
-      text-align: center;
-      color: var(--secondary-text-color);
-      padding: 28px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-    .empty-actions {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .error {
-      color: var(--error-color, #c62828);
-      font-size: 0.9rem;
-      margin-bottom: 10px;
-    }
-    .row2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .row3 {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 12px;
-    }
-    .field-hint {
-      color: var(--secondary-text-color);
-      font-size: 0.75rem;
-      margin-top: 4px;
-      line-height: 1.35;
-    }
-    .template-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .template-card {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 12px;
-      border: 1px solid var(--divider-color, #e0e0e0);
-      border-radius: 8px;
-    }
-    .template-items summary {
-      cursor: pointer;
-      color: var(--primary-color);
-    }
-    .template-items summary {
-      padding: 2px 0;
-    }
-    .template-select-all {
-      font-weight: 500;
-      padding-bottom: 6px;
-      margin-bottom: 2px;
-    }
-    .template-card-body {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .template-card-body p {
-      margin: 0;
-      color: var(--secondary-text-color);
-      font-size: 0.9rem;
-    }
-    .barcode-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .barcode-row hpu-input {
-      flex: 1;
-      min-width: 0;
-    }
-    @media (max-width: 720px) {
-      .header-row {
-        flex-wrap: nowrap;
-        gap: 8px;
-      }
-      .header-actions {
-        gap: 4px;
-      }
-      .brand-logo {
-        height: 36px;
-        max-width: min(200px, 42vw);
-        min-width: 0;
-        object-fit: contain;
-      }
-      .stats {
-        margin-bottom: 12px;
-      }
-      .header,
-      .content {
-        padding-left: 12px;
-        padding-right: 12px;
-      }
-      .content {
-        padding-bottom: 28px;
-      }
-      .toolbar-row {
-        flex-wrap: nowrap;
-      }
-      .sort {
-        max-width: 8.5rem;
-      }
-      .row2,
-      .row3 {
-        grid-template-columns: 1fr;
-      }
-    }
-    /* Smallest phones: keep menu icon, logo, Add item and the more button on one row. */
-    @media (max-width: 400px) {
-      .brand-logo {
-        max-width: 28vw;
-      }
-    }
-  `;
+  static styles = panelStyles;
 }
 
 declare global {

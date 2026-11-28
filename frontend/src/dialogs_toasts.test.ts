@@ -110,7 +110,11 @@ describe("removing an item", () => {
     await el._remove(RICE);
     expect(calls[0].slice(0, 3)).toEqual(["ready_home", "remove_item", { item_id: "1" }]);
     expect(showToast).toHaveBeenCalledWith(
-      expect.objectContaining({ tone: "success", message: expect.stringContaining("Rice") }),
+      expect.objectContaining({
+        tone: "success",
+        message: expect.stringContaining("Rice"),
+        host: el.shadowRoot!.querySelector(".overlays"),
+      }),
     );
     el.remove();
   });

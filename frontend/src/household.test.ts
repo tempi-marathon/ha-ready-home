@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { SettingsDto } from "./api";
 import { foodBreakdown, householdFromSettings, petFoodBreakdown } from "./household";
-import { t } from "./localize";
+import { createPanelLocalize } from "./localize";
+import type { HomeAssistant } from "./types";
+
+const t = (hass: HomeAssistant, key: string) => createPanelLocalize(() => hass)(key);
 
 const BASE: SettingsDto = {
   number_of_people: 2,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { panelLanguage, statusLabel, t } from "./localize";
+import { createPanelLocalize, statusLabel } from "./localize";
 import type { HomeAssistant } from "./types";
 
 function hass(language: string): HomeAssistant {
@@ -16,10 +16,14 @@ function hass(language: string): HomeAssistant {
   };
 }
 
+const t = (h: HomeAssistant, key: string) => createPanelLocalize(() => h)(key);
+const status = (h: HomeAssistant, value: string) =>
+  statusLabel(createPanelLocalize(() => h), value);
+
 describe("localize", () => {
   it("picks nl from locale", () => {
-    expect(panelLanguage(hass("nl-NL"))).toBe("nl");
-    expect(panelLanguage(hass("en-US"))).toBe("en");
+    expect(t(hass("nl-NL"), "action.add_item")).toBe("Item toevoegen");
+    expect(t(hass("en-US"), "action.add_item")).toBe("Add item");
   });
 
   it("falls back to english for unknown keys language", () => {
@@ -28,7 +32,7 @@ describe("localize", () => {
 
   it("translates dutch actions", () => {
     expect(t(hass("nl"), "action.add_item")).toBe("Item toevoegen");
-    expect(statusLabel(hass("nl"), "expired")).toBe("Verlopen");
+    expect(status(hass("nl"), "expired")).toBe("Verlopen");
   });
 
   it("falls back to key when missing", () => {

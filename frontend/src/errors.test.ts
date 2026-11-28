@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  BARCODE_NOT_FOUND_MESSAGE,
-  formatHassError,
-  isBarcodeNotFound,
-} from "./errors";
+import { formatHassError } from "@tempi-marathon/ha-panel-ui/helpers/errors.js";
+import { BARCODE_NOT_FOUND_MESSAGE, isBarcodeNotFound } from "./errors";
 
 describe("formatHassError", () => {
   it("returns strings as-is", () => {
@@ -18,10 +15,6 @@ describe("formatHassError", () => {
     expect(formatHassError({ code: "home_assistant_error", message: "Unknown item_id: abc" })).toBe(
       "Unknown item_id: abc",
     );
-  });
-
-  it("falls back to JSON for plain objects", () => {
-    expect(formatHassError({ code: "x" })).toBe('{"code":"x"}');
   });
 });
 
