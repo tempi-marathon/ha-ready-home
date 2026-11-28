@@ -1567,7 +1567,7 @@ export class ReadyHomePanel extends LitElement {
       this._closeTemplates();
     } catch (err) {
       this._error = formatHassError(err);
-      showToast({ message: this._error, tone: "danger" });
+      this._toast(this._error, "danger");
     } finally {
       this._templateBusy = false;
     }
@@ -1578,10 +1578,10 @@ export class ReadyHomePanel extends LitElement {
     this._error = "";
     try {
       await this.hass.callService("ready_home", "push_restock_list", {});
-      showToast({ message: this._t("toast.restock_pushed"), tone: "success" });
+      this._toast(this._t("toast.restock_pushed"), "success");
     } catch (err) {
       this._error = formatHassError(err);
-      showToast({ message: this._error, tone: "danger" });
+      this._toast(this._error, "danger");
     }
   }
 
@@ -1754,17 +1754,19 @@ export class ReadyHomePanel extends LitElement {
       await this.hass.callService("ready_home", "remove_item", {
         item_id: item.id,
       });
-      showToast({
-        message: this._t("toast.removed", { name: item.name }),
-        tone: "success",
-      });
+      this._toast(this._t("toast.removed", { name: item.name }), "success");
     } catch (err) {
       this._pendingRemoveIds = this._pendingRemoveIds.filter(
         (id) => id !== item.id,
       );
       this._error = formatHassError(err);
-      showToast({ message: this._error, tone: "danger" });
+      this._toast(this._error, "danger");
     }
+  }
+
+  /** Show a result toast in the panel, so it follows the panel's theme. */
+  private _toast(message: string, tone: "success" | "danger") {
+    showToast({ message, tone, host: this._overlayHost() });
   }
 
   /** Themed overlays mount inside the panel so they inherit its theme. */
@@ -1822,13 +1824,10 @@ export class ReadyHomePanel extends LitElement {
       this._dialogOpen = false;
       this._fieldErrors = {};
       this._barcodeError = "";
-      showToast({
-        message: this._t("toast.saved", { name }),
-        tone: "success",
-      });
+      this._toast(this._t("toast.saved", { name }), "success");
     } catch (err) {
       this._error = formatHassError(err);
-      showToast({ message: this._error, tone: "danger" });
+      this._toast(this._error, "danger");
     } finally {
       this._saving = false;
     }
