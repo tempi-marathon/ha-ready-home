@@ -6,10 +6,9 @@ export const panelStyles = css`
     :host {
       display: block;
       height: 100%;
-      color: var(--primary-text-color);
-      background: var(--primary-background-color, transparent);
-      font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
-      --rh-ready-color: #4ca448;
+      color: var(--hpu-text);
+      background: var(--hpu-surface);
+      font-family: var(--hpu-font);
     }
     .page {
       height: 100%;
@@ -65,23 +64,23 @@ export const panelStyles = css`
       flex-direction: column;
       min-width: 12rem;
       padding: 4px;
-      border: 1px solid var(--divider-color, #e0e0e0);
+      border: 1px solid var(--hpu-border);
       border-radius: 12px;
-      background: var(--card-background-color, #fff);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      background: var(--hpu-surface-raised);
+      box-shadow: var(--hpu-shadow-2);
     }
     .more-item {
       padding: 10px 12px;
       border: none;
       border-radius: 8px;
       background: transparent;
-      color: var(--primary-text-color);
+      color: var(--hpu-text);
       text-align: left;
       cursor: pointer;
     }
     .more-item:hover,
     .more-item:focus-visible {
-      background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.06);
+      background: var(--hpu-hover);
       outline: none;
     }
     .more-item[disabled] {
@@ -112,7 +111,7 @@ export const panelStyles = css`
       font-weight: 500;
     }
     .completeness-check {
-      color: var(--rh-ready-color);
+      color: var(--hpu-success-text);
       margin-left: 6px;
     }
     .completeness-missing {
@@ -125,7 +124,7 @@ export const panelStyles = css`
       justify-content: space-between;
       gap: 12px;
       padding: 4px 0;
-      border-bottom: 1px solid var(--divider-color);
+      border-bottom: 1px solid var(--hpu-border);
     }
     .completeness-item-name {
       min-width: 0;
@@ -133,16 +132,16 @@ export const panelStyles = css`
     }
     .completeness-reason {
       flex-shrink: 0;
-      color: var(--secondary-text-color);
+      color: var(--hpu-text-muted);
     }
     .completeness-reason-expired {
-      color: var(--error-color, #c62828);
+      color: var(--hpu-danger-text);
     }
     .inventory {
-      background: var(--card-background-color, #fff);
-      border-radius: var(--ha-card-border-radius, 12px);
-      border: 1px solid var(--divider-color);
-      box-shadow: var(--ha-card-box-shadow, none);
+      background: var(--hpu-surface-raised);
+      border-radius: var(--hpu-radius-lg);
+      border: 1px solid var(--hpu-border);
+      box-shadow: var(--hpu-surface-shadow);
       padding: 16px;
       box-sizing: border-box;
     }
@@ -172,7 +171,7 @@ export const panelStyles = css`
     }
     .item-count {
       font-size: 0.8rem;
-      color: var(--secondary-text-color);
+      color: var(--hpu-text-muted);
     }
     select,
     input,
@@ -182,10 +181,10 @@ export const panelStyles = css`
     select,
     input {
       padding: 8px 10px;
-      border-radius: var(--ha-border-radius-lg, 12px);
-      border: 1px solid var(--divider-color);
-      background: var(--card-background-color, var(--primary-background-color));
-      color: var(--primary-text-color);
+      border-radius: var(--hpu-radius-lg);
+      border: 1px solid var(--hpu-border);
+      background: var(--hpu-surface-raised);
+      color: var(--hpu-text);
     }
     .table-wrap {
       overflow-x: auto;
@@ -199,7 +198,7 @@ export const panelStyles = css`
     td {
       text-align: left;
       padding: 12px 14px;
-      border-bottom: 1px solid var(--divider-color);
+      border-bottom: 1px solid var(--hpu-border);
       vertical-align: middle;
     }
     tbody tr:last-child td {
@@ -210,7 +209,7 @@ export const panelStyles = css`
     }
     .empty {
       text-align: center;
-      color: var(--secondary-text-color);
+      color: var(--hpu-text-muted);
       padding: 28px 12px;
       display: flex;
       flex-direction: column;
@@ -225,7 +224,7 @@ export const panelStyles = css`
       flex-wrap: wrap;
     }
     .error {
-      color: var(--error-color, #c62828);
+      color: var(--hpu-danger-text);
       font-size: 0.9rem;
       margin-bottom: 10px;
     }
@@ -240,7 +239,7 @@ export const panelStyles = css`
       gap: 12px;
     }
     .field-hint {
-      color: var(--secondary-text-color);
+      color: var(--hpu-text-muted);
       font-size: 0.75rem;
       margin-top: 4px;
       line-height: 1.35;
@@ -255,12 +254,12 @@ export const panelStyles = css`
       flex-direction: column;
       gap: 10px;
       padding: 12px;
-      border: 1px solid var(--divider-color, #e0e0e0);
+      border: 1px solid var(--hpu-border);
       border-radius: 8px;
     }
     .template-items summary {
       cursor: pointer;
-      color: var(--primary-color);
+      color: var(--hpu-accent);
     }
     .template-items summary {
       padding: 2px 0;
@@ -277,7 +276,7 @@ export const panelStyles = css`
     }
     .template-card-body p {
       margin: 0;
-      color: var(--secondary-text-color);
+      color: var(--hpu-text-muted);
       font-size: 0.9rem;
     }
     .barcode-row {
