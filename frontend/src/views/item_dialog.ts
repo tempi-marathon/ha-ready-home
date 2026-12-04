@@ -2,7 +2,7 @@
 
 import { CONTENTS_UNITS, PRIORITIES, STOCK_UNITS, ucfirst } from "../panel_constants";
 import { sanitizeDecimal } from "../inventory_view";
-import { html, nothing } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import type { ReadyHomePanel } from "../panel";
 
 export function renderItemDialog(host: ReadyHomePanel) {
@@ -57,12 +57,11 @@ export function renderItemDialog(host: ReadyHomePanel) {
         @hpu-invalid=${() => void host._save()}
       >
         <hpu-form-section heading="Details" plain>
-          <div class="barcode-row">
-            ${textField(host, "barcode", host._t("field.barcode"), {
-              write,
-              error: host._barcodeError,
-            })}
-            ${write
+          ${textField(host, "barcode", host._t("field.barcode"), {
+            write,
+            error: host._barcodeError,
+            // In the input's own row, so they line up with the control even with an error below.
+            end: write
               ? html`
                   ${host._mdButton(host._t("action.scan"), {
                     variant: "outlined",
@@ -75,8 +74,8 @@ export function renderItemDialog(host: ReadyHomePanel) {
                     onClick: () => void host._lookupBarcode(),
                   })}
                 `
-              : nothing}
-          </div>
+              : undefined,
+          })}
           ${textField(host, "name", "Name", { write, required: write })}
           <div class="row2">
             ${selectField(host, 
@@ -212,6 +211,8 @@ export function textField(host: ReadyHomePanel,
     hint?: string;
     error?: string;
     fallback?: string;
+    /** Buttons for the input's `end` slot, beside the control. */
+    end?: TemplateResult;
   },
 ) {
   return html`<hpu-input
@@ -225,7 +226,8 @@ export function textField(host: ReadyHomePanel,
     ?disabled=${!o.write}
     .value=${host._form[key] || o.fallback || ""}
     @hpu-input=${o.numeric ? numericInput(host, key) : host._onField(key)}
-  ></hpu-input>`;
+    >${o.end ? html`<span slot="end" class="field-end">${o.end}</span>` : nothing}</hpu-input
+  >`;
 }
 
 /** Drops letters and other characters as they are typed, then stores the cleaned value. */
@@ -263,6 +265,7 @@ export function selectField(host: ReadyHomePanel,
     ?required=${o.required ?? false}
     ?disabled=${!o.write}
     ?searchable=${o.searchable ?? false}
+    search-mode=${o.searchable ? "list" : nothing}
     .options=${options}
     .value=${host._form[key] || o.fallback || ""}
     @hpu-change=${host._onField(key)}

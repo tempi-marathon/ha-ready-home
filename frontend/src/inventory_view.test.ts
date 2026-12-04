@@ -5,6 +5,7 @@ import {
   formatItemMeasure,
   itemGramsOnHand,
   itemStatus,
+  parseDecimal,
   sanitizeDecimal,
   measurePayload,
   readinessKind,
@@ -544,5 +545,17 @@ describe("sanitizeDecimal", () => {
     expect(sanitizeDecimal("1.2.3")).toBe("1.23");
     expect(sanitizeDecimal("1,2.3")).toBe("1,23");
     expect(sanitizeDecimal("e")).toBe("");
+  });
+});
+
+describe("parseDecimal", () => {
+  it("accepts digits with one comma or dot and rejects everything else", () => {
+    expect(parseDecimal("12")).toBe(12);
+    expect(parseDecimal(" 1,5 ")).toBe(1.5);
+    expect(parseDecimal("2.25")).toBe(2.25);
+    expect(parseDecimal(".5")).toBe(0.5);
+    for (const bad of ["", "12abc", "1e3", "-1", "0x10", "1.2.3", "1 2"]) {
+      expect(parseDecimal(bad)).toBeNaN();
+    }
   });
 });

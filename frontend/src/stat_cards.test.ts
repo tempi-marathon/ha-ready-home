@@ -70,6 +70,9 @@ describe("stat cards", () => {
     // Completeness has no supply figure: primary.
     const completeness = cards(el).find((c) => c.dataset.stat === "completeness");
     expect(completeness?.getAttribute("tone")).toBe("primary");
+    // Supply cards carry a status bar on the start side, as the old tiles did.
+    expect([readiness, water, food].map((c) => c.getAttribute("accent"))).toEqual(["start", "start", "start"]);
+    expect(completeness?.getAttribute("accent") ?? "").toBe("");
     el.remove();
   });
 

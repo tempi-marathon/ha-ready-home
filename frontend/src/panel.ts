@@ -57,6 +57,7 @@ import {
   showCaloriesField,
   validateMeasureFields,
   contentsToLiters,
+  parseDecimal,
   sortedOptionList,
 } from "./inventory_view";
 import { type HeaderAction, headerActions } from "./header_actions";
@@ -660,6 +661,7 @@ export class ReadyHomePanel extends LitElement {
               detail=${this._formatHours(supply)}
               detail-tone=${this._detailTone(supply) ?? nothing}
               tone=${this._cardTone(supply)}
+              accent="start"
               .icon=${MDI_SHIELD_CHECK}
               clickable
               haspopup="dialog"
@@ -673,6 +675,7 @@ export class ReadyHomePanel extends LitElement {
               detail=${this._formatHours(waterSupply)}
               detail-tone=${this._detailTone(waterSupply) ?? nothing}
               tone=${this._cardTone(waterSupply)}
+              accent="start"
               .icon=${MDI_WATER}
             ></hpu-stat-card>
             <hpu-stat-card
@@ -683,6 +686,7 @@ export class ReadyHomePanel extends LitElement {
               detail=${this._formatHours(foodSupply)}
               detail-tone=${this._detailTone(foodSupply) ?? nothing}
               tone=${this._cardTone(foodSupply)}
+              accent="start"
               .icon=${MDI_FOOD}
               clickable
               haspopup="dialog"
@@ -699,6 +703,7 @@ export class ReadyHomePanel extends LitElement {
                     detail=${this._formatHours(petFoodSupply)}
                     detail-tone=${this._detailTone(petFoodSupply) ?? nothing}
                     tone=${this._cardTone(petFoodSupply)}
+                    accent="start"
                     .icon=${MDI_PAW}
                     clickable
                     haspopup="dialog"
@@ -766,6 +771,7 @@ export class ReadyHomePanel extends LitElement {
 
             <hpu-data-table
               class="inventory-table"
+              empty-cell="—"
               label=${this._t("action.inventory")}
               manual-sort
               rows-clickable
@@ -872,6 +878,10 @@ export class ReadyHomePanel extends LitElement {
     if (f.quantity === "" || Number.isNaN(qty) || qty < 0) {
       errors.quantity = "Enter a valid quantity";
     }
+    const desired = (f.desired_quantity || "").trim();
+    if (desired !== "" && Number.isNaN(this._parseDecimal(desired))) {
+      errors.desired_quantity = "Enter a valid quantity";
+    }
     if (!(f.unit || "").trim()) errors.unit = "Unit is required";
 
     Object.assign(
@@ -924,14 +934,14 @@ export class ReadyHomePanel extends LitElement {
         render: (item) => this._renderStatusBadge(this._itemStatus(item)),
       },
       { key: "quantity", label: "Quantity", nowrap: true, render: (i) => this._qtyText(i) },
-      { key: "measure", label: "L / kcal", render: (i) => this._renderMeasure(i) },
-      { key: "location", label: "Location", render: (i) => i.location || "—" },
-      { key: "category", label: "Category", render: (i) => i.category || "—" },
+      { key: "measure", label: "L / kcal", render: (i) => this._renderMeasure(i) || null },
+      { key: "location", label: "Location", render: (i) => i.location || null },
+      { key: "category", label: "Category", render: (i) => i.category || null },
       {
         key: "expiry_date",
         label: "Expiry",
         nowrap: true,
-        render: (i) => this._formatDate(i.expiry_date),
+        render: (i) => (i.expiry_date ? this._formatDate(i.expiry_date) : null),
       },
       {
         key: "actions",
@@ -978,9 +988,9 @@ export class ReadyHomePanel extends LitElement {
     };
   }
 
-  /** Accept comma or dot as decimal separator while typing. */
+  /** Comma or dot decimal; anything else is NaN (see `parseDecimal`). */
   private _parseDecimal(raw: string): number {
-    return Number(String(raw).trim().replace(",", "."));
+    return parseDecimal(raw);
   }
 
   private _blankForm(): Record<string, string> {

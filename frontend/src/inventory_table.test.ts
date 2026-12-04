@@ -100,6 +100,11 @@ describe("inventory table", () => {
     const col = (key: string) => t.columns.find((c) => c.key === key)!;
     expect(cellText(col("quantity"), RICE)).toBe("2 / 4 kg");
     expect(cellText(col("location"), RICE)).toBe("Pantry");
+    // Empty values render nothing: cards hide them, the table shows its empty-cell dash.
+    expect(t.getAttribute("empty-cell")).toBe("—");
+    expect(col("expiry_date").render!({ ...RICE, expiry_date: null })).toBeNull();
+    expect(col("location").render!({ ...RICE, location: "" })).toBeNull();
+    expect(col("status").render!(RICE)).toBeNull();
     // Badges, amounts, dates and buttons stay on one line; the table scrolls instead.
     expect(t.columns.filter((c) => c.nowrap).map((c) => c.key)).toEqual([
       "status",
