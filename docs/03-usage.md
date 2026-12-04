@@ -11,7 +11,7 @@ The panel shows:
   - **Food** shows the household's food needs: people per age category, calories per person and per day, and the total for your chosen duration
   - **Pet food** shows each pet's daily food in grams and the total for your chosen duration
   - **Completeness** explains what it measures, then lists per category which items are missing and why (`2 of 5` in stock, or `expired`). It always covers the whole household, whatever inventory filter is active
-- Search, sort, and filters: type in the search field, or open **Filters** to pick a status (expired, expiring, low stock, each with a count), location, category or readiness, then press **Apply**. Escape or a click outside discards the choices. The filter button shows how many filters are active.
+- Search, sort, and filters: type in the search field, or open **Filters** to pick one or more statuses (expired, expiring, low stock, each with a count; items matching any of them are shown), a location, category or readiness, then press **Apply**. The location and category lists can be searched by typing. Escape, the close button or a click outside discards the choices, and **Reset** clears them. The filter button shows how many filters are active.
 - Full inventory list with edit / remove. Removing an item asks for confirmation in a dialog that follows your Home Assistant theme, and saving, removing or sending the restock list shows a short message at the bottom of the screen. Dialogs close with Escape or their close button; the item form ignores clicks outside it so typed values are not lost. Select a row to open the item. In a narrow window, or on a phone, each row becomes a card that shows the same details with labels. The expiry date is plain text; the status badge shows whether an item is expired, expiring or low
 - **Add from template** (admins) for first-aid / go-bag / tools checklists. Each template shows how many items are missing and an expandable list of them with checkboxes (all checked by default, plus select all). Only checked items are added
 
@@ -23,7 +23,7 @@ On a phone, the header shows **Add item** and a **⋮** (More actions) button. *
 
 ## Add and edit items
 
-Use **Add item** (or **Edit** on a row). You can set quantity, desired quantity, location, category, priority, package contents (liters/calories), and expiry.
+Use **Add item** (or **Edit** on a row). You can set quantity, desired quantity, location, category, priority, package contents (liters/calories), and expiry. Number fields accept digits and one decimal separator (comma or dot); other characters are ignored as you type. The location and category lists can be searched by typing.
 
 Contents and calories are required for categories mapped to food, and contents for water; for pet food (grams or kilograms) contents are required and calories are not asked. These count toward readiness. For other categories they are optional and do not affect readiness scores.
 

@@ -7,7 +7,8 @@ export type ReadinessKind = "food" | "water" | "pet_food" | "none";
 
 export interface InventoryViewFilters {
   search: string;
-  filterStatus: string;
+  /** One status, several (any of them matches), or "all" / [] for no status filter. */
+  filterStatus: string | string[];
   filterLocation: string;
   filterCategory: string;
   filterReadiness: string;
@@ -53,6 +54,24 @@ export function readinessKind(
 /** Contents fields are always shown; calories for food and unmapped (not water or pet food). */
 export function showCaloriesField(kind: ReadinessKind): boolean {
   return kind === "food" || kind === "none";
+}
+
+/**
+ * Keep what a decimal field may hold while typing: digits and one decimal separator
+ * (comma or dot, so Dutch input works). Everything else is dropped.
+ */
+export function sanitizeDecimal(raw: string): string {
+  let seenSeparator = false;
+  let out = "";
+  for (const ch of raw) {
+    if (ch >= "0" && ch <= "9") {
+      out += ch;
+    } else if ((ch === "," || ch === ".") && !seenSeparator) {
+      seenSeparator = true;
+      out += ch;
+    }
+  }
+  return out;
 }
 
 function parseDecimal(raw: string): number {
@@ -287,15 +306,22 @@ export function filterAndSortItems(
       (i) => readinessKind(i.category, settings) === filters.filterReadiness,
     );
   }
-  if (filters.filterStatus !== "all") {
+  const statuses = (
+    Array.isArray(filters.filterStatus)
+      ? filters.filterStatus
+      : [filters.filterStatus]
+  ).filter((v) => v && v !== "all");
+  if (statuses.length) {
     const ids = new Set<string>();
-    if (filters.filterStatus === "expired") {
-      buckets?.expired.forEach((i) => ids.add(i.id));
-    } else if (filters.filterStatus === "expiring") {
-      buckets?.within_urgent.forEach((i) => ids.add(i.id));
-      buckets?.within_expiring.forEach((i) => ids.add(i.id));
-    } else if (filters.filterStatus === "low_stock") {
-      buckets?.low_stock.forEach((i) => ids.add(i.id));
+    for (const status of statuses) {
+      if (status === "expired") {
+        buckets?.expired.forEach((i) => ids.add(i.id));
+      } else if (status === "expiring") {
+        buckets?.within_urgent.forEach((i) => ids.add(i.id));
+        buckets?.within_expiring.forEach((i) => ids.add(i.id));
+      } else if (status === "low_stock") {
+        buckets?.low_stock.forEach((i) => ids.add(i.id));
+      }
     }
     result = result.filter((i) => ids.has(i.id));
   }

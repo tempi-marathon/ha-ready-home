@@ -16,7 +16,6 @@ export const panelStyles = css`
       box-sizing: border-box;
     }
     .header {
-      max-width: 1100px;
       margin: 0 auto;
       padding: 20px 24px 4px;
       box-sizing: border-box;
@@ -88,7 +87,6 @@ export const panelStyles = css`
       cursor: default;
     }
     .content {
-      max-width: 1100px;
       margin: 0 auto;
       padding: 20px 24px 40px;
       box-sizing: border-box;
@@ -264,6 +262,9 @@ export const panelStyles = css`
     .template-items summary {
       padding: 2px 0;
     }
+    .template-item {
+      display: block;
+    }
     .template-select-all {
       font-weight: 500;
       padding-bottom: 6px;
@@ -282,7 +283,8 @@ export const panelStyles = css`
     .barcode-row {
       display: flex;
       gap: 6px;
-      align-items: center;
+      /* Line the buttons up with the input, not with input plus its label. */
+      align-items: flex-end;
     }
     .barcode-row hpu-input {
       flex: 1;

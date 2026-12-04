@@ -5,6 +5,7 @@ import {
   formatItemMeasure,
   itemGramsOnHand,
   itemStatus,
+  sanitizeDecimal,
   measurePayload,
   readinessKind,
   showCaloriesField,
@@ -461,6 +462,27 @@ describe("filterAndSortItems", () => {
     ).toEqual(["3"]);
   });
 
+  it("matches any of several selected statuses", () => {
+    const buckets: Snapshot["buckets"] = {
+      expired: [water],
+      within_urgent: [rice],
+      within_expiring: [],
+      low_stock: [gauze],
+    };
+    const view = (filterStatus: string[]) =>
+      filterAndSortItems(items, buckets, settings, {
+        search: "",
+        filterStatus,
+        filterLocation: "",
+        filterCategory: "",
+        filterReadiness: "",
+        sort: "name",
+      }).map((i) => i.id);
+    expect(view(["expired", "low_stock"]).sort()).toEqual(["2", "3"]);
+    expect(view(["expired", "expiring", "low_stock"]).sort()).toEqual(["1", "2", "3"]);
+    expect(view([])).toHaveLength(items.length);
+  });
+
   it("sorts by name, quantity, and expiry", () => {
     expect(
       filterAndSortItems(items, emptyBuckets, settings, {
@@ -509,5 +531,18 @@ describe("sortedOptionList", () => {
       "Garage",
       "Pantry",
     ]);
+  });
+});
+
+describe("sanitizeDecimal", () => {
+  it("keeps digits and the first comma or dot only", () => {
+    expect(sanitizeDecimal("12")).toBe("12");
+    expect(sanitizeDecimal("1,5")).toBe("1,5");
+    expect(sanitizeDecimal("2.25")).toBe("2.25");
+    expect(sanitizeDecimal("12abc")).toBe("12");
+    expect(sanitizeDecimal("-3 kg")).toBe("3");
+    expect(sanitizeDecimal("1.2.3")).toBe("1.23");
+    expect(sanitizeDecimal("1,2.3")).toBe("1,23");
+    expect(sanitizeDecimal("e")).toBe("");
   });
 });

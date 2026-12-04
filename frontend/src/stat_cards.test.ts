@@ -54,18 +54,18 @@ afterEach(() => {
 });
 
 describe("stat cards", () => {
-  it("colours each card and its time-on-hand line by how long supplies last", async () => {
+  it("colours the time-on-hand line by how long supplies last, and every icon in the primary colour", async () => {
     const el = await mount({
       supply_hours: 100,
       water_supply_hours: 24,
       food_supply_hours: 0,
     });
     const [readiness, water, food] = cards(el);
-    expect(readiness.getAttribute("tone")).toBe("success");
+    for (const card of cards(el)) {
+      expect(card.getAttribute("tone")).toBe("primary");
+    }
     expect(readiness.hasAttribute("detail-tone")).toBe(false);
-    expect(water.getAttribute("tone")).toBe("warning");
     expect(water.getAttribute("detail-tone")).toBe("warning");
-    expect(food.getAttribute("tone")).toBe("danger");
     expect(food.getAttribute("detail-tone")).toBe("danger");
     el.remove();
   });

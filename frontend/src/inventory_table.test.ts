@@ -33,6 +33,7 @@ type Col = {
   key: string;
   label: string;
   primary?: boolean;
+  nowrap?: boolean;
   render?: (row: InventoryItemDto) => TemplateResult | string | null | undefined;
 };
 type TableEl = HTMLElement & { columns: Col[]; rows: InventoryItemDto[]; loading: boolean };
@@ -99,6 +100,13 @@ describe("inventory table", () => {
     const col = (key: string) => t.columns.find((c) => c.key === key)!;
     expect(cellText(col("quantity"), RICE)).toBe("2 / 4 kg");
     expect(cellText(col("location"), RICE)).toBe("Pantry");
+    // Badges, amounts, dates and buttons stay on one line; the table scrolls instead.
+    expect(t.columns.filter((c) => c.nowrap).map((c) => c.key)).toEqual([
+      "status",
+      "quantity",
+      "expiry_date",
+      "actions",
+    ]);
     el.remove();
   });
 
