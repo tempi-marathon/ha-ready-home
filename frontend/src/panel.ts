@@ -299,6 +299,7 @@ export class ReadyHomePanel extends LitElement {
         label: this._t("field.location"),
         type: "select",
         searchable: true,
+        searchMode: "list",
         options: toOptions(locations),
       },
       {
@@ -306,6 +307,7 @@ export class ReadyHomePanel extends LitElement {
         label: this._t("field.category"),
         type: "select",
         searchable: true,
+        searchMode: "list",
         options: toOptions(categories),
       },
       {

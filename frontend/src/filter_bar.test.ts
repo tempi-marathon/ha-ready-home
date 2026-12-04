@@ -102,6 +102,9 @@ describe("filter bar", () => {
     expect(defs.find((f) => f.key === "status")!.multiple).toBe(true);
     expect(defs.find((f) => f.key === "location")!.searchable).toBe(true);
     expect(defs.find((f) => f.key === "category")!.searchable).toBe(true);
+    // Search box inside the open list, as in the item form.
+    expect(defs.find((f) => f.key === "location")!.searchMode).toBe("list");
+    expect(defs.find((f) => f.key === "category")!.searchMode).toBe("list");
     change(el, { search: "", filters: { status: ["expired", "low_stock"] } });
     await el.updateComplete;
     expect(count(el)).toBe("1/3");
