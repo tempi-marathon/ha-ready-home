@@ -113,7 +113,7 @@ describe("item form fields", () => {
       expect(field(el, name).hasAttribute("searchable")).toBe(true);
       expect(field(el, name).getAttribute("search-mode")).toBe("list");
     }
-    expect(field(el, "unit").getAttribute("search-mode")).not.toBe("list");
+    expect(field(el, "unit").hasAttribute("searchable")).toBe(false);
     el.remove();
   });
 });
