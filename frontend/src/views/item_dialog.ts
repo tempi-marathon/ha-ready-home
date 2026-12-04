@@ -1,6 +1,7 @@
 /** Ready Home panel view. */
 
 import { CONTENTS_UNITS, PRIORITIES, STOCK_UNITS, ucfirst } from "../panel_constants";
+import { sanitizeDecimal } from "../inventory_view";
 import { html, nothing } from "lit";
 import type { ReadyHomePanel } from "../panel";
 
@@ -81,13 +82,13 @@ export function renderItemDialog(host: ReadyHomePanel) {
               "location",
               "Location",
               locations.map((l) => ({ value: l, label: l })),
-              { write, required: write, placeholder: "Select location" },
+              { write, required: write, placeholder: "Select location", searchable: true },
             )}
             ${selectField(host, 
               "category",
               "Category",
               categories.map((c) => ({ value: c, label: c })),
-              { write, required: write, placeholder: "Select category" },
+              { write, required: write, placeholder: "Select category", searchable: true },
             )}
           </div>
           ${selectField(host, 
@@ -107,13 +108,13 @@ export function renderItemDialog(host: ReadyHomePanel) {
             ${textField(host, "quantity", "Quantity", {
               write,
               required: write,
-              inputmode: "decimal",
+              numeric: true,
               fallback: "1",
               hint: qtyHint,
             })}
             ${textField(host, "desired_quantity", "Desired quantity", {
               write,
-              inputmode: "decimal",
+              numeric: true,
               fallback: "0",
             })}
             ${selectField(host, 
@@ -129,7 +130,7 @@ export function renderItemDialog(host: ReadyHomePanel) {
               required:
                 write &&
                 (kind === "food" || kind === "water" || kind === "pet_food"),
-              inputmode: "decimal",
+              numeric: true,
               hint: "How much is in one bottle, can, or pack?",
             })}
             ${selectField(host, 
@@ -153,7 +154,7 @@ export function renderItemDialog(host: ReadyHomePanel) {
                 {
                   write,
                   required: write && kind === "food",
-                  inputmode: "decimal",
+                  numeric: true,
                   hint: `Calories per contents unit${
                     totalCalories != null
                       ? ` · Total calories on hand: ${host._formatMeasureNumber(totalCalories)} kcal`
@@ -205,7 +206,8 @@ export function textField(host: ReadyHomePanel,
     write: boolean;
     required?: boolean;
     type?: "text" | "date";
-    inputmode?: string;
+    /** Decimal number: decimal keyboard, and only digits and one separator are kept. */
+    numeric?: boolean;
     hint?: string;
     error?: string;
     fallback?: string;
@@ -215,14 +217,26 @@ export function textField(host: ReadyHomePanel,
     name=${key}
     label=${label}
     type=${o.type ?? "text"}
-    inputmode=${o.inputmode ?? ""}
+    inputmode=${o.numeric ? "decimal" : ""}
     hint=${o.hint ?? ""}
     error=${o.error ?? host._fieldErrors[key] ?? ""}
     ?required=${o.required ?? false}
     ?disabled=${!o.write}
     .value=${host._form[key] || o.fallback || ""}
-    @hpu-input=${host._onField(key)}
+    @hpu-input=${o.numeric ? numericInput(host, key) : host._onField(key)}
   ></hpu-input>`;
+}
+
+/** Drops letters and other characters as they are typed, then stores the cleaned value. */
+function numericInput(host: ReadyHomePanel, key: string) {
+  const store = host._onField(key);
+  return (e: CustomEvent<{ value: string }>) => {
+    const clean = sanitizeDecimal(e.detail.value);
+    if (clean !== e.detail.value) {
+      (e.currentTarget as HTMLInputElement).value = clean;
+    }
+    store(new CustomEvent("hpu-input", { detail: { value: clean } }));
+  };
 }
 
 export function selectField(host: ReadyHomePanel, 
@@ -235,6 +249,8 @@ export function selectField(host: ReadyHomePanel,
     placeholder?: string;
     hint?: string;
     fallback?: string;
+    /** Type to filter: for lists the user grows, such as locations. */
+    searchable?: boolean;
   },
 ) {
   return html`<hpu-select
@@ -245,6 +261,7 @@ export function selectField(host: ReadyHomePanel,
     error=${host._fieldErrors[key] ?? ""}
     ?required=${o.required ?? false}
     ?disabled=${!o.write}
+    ?searchable=${o.searchable ?? false}
     .options=${options}
     .value=${host._form[key] || o.fallback || ""}
     @hpu-change=${host._onField(key)}

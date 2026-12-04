@@ -25,6 +25,7 @@ import type {
   FilterBarValue,
   FilterDef,
 } from "@tempi-marathon/ha-panel-ui/components/filter-bar/filter-bar.js";
+import type { FilterValue } from "@tempi-marathon/ha-panel-ui/list/types.js";
 import { configureLibrary } from "@tempi-marathon/ha-panel-ui/helpers/i18n-runtime.js";
 import { applyTheme } from "@tempi-marathon/ha-panel-ui/tokens/theme-sync.js";
 import { installTokens } from "@tempi-marathon/ha-panel-ui/tokens/tokens.js";
@@ -96,7 +97,7 @@ export class ReadyHomePanel extends LitElement {
   @state() _snapshot: Snapshot | null = null;
   @state() _settings: SettingsDto | null = null;
   @state() private _search = "";
-  @state() private _filterStatus = "all";
+  @state() private _filterStatus: string[] = [];
   @state() private _filterLocation = "";
   @state() private _filterCategory = "";
   @state() private _filterReadiness = "";
@@ -285,6 +286,7 @@ export class ReadyHomePanel extends LitElement {
       {
         key: "status",
         label: this._t("filter.status_label"),
+        multiple: true,
         options: [
           { value: "expired", label: this._t("status.expired"), count: counts.expired },
           { value: "expiring", label: this._t("status.expiring"), count: counts.expiring },
@@ -295,12 +297,14 @@ export class ReadyHomePanel extends LitElement {
         key: "location",
         label: this._t("field.location"),
         type: "select",
+        searchable: true,
         options: toOptions(locations),
       },
       {
         key: "category",
         label: this._t("field.category"),
         type: "select",
+        searchable: true,
         options: toOptions(categories),
       },
       {
@@ -317,10 +321,8 @@ export class ReadyHomePanel extends LitElement {
   }
 
   private get _filterValue(): FilterBarValue {
-    const filters: Record<string, string> = {};
-    if (this._filterStatus && this._filterStatus !== "all") {
-      filters.status = this._filterStatus;
-    }
+    const filters: Record<string, FilterValue> = {};
+    if (this._filterStatus.length) filters.status = this._filterStatus;
     if (this._filterLocation) filters.location = this._filterLocation;
     if (this._filterCategory) filters.category = this._filterCategory;
     if (this._filterReadiness) filters.readiness = this._filterReadiness;
@@ -334,7 +336,8 @@ export class ReadyHomePanel extends LitElement {
       return (Array.isArray(v) ? v[0] : v) ?? "";
     };
     this._search = search;
-    this._filterStatus = one("status") || "all";
+    const status = filters.status;
+    this._filterStatus = Array.isArray(status) ? status : status ? [status] : [];
     this._filterLocation = one("location");
     this._filterCategory = one("category");
     this._filterReadiness = one("readiness");
@@ -372,17 +375,6 @@ export class ReadyHomePanel extends LitElement {
     return (
       this._assessment.duration_hours ?? this._settings?.duration_hours ?? 72
     );
-  }
-
-  private _cardTone(hours: number | null | undefined) {
-    const tone = readinessTone(hours, this._durationHours());
-    return tone === "ok"
-      ? "success"
-      : tone === "warn"
-        ? "warning"
-        : tone === "bad"
-          ? "danger"
-          : "gray";
   }
 
   /** Tone of the time-on-hand line: only low values are coloured. */
@@ -655,7 +647,7 @@ export class ReadyHomePanel extends LitElement {
               value=${this._pct(overall)}
               detail=${this._formatHours(supply)}
               detail-tone=${this._detailTone(supply) ?? nothing}
-              tone=${this._cardTone(supply)}
+              tone="primary"
               .icon=${MDI_SHIELD_CHECK}
               clickable
               haspopup="dialog"
@@ -668,7 +660,7 @@ export class ReadyHomePanel extends LitElement {
               meta=${`${this._pct(water)} · ${this._formatAmount(a.water_target, "L")}`}
               detail=${this._formatHours(waterSupply)}
               detail-tone=${this._detailTone(waterSupply) ?? nothing}
-              tone=${this._cardTone(waterSupply)}
+              tone="primary"
               .icon=${MDI_WATER}
             ></hpu-stat-card>
             <hpu-stat-card
@@ -678,7 +670,7 @@ export class ReadyHomePanel extends LitElement {
               meta=${`${this._pct(food)} · ${this._formatAmount(a.food_target, "kcal")}`}
               detail=${this._formatHours(foodSupply)}
               detail-tone=${this._detailTone(foodSupply) ?? nothing}
-              tone=${this._cardTone(foodSupply)}
+              tone="primary"
               .icon=${MDI_FOOD}
               clickable
               haspopup="dialog"
@@ -694,7 +686,7 @@ export class ReadyHomePanel extends LitElement {
                     meta=${`${this._pct(a.pet_food_percent)} · ${this._formatAmount(petFoodTarget, "g")}`}
                     detail=${this._formatHours(petFoodSupply)}
                     detail-tone=${this._detailTone(petFoodSupply) ?? nothing}
-                    tone=${this._cardTone(petFoodSupply)}
+                    tone="primary"
                     .icon=${MDI_PAW}
                     clickable
                     haspopup="dialog"
@@ -709,6 +701,7 @@ export class ReadyHomePanel extends LitElement {
                     data-stat="completeness"
                     label=${this._t("stat.completeness")}
                     value=${this._pct(completeness)}
+                    tone="primary"
                     .icon=${MDI_CLIPBOARD_CHECK}
                     clickable
                     haspopup="dialog"

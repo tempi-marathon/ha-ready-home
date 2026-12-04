@@ -27,7 +27,7 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 |---|---|---|---|
 | 8 | Readiness, Food, Pet food and Completeness cards open an explanation dialog; Water is not clickable | unchanged | `panel.test.ts`, `stat_cards.test.ts` |
 | 9 | Pet food card only appears when pets create a pet food target | unchanged | `panel.test.ts` "pet food" |
-| 10 | Card and time-on-hand colour follow supply hours; only low values colour the time line | unchanged | `stat_cards.test.ts` |
+| 10 | Card and time-on-hand colour follow supply hours; only low values colour the time line | changed | time-on-hand line still coloured by supply hours; card icons are now always the primary colour (owner feedback on `v0.4.0-beta.1`), `stat_cards.test.ts` |
 | 11 | Cards are announced as opening a dialog; closing the dialog returns focus to the card | unchanged | `panel.test.ts` "household modals", "readiness and completeness"; library 0.2.0 |
 | 12 | Cards always sit three across | changed | responsive grid (min 11rem): one or two columns on a phone (slice 3 PR) |
 
@@ -43,6 +43,8 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 | 18 | Status chips and their counts always visible | accepted | counts now inside the filter panel |
 | 19 | Saved view survives the upgrade | changed | resets once (library stores view state under a different key layout, slice 4 PR) |
 | 20 | A pet food readiness filter exists in English and Dutch | unchanged | `panel.test.ts` "pet food filter" |
+| 20a | One status filter at a time | changed | several statuses can be chosen; items matching any are shown. A single status saved before this change is still read (owner feedback on `v0.4.0-beta.1`; `filter_bar.test.ts`, `view_state.test.ts`, `inventory_view.test.ts`) |
+| 20b | Location and category lists are plain selects | changed | searchable, in the filter panel and the item form (owner feedback on `v0.4.0-beta.1`) |
 
 ## Inventory list
 
@@ -68,6 +70,7 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 | 33 | Read-only users see disabled fields and only Close | unchanged | code path untouched |
 | 34 | Escape closes the dialog; clicking outside does not | unchanged | `dialogs_toasts.test.ts`; Escape on a real keyboard is `manual` |
 | 35 | Enter in a field does nothing | accepted | Enter submits (hpu-form, slice 6) |
+| 35a | Number fields accept any text and are checked on save | changed | letters and other characters are dropped as they are typed; save validation is unchanged (owner feedback on `v0.4.0-beta.1`; `inventory_view.test.ts` `sanitizeDecimal`) |
 
 ## Other dialogs
 
@@ -82,11 +85,12 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 
 | # | Behavior before | Status | Evidence |
 |---|---|---|---|
-| 40 | Removing asked with the browser's `confirm()` | accepted | themed confirmation (spec SC-008, slice 6) |
+| 40 | Removing asked with the browser's `confirm()` | accepted | themed confirmation (spec SC-008, slice 6). The owner wants the Remove button focused, as before; the library always focuses Cancel for danger, so this waits on a library fix (gap report) |
 | 41 | No message after saving, removing or sending the restock list | accepted | result toasts (spec SC-008, slice 6) |
 | 42 | English and Dutch strings, falling back to English | unchanged | `localize.test.ts`, `household.test.ts` |
 | 43 | Error text for Home Assistant errors | changed | the library's `formatHassError` returns the code (not JSON) for objects without a message (slice 7 PR) |
 | 44 | Panel follows the Home Assistant theme | unchanged | tokens and theme sync (slice 1); colours now come from `--hpu-*` tokens |
+| 45 | Page content capped at 1,100px wide | changed | uses the full width, like Home Assistant's own tables (owner feedback on `v0.4.0-beta.1`) |
 
 ## Beyond the spec: found while preparing the manual checks
 

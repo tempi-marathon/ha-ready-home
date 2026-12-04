@@ -13,7 +13,7 @@ describe("panel view state", () => {
   it("round-trips view state", () => {
     const state = {
       search: "rice",
-      filterStatus: "expired",
+      filterStatus: ["expired", "low_stock"],
       filterLocation: "Pantry",
       filterCategory: "Food",
       filterReadiness: "food",
@@ -42,5 +42,14 @@ describe("panel view state", () => {
   it("falls back to defaults for corrupt stored data", () => {
     localStorage.setItem("ready_home.panel.view", "{not json");
     expect(panelViewState.load("entry")).toEqual(DEFAULT_PANEL_VIEW);
+  });
+
+  it("reads a single status saved before multi-select", () => {
+    localStorage.setItem(
+      "ready_home.panel.view",
+      JSON.stringify({ a: { filterStatus: "expired" }, b: { filterStatus: "all" } }),
+    );
+    expect(panelViewState.load("a").filterStatus).toEqual(["expired"]);
+    expect(panelViewState.load("b").filterStatus).toEqual([]);
   });
 });

@@ -40,7 +40,9 @@ type PanelEl = HTMLElement & {
   panel?: { config?: Record<string, unknown> };
   updateComplete: Promise<boolean>;
 };
-type BarEl = HTMLElement & { filters: { key: string; options: { value: string; count?: number }[] }[]; value: unknown };
+import type { FilterBarValue, FilterDef } from "@tempi-marathon/ha-panel-ui/components/filter-bar/filter-bar.js";
+
+type BarEl = HTMLElement & { filters: FilterDef[]; value: FilterBarValue };
 
 async function mount(): Promise<PanelEl> {
   const hass = {
@@ -94,6 +96,19 @@ describe("filter bar", () => {
     el.remove();
   });
 
+  it("lets several statuses be chosen, and searches the location and category lists", async () => {
+    const el = await mount();
+    const defs = bar(el).filters;
+    expect(defs.find((f) => f.key === "status")!.multiple).toBe(true);
+    expect(defs.find((f) => f.key === "location")!.searchable).toBe(true);
+    expect(defs.find((f) => f.key === "category")!.searchable).toBe(true);
+    change(el, { search: "", filters: { status: ["expired", "low_stock"] } });
+    await el.updateComplete;
+    expect(count(el)).toBe("1/3");
+    expect(bar(el).value.filters.status).toEqual(["expired", "low_stock"]);
+    el.remove();
+  });
+
   it("narrows the list by search, status and location", async () => {
     const el = await mount();
     change(el, { search: "rice", filters: {} });
@@ -117,7 +132,7 @@ describe("filter bar", () => {
     await el.updateComplete;
     el.remove();
     const again = await mount();
-    expect(bar(again).value).toEqual({ search: "milk", filters: { status: "expired" } });
+    expect(bar(again).value).toEqual({ search: "milk", filters: { status: ["expired"] } });
     expect(count(again)).toBe("1/3");
     again.remove();
   });
