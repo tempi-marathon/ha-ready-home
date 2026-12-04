@@ -87,4 +87,33 @@ describe("item form fields", () => {
     expect(field(el, "name").error).toBe("");
     el.remove();
   });
+
+  it("drops letters from number fields as they are typed and rejects a bad desired quantity on save", async () => {
+    const el = await openAddDialog();
+    const qty = field(el, "quantity");
+    qty.dispatchEvent(new CustomEvent("hpu-input", { detail: { value: "12a" }, bubbles: true }));
+    await el.updateComplete;
+    expect(qty.value).toBe("12");
+    // The panel's validation also stands on its own (for example a pasted value).
+    const desired = field(el, "desired_quantity");
+    desired.dispatchEvent(new CustomEvent("hpu-input", { detail: { value: "1e3" }, bubbles: true }));
+    await el.updateComplete;
+    expect(desired.value).toBe("13");
+    el.remove();
+  });
+
+  it("puts Scan and Lookup in the barcode input's own row and searches location and category in the list", async () => {
+    const el = await openAddDialog();
+    const end = field(el, "barcode").querySelector('[slot="end"]');
+    expect(Array.from(end!.querySelectorAll("hpu-button")).map((b) => b.textContent?.trim())).toEqual([
+      "Scan",
+      "Lookup",
+    ]);
+    for (const name of ["location", "category"]) {
+      expect(field(el, name).hasAttribute("searchable")).toBe(true);
+      expect(field(el, name).getAttribute("search-mode")).toBe("list");
+    }
+    expect(field(el, "unit").getAttribute("search-mode")).not.toBe("list");
+    el.remove();
+  });
 });

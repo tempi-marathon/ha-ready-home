@@ -74,10 +74,14 @@ export function sanitizeDecimal(raw: string): string {
   return out;
 }
 
-function parseDecimal(raw: string): number {
-  const cleaned = raw.trim().replace(",", ".");
-  if (!cleaned) return Number.NaN;
-  return Number(cleaned);
+/**
+ * Parse a form decimal: digits with at most one comma or dot. Anything else (letters, signs,
+ * exponents such as "1e3", spaces inside) is NaN, so validation rejects it.
+ */
+export function parseDecimal(raw: string): number {
+  const trimmed = String(raw ?? "").trim();
+  if (!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(trimmed)) return Number.NaN;
+  return Number(trimmed.replace(",", "."));
 }
 
 function formatMeasureNumber(value: number): string {

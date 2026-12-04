@@ -280,15 +280,9 @@ export const panelStyles = css`
       color: var(--hpu-text-muted);
       font-size: 0.9rem;
     }
-    .barcode-row {
+    .field-end {
       display: flex;
       gap: 6px;
-      /* Line the buttons up with the input, not with input plus its label. */
-      align-items: flex-end;
-    }
-    .barcode-row hpu-input {
-      flex: 1;
-      min-width: 0;
     }
     @media (max-width: 720px) {
       .header-row {

@@ -31,7 +31,7 @@ async function mount(assessment: Record<string, unknown>): Promise<PanelEl> {
           assessment,
           settings: SETTINGS,
           buckets: { expired: [], within_urgent: [], within_expiring: [], low_stock: [] },
-          completeness: {},
+          completeness: { overall_percent: 54 },
         });
         return () => undefined;
       },
@@ -54,19 +54,25 @@ afterEach(() => {
 });
 
 describe("stat cards", () => {
-  it("colours the time-on-hand line by how long supplies last, and every icon in the primary colour", async () => {
+  it("colours each card's icon and time-on-hand line by how long supplies last", async () => {
     const el = await mount({
       supply_hours: 100,
       water_supply_hours: 24,
       food_supply_hours: 0,
     });
     const [readiness, water, food] = cards(el);
-    for (const card of cards(el)) {
-      expect(card.getAttribute("tone")).toBe("primary");
-    }
+    expect(readiness.getAttribute("tone")).toBe("success");
     expect(readiness.hasAttribute("detail-tone")).toBe(false);
+    expect(water.getAttribute("tone")).toBe("warning");
     expect(water.getAttribute("detail-tone")).toBe("warning");
+    expect(food.getAttribute("tone")).toBe("danger");
     expect(food.getAttribute("detail-tone")).toBe("danger");
+    // Completeness has no supply figure: primary.
+    const completeness = cards(el).find((c) => c.dataset.stat === "completeness");
+    expect(completeness?.getAttribute("tone")).toBe("primary");
+    // Supply cards carry a status bar on the start side, as the old tiles did.
+    expect([readiness, water, food].map((c) => c.getAttribute("accent"))).toEqual(["start", "start", "start"]);
+    expect(completeness?.getAttribute("accent") ?? "").toBe("");
     el.remove();
   });
 

@@ -27,7 +27,7 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 |---|---|---|---|
 | 8 | Readiness, Food, Pet food and Completeness cards open an explanation dialog; Water is not clickable | unchanged | `panel.test.ts`, `stat_cards.test.ts` |
 | 9 | Pet food card only appears when pets create a pet food target | unchanged | `panel.test.ts` "pet food" |
-| 10 | Card and time-on-hand colour follow supply hours; only low values colour the time line | changed | time-on-hand line still coloured by supply hours; card icons are now always the primary colour (owner feedback on `v0.4.0-beta.1`), `stat_cards.test.ts` |
+| 10 | Card and time-on-hand colour follow supply hours; only low values colour the time line | unchanged | card icon and time-on-hand line follow supply hours; Completeness is primary (`stat_cards.test.ts`). The supply cards have their full-colour start-side bar back (library 0.5.0 `accent`) |
 | 11 | Cards are announced as opening a dialog; closing the dialog returns focus to the card | unchanged | `panel.test.ts` "household modals", "readiness and completeness"; library 0.2.0 |
 | 12 | Cards always sit three across | changed | responsive grid (min 11rem): one or two columns on a phone (slice 3 PR) |
 
@@ -92,6 +92,7 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 | 44 | Panel follows the Home Assistant theme | unchanged | tokens and theme sync (slice 1); colours now come from `--hpu-*` tokens |
 | 45 | Page content capped at 1,100px wide | changed | uses the full width, like Home Assistant's own tables (owner feedback on `v0.4.0-beta.1`) |
 | 46 | Table cells wrap when the window is narrow | changed | status, quantity, expiry and the buttons stay on one line; the table scrolls sideways (library 0.4.0 column `nowrap`; `inventory_table.test.ts`) |
+| 46a | Empty location, category and expiry show "—"; empty litres/kcal are blank | changed | every empty cell shows "—" in the table; phone cards hide empty fields (library 0.5.0 `empty-cell`; `inventory_table.test.ts`) |
 | 47 | Dialogs on a phone | changed | explanation dialogs are a bottom sheet sized to their content; the item form and templates fill the screen; both keep clear of the status bar (library 0.4.0; `manual`) |
 
 ## Beyond the spec: found while preparing the manual checks
