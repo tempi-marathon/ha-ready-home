@@ -377,6 +377,18 @@ export class ReadyHomePanel extends LitElement {
     );
   }
 
+  /** Card (icon) tone from how long supplies last; primary when there is no figure. */
+  private _cardTone(hours: number | null | undefined) {
+    const tone = readinessTone(hours, this._durationHours());
+    return tone === "ok"
+      ? "success"
+      : tone === "warn"
+        ? "warning"
+        : tone === "bad"
+          ? "danger"
+          : "primary";
+  }
+
   /** Tone of the time-on-hand line: only low values are coloured. */
   private _detailTone(hours: number | null | undefined) {
     const tone = readinessTone(hours, this._durationHours());
@@ -647,7 +659,7 @@ export class ReadyHomePanel extends LitElement {
               value=${this._pct(overall)}
               detail=${this._formatHours(supply)}
               detail-tone=${this._detailTone(supply) ?? nothing}
-              tone="primary"
+              tone=${this._cardTone(supply)}
               .icon=${MDI_SHIELD_CHECK}
               clickable
               haspopup="dialog"
@@ -660,7 +672,7 @@ export class ReadyHomePanel extends LitElement {
               meta=${`${this._pct(water)} · ${this._formatAmount(a.water_target, "L")}`}
               detail=${this._formatHours(waterSupply)}
               detail-tone=${this._detailTone(waterSupply) ?? nothing}
-              tone="primary"
+              tone=${this._cardTone(waterSupply)}
               .icon=${MDI_WATER}
             ></hpu-stat-card>
             <hpu-stat-card
@@ -670,7 +682,7 @@ export class ReadyHomePanel extends LitElement {
               meta=${`${this._pct(food)} · ${this._formatAmount(a.food_target, "kcal")}`}
               detail=${this._formatHours(foodSupply)}
               detail-tone=${this._detailTone(foodSupply) ?? nothing}
-              tone="primary"
+              tone=${this._cardTone(foodSupply)}
               .icon=${MDI_FOOD}
               clickable
               haspopup="dialog"
@@ -686,7 +698,7 @@ export class ReadyHomePanel extends LitElement {
                     meta=${`${this._pct(a.pet_food_percent)} · ${this._formatAmount(petFoodTarget, "g")}`}
                     detail=${this._formatHours(petFoodSupply)}
                     detail-tone=${this._detailTone(petFoodSupply) ?? nothing}
-                    tone="primary"
+                    tone=${this._cardTone(petFoodSupply)}
                     .icon=${MDI_PAW}
                     clickable
                     haspopup="dialog"

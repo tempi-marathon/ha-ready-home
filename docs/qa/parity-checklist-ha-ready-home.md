@@ -27,7 +27,7 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 |---|---|---|---|
 | 8 | Readiness, Food, Pet food and Completeness cards open an explanation dialog; Water is not clickable | unchanged | `panel.test.ts`, `stat_cards.test.ts` |
 | 9 | Pet food card only appears when pets create a pet food target | unchanged | `panel.test.ts` "pet food" |
-| 10 | Card and time-on-hand colour follow supply hours; only low values colour the time line | changed | time-on-hand line still coloured by supply hours; card icons are now always the primary colour (owner feedback on `v0.4.0-beta.1`), `stat_cards.test.ts` |
+| 10 | Card and time-on-hand colour follow supply hours; only low values colour the time line | unchanged | card icon and time-on-hand line follow supply hours; Completeness is primary (`stat_cards.test.ts`). The full-colour left border the tiles had is waiting on a library stat-card accent (`library-gaps-2.md`) |
 | 11 | Cards are announced as opening a dialog; closing the dialog returns focus to the card | unchanged | `panel.test.ts` "household modals", "readiness and completeness"; library 0.2.0 |
 | 12 | Cards always sit three across | changed | responsive grid (min 11rem): one or two columns on a phone (slice 3 PR) |
 
