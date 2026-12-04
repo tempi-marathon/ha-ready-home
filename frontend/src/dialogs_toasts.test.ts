@@ -97,6 +97,7 @@ describe("removing an item", () => {
     const options = vi.mocked(confirm).mock.calls[0][0];
     expect(options.message).toContain("Rice");
     expect(options.tone).toBe("danger");
+    expect(options.initialFocus).toBe("confirm");
     expect(options.host).toBe(el.shadowRoot!.querySelector(".overlays"));
     expect(calls).toEqual([]);
     expect(showToast).not.toHaveBeenCalled();

@@ -67,6 +67,7 @@ export function renderTemplateDialog(host: ReadyHomePanel) {
   return html`
     <hpu-modal
       open
+      fullscreen-mobile
       heading=${host._t("dialog.template_title")}
       @hpu-close=${host._closeTemplates}
     >

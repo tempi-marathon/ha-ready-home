@@ -41,6 +41,7 @@ export function renderItemDialog(host: ReadyHomePanel) {
   return html`
     <hpu-modal
       open
+      fullscreen-mobile
       heading=${dialogTitle}
       @hpu-close=${(e: CustomEvent<{ reason: string }>) => {
         // A stray click outside must not throw away what was typed.

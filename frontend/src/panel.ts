@@ -908,21 +908,24 @@ export class ReadyHomePanel extends LitElement {
       {
         key: "status",
         label: "Status",
+        nowrap: true,
         render: (item) => this._renderStatusBadge(this._itemStatus(item)),
       },
-      { key: "quantity", label: "Quantity", render: (i) => this._qtyText(i) },
+      { key: "quantity", label: "Quantity", nowrap: true, render: (i) => this._qtyText(i) },
       { key: "measure", label: "L / kcal", render: (i) => this._renderMeasure(i) },
       { key: "location", label: "Location", render: (i) => i.location || "—" },
       { key: "category", label: "Category", render: (i) => i.category || "—" },
       {
         key: "expiry_date",
         label: "Expiry",
+        nowrap: true,
         render: (i) => this._formatDate(i.expiry_date),
       },
       {
         key: "actions",
         label: "Actions",
         align: "end",
+        nowrap: true,
         render: (item) => html`
           ${this._mdButton(write ? "Edit" : "View", {
             variant: "outlined",
@@ -1200,6 +1203,8 @@ export class ReadyHomePanel extends LitElement {
       title: this._t("confirm.remove_title"),
       message: this._t("confirm.remove_message", { name: item.name }),
       tone: "danger",
+      // Owner's choice: Remove has focus, as with the browser's confirm() before.
+      initialFocus: "confirm",
       confirmLabel: this._t("action.remove"),
       cancelLabel: this._t("action.cancel"),
       host: this._overlayHost(),

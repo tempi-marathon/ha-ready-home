@@ -85,12 +85,14 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 
 | # | Behavior before | Status | Evidence |
 |---|---|---|---|
-| 40 | Removing asked with the browser's `confirm()` | accepted | themed confirmation (spec SC-008, slice 6). The owner wants the Remove button focused, as before; the library always focuses Cancel for danger, so this waits on a library fix (gap report) |
+| 40 | Removing asked with the browser's `confirm()` | accepted | themed confirmation (spec SC-008, slice 6). Remove has focus when it opens, as with `confirm()` before (library 0.4.0 `initialFocus`; `dialogs_toasts.test.ts`) |
 | 41 | No message after saving, removing or sending the restock list | accepted | result toasts (spec SC-008, slice 6) |
 | 42 | English and Dutch strings, falling back to English | unchanged | `localize.test.ts`, `household.test.ts` |
 | 43 | Error text for Home Assistant errors | changed | the library's `formatHassError` returns the code (not JSON) for objects without a message (slice 7 PR) |
 | 44 | Panel follows the Home Assistant theme | unchanged | tokens and theme sync (slice 1); colours now come from `--hpu-*` tokens |
 | 45 | Page content capped at 1,100px wide | changed | uses the full width, like Home Assistant's own tables (owner feedback on `v0.4.0-beta.1`) |
+| 46 | Table cells wrap when the window is narrow | changed | status, quantity, expiry and the buttons stay on one line; the table scrolls sideways (library 0.4.0 column `nowrap`; `inventory_table.test.ts`) |
+| 47 | Dialogs on a phone | changed | explanation dialogs are a bottom sheet sized to their content; the item form and templates fill the screen; both keep clear of the status bar (library 0.4.0; `manual`) |
 
 ## Beyond the spec: found while preparing the manual checks
 
