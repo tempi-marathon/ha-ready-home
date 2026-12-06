@@ -543,7 +543,7 @@ ${t} {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-`;var gt=`0.6.1`,_t=e=>e.split(`.`)[0],vt=new Set;function yt(e,t,n=gt){let r=customElements.get(e);if(!r){Object.defineProperty(t,"libVersion",{value:n}),customElements.define(e,t);return}let i=r.libVersion??`unknown`;_t(i)!==_t(n)&&!vt.has(`${i}>${n}`)&&(vt.add(`${i}>${n}`),console.warn(`ha-panel-ui ${n} found version ${i} already registered (<${e}>). The older copy is used by both panels. Align the versions to avoid surprises.`))}var D=e=>t=>{yt(e,t)};function O(e,t,n,r){var i=arguments.length,a=i<3?t:r===null?r=Object.getOwnPropertyDescriptor(t,n):r,o;if(typeof Reflect==`object`&&typeof Reflect.decorate==`function`)a=Reflect.decorate(e,t,n,r);else for(var s=e.length-1;s>=0;s--)(o=e[s])&&(a=(i<3?o(a):i>3?o(t,n,a):o(t,n))||a);return i>3&&a&&Object.defineProperty(t,n,a),a}var bt=class extends x{constructor(...e){super(...e),this.tone=`gray`,this.size=`md`}static{this.styles=[T,E,o`
+`;var gt=`0.6.2`,_t=e=>e.split(`.`)[0],vt=new Set;function yt(e,t,n=gt){let r=customElements.get(e);if(!r){Object.defineProperty(t,"libVersion",{value:n}),customElements.define(e,t);return}let i=r.libVersion??`unknown`;_t(i)!==_t(n)&&!vt.has(`${i}>${n}`)&&(vt.add(`${i}>${n}`),console.warn(`ha-panel-ui ${n} found version ${i} already registered (<${e}>). The older copy is used by both panels. Align the versions to avoid surprises.`))}var D=e=>t=>{yt(e,t)};function O(e,t,n,r){var i=arguments.length,a=i<3?t:r===null?r=Object.getOwnPropertyDescriptor(t,n):r,o;if(typeof Reflect==`object`&&typeof Reflect.decorate==`function`)a=Reflect.decorate(e,t,n,r);else for(var s=e.length-1;s>=0;s--)(o=e[s])&&(a=(i<3?o(a):i>3?o(t,n,a):o(t,n))||a);return i>3&&a&&Object.defineProperty(t,n,a),a}var bt=class extends x{constructor(...e){super(...e),this.tone=`gray`,this.size=`md`}static{this.styles=[T,E,o`
       :host {
         /* Long unbroken text wraps instead of overflowing the component. */
         overflow-wrap: anywhere;
@@ -1085,11 +1085,6 @@ ${t} {
         align-items: center;
         gap: var(--hpu-space-1);
         color: var(--hpu-danger-text);
-      }
-      @media (pointer: coarse) {
-        .control {
-          min-block-size: max(var(--_h), var(--hpu-touch-target));
-        }
       }
     `]}get control(){return this.renderRoot.querySelector(`.control`)}render(){let e=`${this.uid}-hint`,t=`${this.uid}-error`,n=[this.hint?e:``,this.error?t:``].filter(Boolean).join(` `)||void 0;return v`
       ${this.label?v`<label class=${this.hideLabel?`label vh`:`label`} for=${this.uid}
@@ -2146,11 +2141,6 @@ ${t} {
          the field's height comes from the padding (border is 1px each side). */
       .control.date {
         padding-block: calc((var(--_h) - 1lh - 2px) / 2);
-      }
-      @media (pointer: coarse) {
-        .control.date {
-          padding-block: calc((max(var(--_h), var(--hpu-touch-target)) - 1lh - 2px) / 2);
-        }
       }
       .control.has-icon {
         padding-inline-start: calc(var(--hpu-space-3) + 1.5rem);
