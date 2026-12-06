@@ -315,11 +315,16 @@ export const panelStyles = css`
       .content {
         padding-bottom: 28px;
       }
+      /* Search and Filters on one line; the sort select gets its own, so nothing is cut off. */
       .toolbar-row {
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
+      }
+      .filter-bar {
+        flex: 1 1 100%;
       }
       .sort {
-        max-width: 8.5rem;
+        flex: 1 1 100%;
+        max-width: none;
       }
       .row2,
       .row3 {
