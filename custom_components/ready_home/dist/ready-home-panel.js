@@ -301,8 +301,19 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         --hpu-grid-min: 8.5rem;
         margin-bottom: 12px;
       }
+      .stats hpu-stat-card {
+        /* The card's text sizes come from these tokens: smaller on a phone, so a figure like
+           "19854.8 kcal" stays on one line and each card is shorter. */
+        --hpu-text-xl: 20px;
+        --hpu-text-md: 13px;
+        --hpu-text-sm: 12px;
+      }
       .stats hpu-stat-card::part(card) {
-        padding: var(--hpu-space-3);
+        padding: var(--hpu-space-2) var(--hpu-space-3);
+      }
+      /* An odd card out spans the row instead of leaving a gap. */
+      .stats > hpu-stat-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
       }
       .header,
       .content {
