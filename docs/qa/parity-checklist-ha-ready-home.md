@@ -95,6 +95,7 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 | 46a | Empty location, category and expiry show "—"; empty litres/kcal are blank | changed | every empty cell shows "—" in the table; phone cards hide empty fields (library 0.5.0 `empty-cell`; `inventory_table.test.ts`) |
 | 47 | Dialogs on a phone | changed | explanation dialogs are a bottom sheet sized to their content; the item form and templates fill the screen; both keep clear of the status bar (library 0.4.0; `manual`) |
 | 47a | Water card opens a dialog | changed | water needs per age category, per pet, and the total for the duration, like Food (owner feedback on `v0.4.0-beta.3`; `panel.test.ts` "water needs modal") |
+| 47b | Search, Filters and sort share one line | changed | on a phone the sort select has its own line below search and Filters, so the placeholder and sort label are not cut off (owner feedback on `v0.4.0-beta.3`; `manual`) |
 
 ## Beyond the spec: found while preparing the manual checks
 
