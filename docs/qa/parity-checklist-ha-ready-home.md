@@ -89,7 +89,7 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 | 41 | No message after saving, removing or sending the restock list | accepted | result toasts (spec SC-008, slice 6) |
 | 42 | English and Dutch strings, falling back to English | unchanged | `localize.test.ts`, `household.test.ts` |
 | 43 | Error text for Home Assistant errors | changed | the library's `formatHassError` returns the code (not JSON) for objects without a message (slice 7 PR) |
-| 44 | Panel follows the Home Assistant theme | unchanged | tokens and theme sync (slice 1); colours now come from `--hpu-*` tokens |
+| 44 | Panel follows the Home Assistant theme | unchanged | tokens and theme sync (slice 1); colours now come from `--hpu-*` tokens. Dark-mode tone colours apply inside Home Assistant (library 0.6.1; `theme_wiring.test.ts`) |
 | 45 | Page content capped at 1,100px wide | changed | uses the full width, like Home Assistant's own tables (owner feedback on `v0.4.0-beta.1`) |
 | 46 | Table cells wrap when the window is narrow | changed | status, quantity, expiry and the buttons stay on one line; the table scrolls sideways (library 0.4.0 column `nowrap`; `inventory_table.test.ts`) |
 | 46a | Empty location, category and expiry show "—"; empty litres/kcal are blank | changed | every empty cell shows "—" in the table; phone cards hide empty fields (library 0.5.0 `empty-cell`; `inventory_table.test.ts`) |
