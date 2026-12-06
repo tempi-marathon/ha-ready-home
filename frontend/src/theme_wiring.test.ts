@@ -53,6 +53,15 @@ describe("shared UI library wiring", () => {
     expect(el.dataset.theme).toBeUndefined();
   });
 
+  it("sets the dark tone-text values on the panel itself, and removes them in light mode", async () => {
+    // The document-level dark rules don't reach a panel inside Home Assistant's shadow roots.
+    const el = await mount(hassFor({ themes: { darkMode: true } }));
+    expect(el.style.getPropertyValue("--hpu-tone-text-lightness")).not.toBe("");
+    el.hass = hassFor({ themes: { darkMode: false } });
+    await el.updateComplete;
+    expect(el.style.getPropertyValue("--hpu-tone-text-lightness")).toBe("");
+  });
+
   it("does not throw when hass has no themes or language", async () => {
     const el = await mount(hassFor({ themes: undefined, language: undefined }));
     expect(el.dataset.theme).toBeUndefined();

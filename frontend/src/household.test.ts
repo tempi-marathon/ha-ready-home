@@ -76,7 +76,14 @@ describe("householdFromSettings", () => {
   });
 
   it("has en and nl labels for the pet strings", () => {
-    for (const key of ["stat.pet_food", "household.pets", "household.pet_food_period"]) {
+    for (const key of [
+      "stat.pet_food",
+      "household.pets",
+      "household.pet_food_period",
+      "household.water_title",
+      "household.open_water",
+      "household.water_per_day",
+    ]) {
       const en = { language: "en", locale: { language: "en" } } as never;
       const nl = { language: "nl", locale: { language: "nl" } } as never;
       expect(t(en, key)).not.toBe(key);

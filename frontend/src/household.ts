@@ -151,3 +151,51 @@ export function petFoodBreakdown(h: Household): PetFoodBreakdown {
     days: h.days,
   };
 }
+
+export interface WaterRow {
+  key: string;
+  count: number;
+  waterPerPerson: number;
+  waterSubtotal: number;
+}
+
+export interface WaterPetRow {
+  id: string;
+  name: string;
+  type: string;
+  waterPerDay: number;
+}
+
+export interface WaterBreakdown {
+  rows: WaterRow[];
+  pets: WaterPetRow[];
+  /** Litres per day for all pets. */
+  dailyPets: number;
+  /** Litres per day for people and pets together: the water target per day. */
+  dailyTotal: number;
+  /** Litres over the planning duration. */
+  periodTotal: number;
+  days: number;
+}
+
+/** The water part of the household: people per age category, then one row per pet. */
+export function waterBreakdown(h: Household): WaterBreakdown {
+  return {
+    rows: h.rows.map((r) => ({
+      key: r.key,
+      count: r.count,
+      waterPerPerson: r.waterPerPerson,
+      waterSubtotal: r.waterSubtotal,
+    })),
+    pets: h.pets.map((p) => ({
+      id: p.id,
+      name: p.name,
+      type: p.type,
+      waterPerDay: p.waterPerDay,
+    })),
+    dailyPets: h.dailyPetWater,
+    dailyTotal: h.dailyWater,
+    periodTotal: h.dailyWater * h.days,
+    days: h.days,
+  };
+}

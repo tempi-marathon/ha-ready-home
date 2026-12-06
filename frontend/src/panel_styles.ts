@@ -97,6 +97,7 @@ export const panelStyles = css`
       font-weight: 500;
     }
     .stats {
+      --hpu-grid-min: 11rem;
       margin-bottom: 16px;
     }
     .completeness-overall {
@@ -298,8 +299,13 @@ export const panelStyles = css`
         min-width: 0;
         object-fit: contain;
       }
+      /* Two cards per row on a phone, with tighter padding, so the stats take less height. */
       .stats {
+        --hpu-grid-min: 8.5rem;
         margin-bottom: 12px;
+      }
+      .stats hpu-stat-card::part(card) {
+        padding: var(--hpu-space-3);
       }
       .header,
       .content {

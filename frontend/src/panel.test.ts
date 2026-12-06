@@ -119,7 +119,7 @@ async function renderPanel(
   language: string,
   settings: SettingsDto,
   assessment: Record<string, unknown> = {},
-  open: "food" | "pet_food" = "food",
+  open: "water" | "food" | "pet_food" = "food",
 ): Promise<{ household: string; stats: string }> {
   const el = await mountPanel(language, settings, assessment);
   const stats = statsText(el.shadowRoot);
@@ -228,6 +228,34 @@ describe("pets", () => {
       pet_food_target: 0,
     });
     expect(stats).not.toContain("Pet food");
+  });
+});
+
+describe("water needs modal", () => {
+  it("lists people per category and pets with totals, in English", async () => {
+    const { household } = await renderPanel(
+      "en",
+      { ...MIXED_SETTINGS, pets: PET_SETTINGS.pets },
+      PET_ASSESSMENT,
+      "water",
+    );
+    expect(household).toContain("Water needs");
+    expect(household).toContain("Adults (18–69)");
+    expect(household).toContain("Seniors (70+)");
+    expect(household).toContain("Rex (dog)");
+    expect(household).toContain("0.5 L");
+    // 6 people at 3 L plus 0.5 L for the pet, over 14 days.
+    expect(household).toContain("18.5 L");
+    expect(household).toContain("Total for 14 days 259 L");
+  });
+
+  it("omits the pets table without pets and translates to Dutch", async () => {
+    const en = await renderPanel("en", MIXED_SETTINGS, {}, "water");
+    expect(en.household).toContain("Water needs");
+    expect(en.household).not.toContain("Water per day");
+    const nl = await renderPanel("nl", MIXED_SETTINGS, {}, "water");
+    expect(nl.household).toContain("Waterbehoefte");
+    expect(nl.household).toContain("Totaal voor 14 dagen");
   });
 });
 

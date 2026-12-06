@@ -18,7 +18,10 @@ const SETTINGS = {
 
 type PanelEl = HTMLElement & { hass: HomeAssistant; updateComplete: Promise<boolean> };
 
-async function mount(assessment: Record<string, unknown>): Promise<PanelEl> {
+async function mount(
+  assessment: Record<string, unknown>,
+  completenessPercent = 54,
+): Promise<PanelEl> {
   const hass = {
     states: {},
     language: "en",
@@ -31,7 +34,7 @@ async function mount(assessment: Record<string, unknown>): Promise<PanelEl> {
           assessment,
           settings: SETTINGS,
           buckets: { expired: [], within_urgent: [], within_expiring: [], low_stock: [] },
-          completeness: { overall_percent: 54 },
+          completeness: { overall_percent: completenessPercent },
         });
         return () => undefined;
       },
@@ -67,16 +70,30 @@ describe("stat cards", () => {
     expect(water.getAttribute("detail-tone")).toBe("warning");
     expect(food.getAttribute("tone")).toBe("danger");
     expect(food.getAttribute("detail-tone")).toBe("danger");
-    // Completeness has no supply figure: primary.
-    const completeness = cards(el).find((c) => c.dataset.stat === "completeness");
-    expect(completeness?.getAttribute("tone")).toBe("primary");
     // Supply cards carry a status bar on the start side, as the old tiles did.
     expect([readiness, water, food].map((c) => c.getAttribute("accent"))).toEqual(["start", "start", "start"]);
-    expect(completeness?.getAttribute("accent") ?? "").toBe("");
     el.remove();
   });
 
-  it("marks the dialog-opening cards as such and leaves Water as a plain card", async () => {
+  it("colours Completeness red below 20%, green above 90% and amber in between", async () => {
+    const tones: Record<number, string> = {
+      0: "danger",
+      19: "danger",
+      20: "warning",
+      90: "warning",
+      91: "success",
+      100: "success",
+    };
+    for (const [percent, tone] of Object.entries(tones)) {
+      const el = await mount({ supply_hours: 100 }, Number(percent));
+      const completeness = cards(el).find((c) => c.dataset.stat === "completeness");
+      expect(completeness?.getAttribute("tone"), `${percent}%`).toBe(tone);
+      expect(completeness?.getAttribute("accent")).toBe("start");
+      el.remove();
+    }
+  });
+
+  it("marks the dialog-opening cards as such, Water included", async () => {
     const el = await mount({ supply_hours: 100 });
     const clickable = cards(el).filter((c) => c.hasAttribute("clickable"));
     expect(clickable.length).toBeGreaterThanOrEqual(2);
@@ -85,7 +102,8 @@ describe("stat cards", () => {
       expect(c.getAttribute("accessible-label")).toBeTruthy();
     }
     const water = cards(el).find((c) => c.getAttribute("label") === "Water");
-    expect(water?.hasAttribute("clickable")).toBe(false);
+    expect(water?.hasAttribute("clickable")).toBe(true);
+    expect(water?.getAttribute("haspopup")).toBe("dialog");
     el.remove();
   });
 });
