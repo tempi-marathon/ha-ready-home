@@ -115,7 +115,7 @@ export class ReadyHomePanel extends LitElement {
   @state() private _completenessOpen = false;
   @state() private _moreOpen = false;
   @state() private _readinessOpen = false;
-  @state() private _householdModal: "food" | "pet_food" | null = null;
+  @state() private _householdModal: "water" | "food" | "pet_food" | null = null;
   @state() private _templateOpen = false;
   @state() _templates: KitTemplateDto[] = [];
   @state() _templateBusy = false;
@@ -392,6 +392,11 @@ export class ReadyHomePanel extends LitElement {
           : "primary";
   }
 
+  /** Completeness tone: red below 20%, green above 90%, amber in between. */
+  private _completenessTone(percent: number) {
+    return percent < 20 ? "danger" : percent > 90 ? "success" : "warning";
+  }
+
   /** Tone of the time-on-hand line: only low values are coloured. */
   private _detailTone(hours: number | null | undefined) {
     const tone = readinessTone(hours, this._durationHours());
@@ -655,7 +660,7 @@ export class ReadyHomePanel extends LitElement {
         </header>
 
         <div class="content">
-          <hpu-grid class="stats" min="11rem" gap="3">
+          <hpu-grid class="stats" gap="3">
             <hpu-stat-card
               data-stat="readiness"
               label=${this._t("stat.readiness")}
@@ -671,6 +676,7 @@ export class ReadyHomePanel extends LitElement {
               @hpu-activate=${this._openReadiness}
             ></hpu-stat-card>
             <hpu-stat-card
+              data-stat="water"
               label=${this._t("stat.water")}
               value=${this._formatAmount(a.water_on_hand, "L")}
               meta=${`${this._pct(water)} · ${this._formatAmount(a.water_target, "L")}`}
@@ -679,6 +685,10 @@ export class ReadyHomePanel extends LitElement {
               tone=${this._cardTone(waterSupply)}
               accent="start"
               .icon=${MDI_WATER}
+              clickable
+              haspopup="dialog"
+              accessible-label=${this._t("household.open_water")}
+              @hpu-activate=${() => this._openHousehold("water")}
             ></hpu-stat-card>
             <hpu-stat-card
               data-stat="food"
@@ -720,7 +730,8 @@ export class ReadyHomePanel extends LitElement {
                     data-stat="completeness"
                     label=${this._t("stat.completeness")}
                     value=${this._pct(completeness)}
-                    tone="primary"
+                    tone=${this._completenessTone(completeness)}
+                    accent="start"
                     .icon=${MDI_CLIPBOARD_CHECK}
                     clickable
                     haspopup="dialog"
@@ -910,7 +921,7 @@ export class ReadyHomePanel extends LitElement {
     >`;
   }
 
-  private _openHousehold(which: "food" | "pet_food") {
+  private _openHousehold(which: "water" | "food" | "pet_food") {
     this._householdModal = which;
   }
 
