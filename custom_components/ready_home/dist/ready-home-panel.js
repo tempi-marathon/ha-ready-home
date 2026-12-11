@@ -296,9 +296,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         min-width: 0;
         object-fit: contain;
       }
-      /* At least two cards per row on a phone; the cards turn compact by themselves. */
+      /* Three cards per row on a phone (needs 360px); the cards turn compact by themselves. */
       .stats {
-        --hpu-grid-min: 8.5rem;
+        --hpu-grid-min: 6.5rem;
         margin-bottom: 12px;
       }
       .header,
@@ -325,8 +325,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         grid-template-columns: 1fr;
       }
     }
-    /* Two stat cards per row (three need 456px): an odd card out spans the row. */
-    @media (max-width: 455px) {
+    /* Narrower than 360px the grid falls back to two per row: an odd card out spans the row. */
+    @media (max-width: 359px) {
       .stats > hpu-stat-card:last-child:nth-child(odd) {
         grid-column: 1 / -1;
       }
@@ -551,7 +551,7 @@ ${t} {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-`;var mt=`0.7.0`,ht=e=>e.split(`.`)[0],gt=new Set;function _t(e,t,n=mt){let r=customElements.get(e);if(!r){Object.defineProperty(t,"libVersion",{value:n}),customElements.define(e,t);return}let i=r.libVersion??`unknown`;ht(i)!==ht(n)&&!gt.has(`${i}>${n}`)&&(gt.add(`${i}>${n}`),console.warn(`ha-panel-ui ${n} found version ${i} already registered (<${e}>). The older copy is used by both panels. Align the versions to avoid surprises.`))}var D=e=>t=>{_t(e,t)};function O(e,t,n,r){var i=arguments.length,a=i<3?t:r===null?r=Object.getOwnPropertyDescriptor(t,n):r,o;if(typeof Reflect==`object`&&typeof Reflect.decorate==`function`)a=Reflect.decorate(e,t,n,r);else for(var s=e.length-1;s>=0;s--)(o=e[s])&&(a=(i<3?o(a):i>3?o(t,n,a):o(t,n))||a);return i>3&&a&&Object.defineProperty(t,n,a),a}var vt=class extends x{constructor(...e){super(...e),this.tone=`gray`,this.size=`md`}static{this.styles=[T,E,o`
+`;var mt=`0.8.0`,ht=e=>e.split(`.`)[0],gt=new Set;function _t(e,t,n=mt){let r=customElements.get(e);if(!r){Object.defineProperty(t,"libVersion",{value:n}),customElements.define(e,t);return}let i=r.libVersion??`unknown`;ht(i)!==ht(n)&&!gt.has(`${i}>${n}`)&&(gt.add(`${i}>${n}`),console.warn(`ha-panel-ui ${n} found version ${i} already registered (<${e}>). The older copy is used by both panels. Align the versions to avoid surprises.`))}var D=e=>t=>{_t(e,t)};function O(e,t,n,r){var i=arguments.length,a=i<3?t:r===null?r=Object.getOwnPropertyDescriptor(t,n):r,o;if(typeof Reflect==`object`&&typeof Reflect.decorate==`function`)a=Reflect.decorate(e,t,n,r);else for(var s=e.length-1;s>=0;s--)(o=e[s])&&(a=(i<3?o(a):i>3?o(t,n,a):o(t,n))||a);return i>3&&a&&Object.defineProperty(t,n,a),a}var vt=class extends x{constructor(...e){super(...e),this.tone=`gray`,this.size=`md`}static{this.styles=[T,E,o`
       :host {
         /* Long unbroken text wraps instead of overflowing the component. */
         overflow-wrap: anywhere;
@@ -2790,7 +2790,7 @@ ${t} {
     :host([gap='6']) {
       gap: var(--hpu-space-6);
     }
-  `}updated(){/^\d+(\.\d+)?(px|rem|em|ch|%|vw)$/.test(this.min)?this.style.setProperty(`--hpu-grid-min`,this.min):this.style.removeProperty(`--hpu-grid-min`)}render(){return v`<slot></slot>`}};O([S()],In.prototype,`min`,void 0),O([S({reflect:!0})],In.prototype,`gap`,void 0),In=O([D(`hpu-grid`)],In);var Y=class extends x{constructor(...e){super(...e),this.label=``,this.value=``,this.unit=``,this.meta=``,this.icon=``,this.tone=`gray`,this.clickable=!1,this.selected=!1,this.accent=``,this.detail=``,this.hasVisual=!1,this.narrow=!1,this.tiny=!1,this.#e=typeof ResizeObserver>`u`?void 0:new ResizeObserver(([e])=>{let t=e.borderBoxSize[0].inlineSize;requestAnimationFrame(()=>{let e=parseFloat(getComputedStyle(document.documentElement).fontSize);t&&(this.narrow=t<12*e,this.tiny=t<8*e)})})}#e;connectedCallback(){super.connectedCallback(),this.#e?.observe(this)}disconnectedCallback(){super.disconnectedCallback(),this.#e?.disconnect()}static{this.shadowRootOptions={...x.shadowRootOptions,delegatesFocus:!0}}static{this.styles=[T,pt,o`
+  `}updated(){/^\d+(\.\d+)?(px|rem|em|ch|%|vw)$/.test(this.min)?this.style.setProperty(`--hpu-grid-min`,this.min):this.style.removeProperty(`--hpu-grid-min`)}render(){return v`<slot></slot>`}};O([S()],In.prototype,`min`,void 0),O([S({reflect:!0})],In.prototype,`gap`,void 0),In=O([D(`hpu-grid`)],In);var Y=class extends x{constructor(...e){super(...e),this.label=``,this.value=``,this.unit=``,this.meta=``,this.icon=``,this.tone=`gray`,this.clickable=!1,this.selected=!1,this.accent=``,this.detail=``,this.hasVisual=!1,this.narrow=!1,this.tiny=!1,this.#e=0,this.#t=typeof ResizeObserver>`u`?void 0:new ResizeObserver(([e])=>{let t=e.borderBoxSize[0].inlineSize;t&&t!==this.#e&&(this.#e=t,requestAnimationFrame(()=>{this.narrow=t<192,this.tiny=t<128,this.requestUpdate()}))})}#e;#t;connectedCallback(){super.connectedCallback(),this.#t?.observe(this)}disconnectedCallback(){super.disconnectedCallback(),this.#t?.disconnect()}static{this.shadowRootOptions={...x.shadowRootOptions,delegatesFocus:!0}}static{this.styles=[T,pt,o`
       :host {
         /* Long unbroken text wraps instead of overflowing the component. */
         overflow-wrap: anywhere;
@@ -2906,20 +2906,28 @@ ${t} {
       .visual:not(.filled) {
         padding-block-start: 0;
       }
+      /* Compact: a dense card, about 95px tall with four lines. */
       .compact.card {
-        padding: var(--hpu-space-3) var(--hpu-space-2);
+        padding: var(--hpu-space-2) var(--hpu-space-3);
       }
       .compact .top {
+        justify-content: flex-start;
         gap: var(--hpu-space-1);
         font-size: var(--hpu-text-xs);
       }
+      /* The icon sits left of the label. */
       .compact hpu-icon {
+        order: -1;
         inline-size: var(--hpu-size-sm-icon);
         block-size: var(--hpu-size-sm-icon);
       }
+      /* One line: updated() shrinks the figure (--_fit) until it fits; an ellipsis is the last resort. */
       .compact .value {
-        margin-block-start: var(--hpu-space-1);
-        font-size: var(--hpu-stat-value-size, var(--hpu-text-lg));
+        margin-block-start: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: var(--hpu-stat-value-size, var(--_fit, var(--hpu-text-lg)));
       }
       .compact .unit {
         font-size: var(--hpu-text-sm);
@@ -2936,17 +2944,20 @@ ${t} {
         font-size: calc(var(--hpu-text-xs) - 1px);
       }
       .compact.tiny .value {
-        font-size: var(--hpu-stat-value-size, calc(var(--hpu-text-lg) - 2px));
+        font-size: var(--hpu-stat-value-size, var(--_fit, calc(var(--hpu-text-lg) - 2px)));
       }
       .compact .visual.filled {
         padding-block-start: var(--hpu-space-2);
       }
-    `]}render(){let e=this.size===`sm`||this.size!==`md`&&this.narrow?this.tiny?`card compact tiny`:`card compact`:`card`,t=v`
+    `]}render(){let e=this.size===`sm`||this.size!==`md`&&this.narrow,t=e?this.tiny?`card compact tiny`:`card compact`:`card`,n=v`
       <div class="top">
         <span class="label" title=${this.label}>${this.label}</span>
         ${this.icon?v`<hpu-icon .path=${this.icon}></hpu-icon>`:b}
       </div>
-      <div class="value">
+      <div
+        class="value"
+        title=${A(e?`${this.value} ${this.unit}`.trim():void 0)}
+      >
         ${this.value}${this.unit?v` <span class="unit">${this.unit}</span>`:b}
       </div>
       ${this.meta?v`<div class="meta">${this.meta}</div>`:b}
@@ -2958,17 +2969,17 @@ ${t} {
         ></slot>
       </div>
     `;return this.clickable?v`<button
-          class="${e} control"
+          class="${t} control"
           part="card"
           type="button"
           aria-label=${A(this.accessibleLabel)}
           aria-haspopup=${A(this.haspopup)}
           aria-expanded=${A(this.expanded)}
           aria-pressed=${A(this.haspopup?void 0:this.selected?`true`:`false`)}
-          @click=${this.#t}
+          @click=${this.#n}
         >
-          ${t}
-        </button>`:v`<div class=${e} part="card">${t}</div>`}#t(){this.dispatchEvent(new CustomEvent(`hpu-activate`,{bubbles:!0,composed:!0}))}};O([S()],Y.prototype,`label`,void 0),O([S()],Y.prototype,`value`,void 0),O([S()],Y.prototype,`unit`,void 0),O([S()],Y.prototype,`meta`,void 0),O([S()],Y.prototype,`icon`,void 0),O([S({reflect:!0})],Y.prototype,`tone`,void 0),O([S({reflect:!0})],Y.prototype,`size`,void 0),O([S({type:Boolean,reflect:!0})],Y.prototype,`clickable`,void 0),O([S({type:Boolean,reflect:!0})],Y.prototype,`selected`,void 0),O([S({reflect:!0})],Y.prototype,`accent`,void 0),O([S({attribute:`accent-tone`,reflect:!0})],Y.prototype,`accentTone`,void 0),O([S()],Y.prototype,`detail`,void 0),O([S({attribute:`detail-tone`})],Y.prototype,`detailTone`,void 0),O([S({attribute:`accessible-label`})],Y.prototype,`accessibleLabel`,void 0),O([S()],Y.prototype,`haspopup`,void 0),O([S()],Y.prototype,`expanded`,void 0),O([C()],Y.prototype,`hasVisual`,void 0),O([C()],Y.prototype,`narrow`,void 0),O([C()],Y.prototype,`tiny`,void 0),Y=O([D(`hpu-stat-card`)],Y);var Ln={primary:Vt,gray:Vt,info:Vt,success:Ft,warning:At,danger:jt},Rn=1,zn=class extends x{constructor(...e){super(...e),this.maxVisible=3,this.visible=[],this.#e=[],this.#t=new Map}#e;#t;static{this.styles=o`
+          ${n}
+        </button>`:v`<div class=${t} part="card">${n}</div>`}updated(){let e=this.shadowRoot?.querySelector(`.value`);if(e&&(e.style.removeProperty(`--_fit`),this.shadowRoot?.querySelector(`.compact`)))for(let t=0;t<4&&e.scrollWidth>e.clientWidth;t++){let t=parseFloat(getComputedStyle(e).fontSize);if(t<=12)break;let n=Math.max(12,Math.floor(t*e.clientWidth/e.scrollWidth));e.style.setProperty(`--_fit`,`${n}px`)}}#n(){this.dispatchEvent(new CustomEvent(`hpu-activate`,{bubbles:!0,composed:!0}))}};O([S()],Y.prototype,`label`,void 0),O([S()],Y.prototype,`value`,void 0),O([S()],Y.prototype,`unit`,void 0),O([S()],Y.prototype,`meta`,void 0),O([S()],Y.prototype,`icon`,void 0),O([S({reflect:!0})],Y.prototype,`tone`,void 0),O([S({reflect:!0})],Y.prototype,`size`,void 0),O([S({type:Boolean,reflect:!0})],Y.prototype,`clickable`,void 0),O([S({type:Boolean,reflect:!0})],Y.prototype,`selected`,void 0),O([S({reflect:!0})],Y.prototype,`accent`,void 0),O([S({attribute:`accent-tone`,reflect:!0})],Y.prototype,`accentTone`,void 0),O([S()],Y.prototype,`detail`,void 0),O([S({attribute:`detail-tone`})],Y.prototype,`detailTone`,void 0),O([S({attribute:`accessible-label`})],Y.prototype,`accessibleLabel`,void 0),O([S()],Y.prototype,`haspopup`,void 0),O([S()],Y.prototype,`expanded`,void 0),O([C()],Y.prototype,`hasVisual`,void 0),O([C()],Y.prototype,`narrow`,void 0),O([C()],Y.prototype,`tiny`,void 0),Y=O([D(`hpu-stat-card`)],Y);var Ln={primary:Vt,gray:Vt,info:Vt,success:Ft,warning:At,danger:jt},Rn=1,zn=class extends x{constructor(...e){super(...e),this.maxVisible=3,this.visible=[],this.#e=[],this.#t=new Map}#e;#t;static{this.styles=o`
     :host {
       /* Long unbroken text wraps instead of overflowing the component. */
       overflow-wrap: anywhere;

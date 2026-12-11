@@ -299,9 +299,9 @@ export const panelStyles = css`
         min-width: 0;
         object-fit: contain;
       }
-      /* At least two cards per row on a phone; the cards turn compact by themselves. */
+      /* Three cards per row on a phone (needs 360px); the cards turn compact by themselves. */
       .stats {
-        --hpu-grid-min: 8.5rem;
+        --hpu-grid-min: 6.5rem;
         margin-bottom: 12px;
       }
       .header,
@@ -328,8 +328,8 @@ export const panelStyles = css`
         grid-template-columns: 1fr;
       }
     }
-    /* Two stat cards per row (three need 456px): an odd card out spans the row. */
-    @media (max-width: 455px) {
+    /* Narrower than 360px the grid falls back to two per row: an odd card out spans the row. */
+    @media (max-width: 359px) {
       .stats > hpu-stat-card:last-child:nth-child(odd) {
         grid-column: 1 / -1;
       }

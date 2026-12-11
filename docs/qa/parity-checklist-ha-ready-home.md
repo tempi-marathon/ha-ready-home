@@ -29,7 +29,7 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 | 9 | Pet food card only appears when pets create a pet food target | unchanged | `panel.test.ts` "pet food" |
 | 10 | Card and time-on-hand colour follow supply hours; only low values colour the time line | unchanged | card icon and time-on-hand line follow supply hours; Completeness is red below 20%, green above 90% and amber in between, with the same start-side bar (`stat_cards.test.ts`). The supply cards have their full-colour start-side bar back (library 0.5.0 `accent`) |
 | 11 | Cards are announced as opening a dialog; closing the dialog returns focus to the card | unchanged | `panel.test.ts` "household modals", "readiness and completeness"; library 0.2.0 |
-| 12 | Cards always sit three across | changed | responsive grid (min 11rem): two columns on a phone (min 8.5rem) narrow cards turn compact (library 0.7.0), and with two per row a last odd card spans the row, so the stats take less height (owner feedback on `v0.4.0-beta.3` and `beta.4`; `manual`) |
+| 12 | Cards always sit three across | changed | responsive grid (min 11rem): three per row on a phone from 360px wide (min 6.5rem), where the cards turn compact (library 0.8.0: icon beside the label, small text, one-line figure); under 360px two per row with a last odd card spanning the row (owner feedback on `v0.4.0-beta.3` to `beta.5`; `manual`) |
 
 ## Search, filters and sort
 
