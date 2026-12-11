@@ -74,8 +74,8 @@ Fixes checked on beta.3 (library 0.6.0), all pass:
 Found on beta.3, checked on beta.4 (library 0.6.2):
 - pass: dark mode tone colours, sort in the iPhone app, date alignment, phone toolbar, Completeness
   colours (red below 20%, amber, green above 90%), Water card dialog
-- not enough: phone stat cards are still too tall and take about half the screen; text sizes are
-  now reduced and an odd last card spans the row (to check on the next beta)
+- not enough: phone stat cards are still too tall and take about half the screen; library 0.7.0 adds a
+  compact card and an odd last card spans the row (to check on the next beta)
 
 Found on beta.3:
 - the date value sits at the top of the field instead of centred, in desktop Safari and on the
@@ -111,5 +111,7 @@ migration adds none. Restarting Home Assistant with the panel open: the panel re
   - dialogs without buttons show an empty footer strip
   - panel: validate every number field on save
 - Open after beta.4:
-  - phone stat cards take too much of the screen (panel; smaller text in the next beta)
-- Not signed off yet: waiting on the open item above.
+  - phone stat cards take too much of the screen (library 0.7.0 compact card, in the next beta)
+  - the Filters button's border and text are dimmer than the fields beside it (library 0.7.0, in
+    the next beta)
+- Not signed off yet: waiting on the open items above.
