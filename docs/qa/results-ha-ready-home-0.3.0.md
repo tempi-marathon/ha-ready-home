@@ -1,7 +1,7 @@
 # Manual check results: ha-ready-home on `@tempi-marathon/ha-panel-ui` 0.4.0
 
 Checks come from the library's `docs/qa/manual-checks.md`. This file records the outcome for
-ha-ready-home. **Status: manual checks run by the owner on `v0.4.0-beta.1`, `v0.4.0-beta.2` and `v0.4.0-beta.3`;
+ha-ready-home. **Status: manual checks run by the owner on `v0.4.0-beta.1` to `v0.4.0-beta.4`;
 open follow-ups are listed under Sign-off.** (The file name keeps the library version the checks
 started on, 0.3.0, so existing links still work.)
 
@@ -20,7 +20,7 @@ started on, 0.3.0, so existing links still work.)
 
 - Home Assistant: Home Assistant OS 18.5; Core 2026.12.0; Supervisor 2026.12.0; Frontend 20261125.4
 - Integration builds: `v0.4.0-beta.1` (library 0.3.0), `v0.4.0-beta.2` (library 0.4.0), then
-  `v0.4.0-beta.3` (library 0.6.0)
+  `v0.4.0-beta.3` (library 0.6.0), then `v0.4.0-beta.4` (library 0.6.2)
 - Browser: desktop Safari on macOS
 - Phone and Companion app version: iPhone 17, iOS 27.2.1, Home Assistant app 26.12.10 (26.3412)
 - Nabu Casa remote access used: not reported
@@ -71,12 +71,18 @@ Fixes checked on beta.3 (library 0.6.0), all pass:
   Apply button clears the bottom edge
 - dialogs without buttons have no empty footer strip
 
+Found on beta.3, checked on beta.4 (library 0.6.2):
+- pass: dark mode tone colours, sort in the iPhone app, date alignment, phone toolbar, Completeness
+  colours (red below 20%, amber, green above 90%), Water card dialog
+- not enough: phone stat cards are still too tall and take about half the screen; library 0.7.0 adds a
+  compact card and an odd last card spans the row (to check on the next beta)
+
 Found on beta.3:
 - the date value sits at the top of the field instead of centred, in desktop Safari and on the
   iPhone (library gap)
 - sort: in the iPhone app the list opens, but tapping another option closes it without changing
   the sort; desktop works (library gap)
-- dark mode: tone colours are too dark: the Filters button looks disabled, its count badge and
+- (fixed and passed on beta.4) dark mode: tone colours are too dark: the Filters button looks disabled, its count badge and
   the blue and red text (Edit, Reset, Remove, selected chips) are hard to read (library gap: the
   dark-mode token rules don't reach panels inside Home Assistant)
 
@@ -104,8 +110,8 @@ migration adds none. Restarting Home Assistant with the panel open: the panel re
   - select search should be inside the dropdown (feature request)
   - dialogs without buttons show an empty footer strip
   - panel: validate every number field on save
-- Open on beta.3:
-  - the date value isn't vertically centred in Safari and on the iPhone (library gap)
-  - sort can't be changed in the iPhone app (library gap)
-  - dark mode tone colours are too dark (library gap)
+- Open after beta.4:
+  - phone stat cards take too much of the screen (library 0.7.0 compact card, in the next beta)
+  - the Filters button's border and text are dimmer than the fields beside it (library 0.7.0, in
+    the next beta)
 - Not signed off yet: waiting on the open items above.
