@@ -559,7 +559,7 @@ ${t} {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-`;var mt=`0.6.2`,ht=e=>e.split(`.`)[0],gt=new Set;function _t(e,t,n=mt){let r=customElements.get(e);if(!r){Object.defineProperty(t,"libVersion",{value:n}),customElements.define(e,t);return}let i=r.libVersion??`unknown`;ht(i)!==ht(n)&&!gt.has(`${i}>${n}`)&&(gt.add(`${i}>${n}`),console.warn(`ha-panel-ui ${n} found version ${i} already registered (<${e}>). The older copy is used by both panels. Align the versions to avoid surprises.`))}var D=e=>t=>{_t(e,t)};function O(e,t,n,r){var i=arguments.length,a=i<3?t:r===null?r=Object.getOwnPropertyDescriptor(t,n):r,o;if(typeof Reflect==`object`&&typeof Reflect.decorate==`function`)a=Reflect.decorate(e,t,n,r);else for(var s=e.length-1;s>=0;s--)(o=e[s])&&(a=(i<3?o(a):i>3?o(t,n,a):o(t,n))||a);return i>3&&a&&Object.defineProperty(t,n,a),a}var vt=class extends x{constructor(...e){super(...e),this.tone=`gray`,this.size=`md`}static{this.styles=[T,E,o`
+`;var mt=`0.7.0`,ht=e=>e.split(`.`)[0],gt=new Set;function _t(e,t,n=mt){let r=customElements.get(e);if(!r){Object.defineProperty(t,"libVersion",{value:n}),customElements.define(e,t);return}let i=r.libVersion??`unknown`;ht(i)!==ht(n)&&!gt.has(`${i}>${n}`)&&(gt.add(`${i}>${n}`),console.warn(`ha-panel-ui ${n} found version ${i} already registered (<${e}>). The older copy is used by both panels. Align the versions to avoid surprises.`))}var D=e=>t=>{_t(e,t)};function O(e,t,n,r){var i=arguments.length,a=i<3?t:r===null?r=Object.getOwnPropertyDescriptor(t,n):r,o;if(typeof Reflect==`object`&&typeof Reflect.decorate==`function`)a=Reflect.decorate(e,t,n,r);else for(var s=e.length-1;s>=0;s--)(o=e[s])&&(a=(i<3?o(a):i>3?o(t,n,a):o(t,n))||a);return i>3&&a&&Object.defineProperty(t,n,a),a}var vt=class extends x{constructor(...e){super(...e),this.tone=`gray`,this.size=`md`}static{this.styles=[T,E,o`
       :host {
         /* Long unbroken text wraps instead of overflowing the component. */
         overflow-wrap: anywhere;
@@ -2308,6 +2308,11 @@ ${t} {
       position: relative;
       display: inline-flex;
     }
+    /* The trigger sits beside fields, so it takes their border and text color. */
+    .trigger hpu-button {
+      --hpu-gray-border: var(--hpu-border-strong);
+      --hpu-gray-text: var(--hpu-text);
+    }
     .count {
       position: absolute;
       inset-block-start: -6px;
@@ -2793,7 +2798,7 @@ ${t} {
     :host([gap='6']) {
       gap: var(--hpu-space-6);
     }
-  `}updated(){/^\d+(\.\d+)?(px|rem|em|ch|%|vw)$/.test(this.min)?this.style.setProperty(`--hpu-grid-min`,this.min):this.style.removeProperty(`--hpu-grid-min`)}render(){return v`<slot></slot>`}};O([S()],In.prototype,`min`,void 0),O([S({reflect:!0})],In.prototype,`gap`,void 0),In=O([D(`hpu-grid`)],In);var Y=class extends x{constructor(...e){super(...e),this.label=``,this.value=``,this.unit=``,this.meta=``,this.icon=``,this.tone=`gray`,this.clickable=!1,this.selected=!1,this.accent=``,this.detail=``,this.hasVisual=!1}static{this.shadowRootOptions={...x.shadowRootOptions,delegatesFocus:!0}}static{this.styles=[T,pt,o`
+  `}updated(){/^\d+(\.\d+)?(px|rem|em|ch|%|vw)$/.test(this.min)?this.style.setProperty(`--hpu-grid-min`,this.min):this.style.removeProperty(`--hpu-grid-min`)}render(){return v`<slot></slot>`}};O([S()],In.prototype,`min`,void 0),O([S({reflect:!0})],In.prototype,`gap`,void 0),In=O([D(`hpu-grid`)],In);var Y=class extends x{constructor(...e){super(...e),this.label=``,this.value=``,this.unit=``,this.meta=``,this.icon=``,this.tone=`gray`,this.clickable=!1,this.selected=!1,this.accent=``,this.detail=``,this.hasVisual=!1,this.narrow=!1,this.tiny=!1,this.#e=typeof ResizeObserver>`u`?void 0:new ResizeObserver(([e])=>{let t=e.borderBoxSize[0].inlineSize;requestAnimationFrame(()=>{let e=parseFloat(getComputedStyle(document.documentElement).fontSize);t&&(this.narrow=t<12*e,this.tiny=t<8*e)})})}#e;connectedCallback(){super.connectedCallback(),this.#e?.observe(this)}disconnectedCallback(){super.disconnectedCallback(),this.#e?.disconnect()}static{this.shadowRootOptions={...x.shadowRootOptions,delegatesFocus:!0}}static{this.styles=[T,pt,o`
       :host {
         /* Long unbroken text wraps instead of overflowing the component. */
         overflow-wrap: anywhere;
@@ -2866,17 +2871,26 @@ ${t} {
         color: var(--hpu-text-muted);
         font-size: var(--hpu-text-sm);
       }
+      /* Labels break between words only; a word that does not fit is cut with an ellipsis. */
+      .label {
+        min-inline-size: 0;
+        overflow: hidden;
+        overflow-wrap: normal;
+        text-overflow: ellipsis;
+      }
       hpu-icon {
         color: var(--_text);
       }
       .value {
         margin-block-start: var(--hpu-space-2);
-        font-size: var(--hpu-text-xl);
+        font-size: var(--hpu-stat-value-size, var(--hpu-text-xl));
         font-weight: var(--hpu-weight-bold);
         line-height: var(--hpu-leading-tight);
       }
       .unit {
-        margin-inline-start: var(--hpu-space-1);
+        /* Moves to the next line as a whole, never split. */
+        display: inline-block;
+        overflow-wrap: normal;
         color: var(--hpu-text-muted);
         font-size: var(--hpu-text-md);
         font-weight: var(--hpu-weight-regular);
@@ -2900,13 +2914,48 @@ ${t} {
       .visual:not(.filled) {
         padding-block-start: 0;
       }
-    `]}render(){let e=v`
+      .compact.card {
+        padding: var(--hpu-space-3) var(--hpu-space-2);
+      }
+      .compact .top {
+        gap: var(--hpu-space-1);
+        font-size: var(--hpu-text-xs);
+      }
+      .compact hpu-icon {
+        inline-size: var(--hpu-size-sm-icon);
+        block-size: var(--hpu-size-sm-icon);
+      }
+      .compact .value {
+        margin-block-start: var(--hpu-space-1);
+        font-size: var(--hpu-stat-value-size, var(--hpu-text-lg));
+      }
+      .compact .unit {
+        font-size: var(--hpu-text-sm);
+      }
+      .compact :is(.meta, .detail) {
+        margin-block-start: 0;
+      }
+      /* Three to a row on a phone: one step smaller again, so that labels still fit. */
+      .compact.tiny.card {
+        padding-inline: calc(var(--hpu-space-2) - 2px);
+      }
+      .compact.tiny .top,
+      .compact.tiny :is(.meta, .detail, .unit) {
+        font-size: calc(var(--hpu-text-xs) - 1px);
+      }
+      .compact.tiny .value {
+        font-size: var(--hpu-stat-value-size, calc(var(--hpu-text-lg) - 2px));
+      }
+      .compact .visual.filled {
+        padding-block-start: var(--hpu-space-2);
+      }
+    `]}render(){let e=this.size===`sm`||this.size!==`md`&&this.narrow?this.tiny?`card compact tiny`:`card compact`:`card`,t=v`
       <div class="top">
-        <span>${this.label}</span>
+        <span class="label" title=${this.label}>${this.label}</span>
         ${this.icon?v`<hpu-icon .path=${this.icon}></hpu-icon>`:b}
       </div>
       <div class="value">
-        ${this.value}${this.unit?v`<span class="unit">${this.unit}</span>`:b}
+        ${this.value}${this.unit?v` <span class="unit">${this.unit}</span>`:b}
       </div>
       ${this.meta?v`<div class="meta">${this.meta}</div>`:b}
       ${this.detail?v`<div class="detail" data-tone=${A(this.detailTone)}>${this.detail}</div>`:b}
@@ -2917,17 +2966,17 @@ ${t} {
         ></slot>
       </div>
     `;return this.clickable?v`<button
-          class="card control"
+          class="${e} control"
           part="card"
           type="button"
           aria-label=${A(this.accessibleLabel)}
           aria-haspopup=${A(this.haspopup)}
           aria-expanded=${A(this.expanded)}
           aria-pressed=${A(this.haspopup?void 0:this.selected?`true`:`false`)}
-          @click=${this.#e}
+          @click=${this.#t}
         >
-          ${e}
-        </button>`:v`<div class="card" part="card">${e}</div>`}#e(){this.dispatchEvent(new CustomEvent(`hpu-activate`,{bubbles:!0,composed:!0}))}};O([S()],Y.prototype,`label`,void 0),O([S()],Y.prototype,`value`,void 0),O([S()],Y.prototype,`unit`,void 0),O([S()],Y.prototype,`meta`,void 0),O([S()],Y.prototype,`icon`,void 0),O([S({reflect:!0})],Y.prototype,`tone`,void 0),O([S({type:Boolean,reflect:!0})],Y.prototype,`clickable`,void 0),O([S({type:Boolean,reflect:!0})],Y.prototype,`selected`,void 0),O([S({reflect:!0})],Y.prototype,`accent`,void 0),O([S({attribute:`accent-tone`,reflect:!0})],Y.prototype,`accentTone`,void 0),O([S()],Y.prototype,`detail`,void 0),O([S({attribute:`detail-tone`})],Y.prototype,`detailTone`,void 0),O([S({attribute:`accessible-label`})],Y.prototype,`accessibleLabel`,void 0),O([S()],Y.prototype,`haspopup`,void 0),O([S()],Y.prototype,`expanded`,void 0),O([C()],Y.prototype,`hasVisual`,void 0),Y=O([D(`hpu-stat-card`)],Y);var Ln={primary:Vt,gray:Vt,info:Vt,success:Ft,warning:At,danger:jt},Rn=1,zn=class extends x{constructor(...e){super(...e),this.maxVisible=3,this.visible=[],this.#e=[],this.#t=new Map}#e;#t;static{this.styles=o`
+          ${t}
+        </button>`:v`<div class=${e} part="card">${t}</div>`}#t(){this.dispatchEvent(new CustomEvent(`hpu-activate`,{bubbles:!0,composed:!0}))}};O([S()],Y.prototype,`label`,void 0),O([S()],Y.prototype,`value`,void 0),O([S()],Y.prototype,`unit`,void 0),O([S()],Y.prototype,`meta`,void 0),O([S()],Y.prototype,`icon`,void 0),O([S({reflect:!0})],Y.prototype,`tone`,void 0),O([S({reflect:!0})],Y.prototype,`size`,void 0),O([S({type:Boolean,reflect:!0})],Y.prototype,`clickable`,void 0),O([S({type:Boolean,reflect:!0})],Y.prototype,`selected`,void 0),O([S({reflect:!0})],Y.prototype,`accent`,void 0),O([S({attribute:`accent-tone`,reflect:!0})],Y.prototype,`accentTone`,void 0),O([S()],Y.prototype,`detail`,void 0),O([S({attribute:`detail-tone`})],Y.prototype,`detailTone`,void 0),O([S({attribute:`accessible-label`})],Y.prototype,`accessibleLabel`,void 0),O([S()],Y.prototype,`haspopup`,void 0),O([S()],Y.prototype,`expanded`,void 0),O([C()],Y.prototype,`hasVisual`,void 0),O([C()],Y.prototype,`narrow`,void 0),O([C()],Y.prototype,`tiny`,void 0),Y=O([D(`hpu-stat-card`)],Y);var Ln={primary:Vt,gray:Vt,info:Vt,success:Ft,warning:At,danger:jt},Rn=1,zn=class extends x{constructor(...e){super(...e),this.maxVisible=3,this.visible=[],this.#e=[],this.#t=new Map}#e;#t;static{this.styles=o`
     :host {
       /* Long unbroken text wraps instead of overflowing the component. */
       overflow-wrap: anywhere;
