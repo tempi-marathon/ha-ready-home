@@ -8,6 +8,7 @@ import {
 } from "../household";
 import { html } from "lit";
 import type { ReadyHomePanel } from "../panel";
+import { renderSettingsHelp } from "./settings_help";
 
 export function renderHouseholdDialog(host: ReadyHomePanel, which: "water" | "food" | "pet_food") {
   const h = householdFromSettings(host._settings);
@@ -32,6 +33,7 @@ export function renderHouseholdDialog(host: ReadyHomePanel, which: "water" | "fo
           : which === "food"
             ? renderFoodTable(host, h)
             : renderPetFoodTable(host, h)}
+      ${renderSettingsHelp(host, which)}
     </hpu-modal>
   `;
 }
