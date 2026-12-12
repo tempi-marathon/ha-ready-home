@@ -1,7 +1,7 @@
 /** Ready Home sidebar management panel. */
 
 import { LitElement, html, nothing } from "lit";
-import { MDI_CLIPBOARD_CHECK, MDI_DOTS_VERTICAL, MDI_FOOD, MDI_MENU, MDI_PAW, MDI_SHIELD_CHECK, MDI_WATER, STOCK_UNITS, ucfirst } from "./panel_constants";
+import { MDI_CLIPBOARD_CHECK, MDI_DOTS_VERTICAL, MDI_FOOD, MDI_PAW, MDI_SHIELD_CHECK, MDI_WATER, STOCK_UNITS, ucfirst } from "./panel_constants";
 import { panelStyles } from "./panel_styles";
 import { property, state } from "lit/decorators.js";
 import "@tempi-marathon/ha-panel-ui/components/badge/badge.js";
@@ -14,6 +14,7 @@ import "@tempi-marathon/ha-panel-ui/components/filter-bar/filter-bar.js";
 import "@tempi-marathon/ha-panel-ui/components/form/form-section.js";
 import "@tempi-marathon/ha-panel-ui/components/form/form.js";
 import "@tempi-marathon/ha-panel-ui/components/grid/grid.js";
+import "@tempi-marathon/ha-panel-ui/components/page/page.js";
 import "@tempi-marathon/ha-panel-ui/components/icon-button/icon-button.js";
 import "@tempi-marathon/ha-panel-ui/components/modal/modal.js";
 import "@tempi-marathon/ha-panel-ui/components/input/input.js";
@@ -448,16 +449,6 @@ export class ReadyHomePanel extends LitElement {
     return `${year}${literal}${month}${literal}${day}${lastLiteral}`;
   }
 
-  private _toggleMenu = (ev?: Event) => {
-    ev?.stopPropagation();
-    this.dispatchEvent(
-      new CustomEvent("hass-toggle-menu", {
-        bubbles: true,
-        composed: true,
-      }),
-    );
-  };
-
   _optionList(options: string[], current: string): string[] {
     return sortedOptionList(options, current);
   }
@@ -633,33 +624,23 @@ export class ReadyHomePanel extends LitElement {
 
     return html`
       <div class="page">
-        <header class="header">
-          <div class="header-row">
-            <div class="brand">
-              ${this.narrow
-                ? html`
-                    <hpu-icon-button
-          path=${MDI_MENU}
-          label=${this._t("action.open_menu")}
-          @hpu-click=${this._toggleMenu}
-        ></hpu-icon-button>
-                  `
-                : nothing}
-              <h1 class="brand-heading">
-                <img
-                  class="brand-logo"
-                  src=${logoSrc}
-                  srcset=${logoSrcset}
-                  alt="Ready Home"
-                  height="40"
-                />
-              </h1>
-            </div>
-            <div class="header-actions">${this._renderHeaderActions()}</div>
+        <hpu-page
+          heading="Ready Home"
+          width="full"
+          ?narrow=${this.narrow}
+        >
+          <img
+            slot="brand"
+            class="brand-logo"
+            src=${logoSrc}
+            srcset=${logoSrcset}
+            alt="Ready Home"
+            height="40"
+          />
+          <div slot="toolbar" class="header-actions">
+            ${this._renderHeaderActions()}
           </div>
-        </header>
 
-        <div class="content">
           <hpu-grid class="stats" gap="3">
             <hpu-stat-card
               data-stat="readiness"
@@ -797,7 +778,7 @@ export class ReadyHomePanel extends LitElement {
               ${this._renderEmpty()}
             </hpu-data-table>
           </section>
-        </div>
+        </hpu-page>
       </div>
 
       <div class="overlays"></div>

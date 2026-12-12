@@ -617,6 +617,28 @@ describe("header actions", () => {
     await el.updateComplete;
   }
 
+  it("uses the library page: logo in the brand slot, menu button on narrow screens", async () => {
+    const wide = await mount({ narrow: false });
+    const widePage = wide.shadowRoot!.querySelector("hpu-page")!;
+    expect(widePage.hasAttribute("narrow")).toBe(false);
+    expect(widePage.getAttribute("width")).toBe("full");
+    const logo = widePage.querySelector('img[slot="brand"]');
+    expect(logo?.getAttribute("alt")).toBe("Ready Home");
+    wide.remove();
+
+    const narrow = await mount({ narrow: true });
+    const page = narrow.shadowRoot!.querySelector("hpu-page")!;
+    expect(page.hasAttribute("narrow")).toBe(true);
+    await (page as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+    const toggled = vi.fn();
+    narrow.addEventListener("hass-toggle-menu", toggled);
+    page.shadowRoot!.querySelector("hpu-icon-button")!.dispatchEvent(
+      new CustomEvent("hpu-click"),
+    );
+    expect(toggled).toHaveBeenCalledTimes(1);
+    narrow.remove();
+  });
+
   it("shows all three buttons and no menu on wide screens", async () => {
     const el = await mount({ narrow: false });
     expect(actions(el)).toEqual(["Scan", "Add from template", "Add item"]);

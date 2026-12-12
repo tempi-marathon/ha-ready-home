@@ -15,40 +15,11 @@ export const panelStyles = css`
       overflow: auto;
       box-sizing: border-box;
     }
-    .header {
-      margin: 0 auto;
-      padding: 20px 24px 4px;
-      box-sizing: border-box;
-    }
-    .header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
     .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .brand-heading {
-      margin: 0;
-      line-height: 0;
-      min-width: 0;
-    }
-    .brand-logo {
-      display: block;
-      height: 40px;
-      width: auto;
-      max-width: min(280px, 100%);
-      object-fit: contain;
     }
     .more {
       position: relative;
@@ -85,11 +56,6 @@ export const panelStyles = css`
     .more-item[disabled] {
       opacity: 0.5;
       cursor: default;
-    }
-    .content {
-      margin: 0 auto;
-      padding: 20px 24px 40px;
-      box-sizing: border-box;
     }
     h2 {
       margin: 0 0 12px;
@@ -286,31 +252,13 @@ export const panelStyles = css`
       gap: 6px;
     }
     @media (max-width: 720px) {
-      .header-row {
-        flex-wrap: nowrap;
-        gap: 8px;
-      }
       .header-actions {
         gap: 4px;
-      }
-      .brand-logo {
-        height: 36px;
-        max-width: min(200px, 42vw);
-        min-width: 0;
-        object-fit: contain;
       }
       /* Three cards per row on a phone (needs 360px); the cards turn compact by themselves. */
       .stats {
         --hpu-grid-min: 6.5rem;
         margin-bottom: 12px;
-      }
-      .header,
-      .content {
-        padding-left: 12px;
-        padding-right: 12px;
-      }
-      .content {
-        padding-bottom: 28px;
       }
       /* Search and Filters on one line; the sort select gets its own, so nothing is cut off. */
       .toolbar-row {
@@ -332,12 +280,6 @@ export const panelStyles = css`
     @media (max-width: 359px) {
       .stats > hpu-stat-card:last-child:nth-child(odd) {
         grid-column: 1 / -1;
-      }
-    }
-    /* Smallest phones: keep menu icon, logo, Add item and the more button on one row. */
-    @media (max-width: 400px) {
-      .brand-logo {
-        max-width: 28vw;
       }
     }
 `;
