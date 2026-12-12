@@ -49,6 +49,8 @@ def _ensure_homeassistant_stubs() -> None:
         "homeassistant.helpers.selector": types.ModuleType(
             "homeassistant.helpers.selector"
         ),
+        "homeassistant.util": types.ModuleType("homeassistant.util"),
+        "homeassistant.util.dt": types.ModuleType("homeassistant.util.dt"),
         "homeassistant.exceptions": types.ModuleType("homeassistant.exceptions"),
         "homeassistant.config_entries": types.ModuleType(
             "homeassistant.config_entries"
@@ -223,6 +225,11 @@ def _ensure_homeassistant_stubs() -> None:
     modules["homeassistant.config_entries"].ConfigFlow = ConfigFlow
     modules["homeassistant.config_entries"].ConfigFlowResult = dict
     modules["homeassistant.config_entries"].OptionsFlow = OptionsFlow
+
+    from datetime import datetime as _datetime
+
+    modules["homeassistant.util.dt"].now = _datetime.now
+    modules["homeassistant.util"].dt = modules["homeassistant.util.dt"]
 
     for name, mod in modules.items():
         sys.modules.setdefault(name, mod)
