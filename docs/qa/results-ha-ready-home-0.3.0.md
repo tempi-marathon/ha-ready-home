@@ -1,8 +1,8 @@
 # Manual check results: ha-ready-home on `@tempi-marathon/ha-panel-ui` 0.4.0
 
 Checks come from the library's `docs/qa/manual-checks.md`. This file records the outcome for
-ha-ready-home. **Status: manual checks run by the owner on `v0.4.0-beta.1` to `v0.4.0-beta.4`;
-open follow-ups are listed under Sign-off.** (The file name keeps the library version the checks
+ha-ready-home. **Status: manual checks run by the owner on `v0.4.0-beta.1` to `v0.4.0-beta.8`;
+signed off on beta.8, with the caveats listed under Sign-off.** (The file name keeps the library version the checks
 started on, 0.3.0, so existing links still work.)
 
 ## Automated (run on the slice 8 branch)
@@ -20,7 +20,8 @@ started on, 0.3.0, so existing links still work.)
 
 - Home Assistant: Home Assistant OS 18.5; Core 2026.12.0; Supervisor 2026.12.0; Frontend 20261125.4
 - Integration builds: `v0.4.0-beta.1` (library 0.3.0), `v0.4.0-beta.2` (library 0.4.0), then
-  `v0.4.0-beta.3` (library 0.6.0), then `v0.4.0-beta.4` (library 0.6.2)
+  `v0.4.0-beta.3` (library 0.6.0), `v0.4.0-beta.4` (library 0.6.2), `v0.4.0-beta.5` (library 0.7.0),
+  `v0.4.0-beta.6` (library 0.8.0), then `v0.4.0-beta.7` and `v0.4.0-beta.8` (library 0.9.0)
 - Browser: desktop Safari on macOS
 - Phone and Companion app version: iPhone 17, iOS 27.2.1, Home Assistant app 26.12.10 (26.3412)
 - Nabu Casa remote access used: not reported
@@ -71,6 +72,15 @@ Fixes checked on beta.3 (library 0.6.0), all pass:
   Apply button clears the bottom edge
 - dialogs without buttons have no empty footer strip
 
+Checked on beta.5 to beta.8 (libraries 0.7.0 to 0.9.0):
+- beta.5: the Filters button now matches the fields beside it (pass); phone stat cards are still too
+  big and too tall compared with `v0.3.0` (library gap: a compact card that changes the layout)
+- beta.6 (library 0.8.0, three stat cards per row on a phone): stat cards pass
+- beta.7 (library 0.9.0: library page header, data table with total rows for the household
+  dialogs, list and section for the Completeness dialog, template cards): all pass
+- beta.8 (review fixes: barcode lookup, import validation, atomic replace, time zone, header logo):
+  barcode lookup, export and import, the header logo and expiry dates all pass
+
 Found on beta.3, checked on beta.4 (library 0.6.2):
 - pass: dark mode tone colours, sort in the iPhone app, date alignment, phone toolbar, Completeness
   colours (red below 20%, amber, green above 90%), Water card dialog
@@ -95,7 +105,7 @@ migration adds none. Restarting Home Assistant with the panel open: the panel re
 ## Sign-off
 
 - App: ha-ready-home
-- Library version: 0.6.0 (beta.3)
+- Library version: 0.9.0 (beta.8)
 - Home Assistant version: Core 2026.12.0 (Home Assistant OS 18.5)
 - Devices: desktop Mac with Safari, iPhone 17 (iOS 27.2.1) with the Home Assistant app 26.12.10
 - Pass / fail per section: themes pass (community theme not tested); narrow layout passes;
@@ -110,8 +120,8 @@ migration adds none. Restarting Home Assistant with the panel open: the panel re
   - select search should be inside the dropdown (feature request)
   - dialogs without buttons show an empty footer strip
   - panel: validate every number field on save
-- Open after beta.4:
-  - phone stat cards take too much of the screen (library 0.7.0 compact card, in the next beta)
-  - the Filters button's border and text are dimmer than the fields beside it (library 0.7.0, in
-    the next beta)
-- Not signed off yet: waiting on the open items above.
+- Fixed and passed on beta.4 to beta.8: dark-mode tone colours, sort in the iPhone app, date
+  alignment, phone toolbar, Completeness colours, Water card dialog, phone stat cards, the Filters
+  button, the library page header and dialogs, and the review fixes
+- Not tested: a community theme (none installed), and Nabu Casa remote access (not reported)
+- Signed off on `v0.4.0-beta.8` (commit `5069c26`). Stable `v0.4.0` is built from that commit.
