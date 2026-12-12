@@ -1,8 +1,5 @@
 /** Icons and option lists shared by the panel and its views. */
 
-/** mdi:menu — open HA sidebar on narrow layouts. */
-export const MDI_MENU =
-  "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
 /** mdi:close — dismiss dialog. */
 /** mdi:dots-vertical — overflow menu trigger. */
 export const MDI_DOTS_VERTICAL =

@@ -6,7 +6,7 @@ import {
   petFoodBreakdown,
   waterBreakdown,
 } from "../household";
-import { html, nothing } from "lit";
+import { html } from "lit";
 import type { ReadyHomePanel } from "../panel";
 
 export function renderHouseholdDialog(host: ReadyHomePanel, which: "water" | "food" | "pet_food") {
@@ -36,135 +36,108 @@ export function renderHouseholdDialog(host: ReadyHomePanel, which: "water" | "fo
   `;
 }
 
-export function renderFoodTable(host: ReadyHomePanel, h: NonNullable<ReturnType<typeof householdFromSettings>>) {
+type Household = NonNullable<ReturnType<typeof householdFromSettings>>;
+type Footer = { label: string; value: string };
+
+/** A read-only table with optional total rows under it (library data table). */
+function summaryTable(
+  label: string,
+  columns: { key: string; label: string; align?: "end" }[],
+  rows: Record<string, string | number>[],
+  footer: Footer[] = [],
+) {
+  return html`<hpu-data-table
+    class="summary-table"
+    label=${label}
+    .columns=${columns}
+    .rows=${rows}
+    .footer=${footer}
+  ></hpu-data-table>`;
+}
+
+function petName(p: { name: string; type?: string | null }) {
+  return p.type ? `${p.name} (${p.type})` : p.name;
+}
+
+export function renderFoodTable(host: ReadyHomePanel, h: Household) {
   const f = foodBreakdown(h);
   const days = Math.round(f.days * 10) / 10;
-  return html`
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>${host._t("household.category")}</th>
-            <th>${host._t("household.count")}</th>
-            <th>${host._t("household.per_person")}</th>
-            <th>${host._t("household.subtotal")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${f.rows.map(
-            (r) => html`<tr>
-              <td>${host._t(`household.${r.key}`)}</td>
-              <td>${r.count}</td>
-              <td>${host._formatAmount(r.caloriesPerPerson, "kcal")}</td>
-              <td>${host._formatAmount(r.caloriesSubtotal, "kcal")}</td>
-            </tr>`,
-          )}
-          <tr>
-            <th colspan="3">${host._t("household.total_per_day")}</th>
-            <td>${host._formatAmount(f.dailyTotal, "kcal")}</td>
-          </tr>
-          <tr>
-            <th colspan="3">${host._t("household.total_period", { days })}</th>
-            <td>${host._formatAmount(f.periodTotal, "kcal")}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
+  return summaryTable(
+    host._t("household.food_title"),
+    [
+      { key: "category", label: host._t("household.category") },
+      { key: "count", label: host._t("household.count"), align: "end" },
+      { key: "perPerson", label: host._t("household.per_person"), align: "end" },
+      { key: "subtotal", label: host._t("household.subtotal"), align: "end" },
+    ],
+    f.rows.map((r) => ({
+      category: host._t(`household.${r.key}`),
+      count: r.count,
+      perPerson: host._formatAmount(r.caloriesPerPerson, "kcal"),
+      subtotal: host._formatAmount(r.caloriesSubtotal, "kcal"),
+    })),
+    [
+      { label: host._t("household.total_per_day"), value: host._formatAmount(f.dailyTotal, "kcal") },
+      { label: host._t("household.total_period", { days }), value: host._formatAmount(f.periodTotal, "kcal") },
+    ],
+  );
 }
 
-export function renderPetFoodTable(host: ReadyHomePanel, h: NonNullable<ReturnType<typeof householdFromSettings>>) {
+export function renderPetFoodTable(host: ReadyHomePanel, h: Household) {
   const p = petFoodBreakdown(h);
   const days = Math.round(p.days * 10) / 10;
-  return html`
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>${host._t("household.pet")}</th>
-            <th>${host._t("household.food_per_day")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${p.rows.map(
-            (r) => html`<tr>
-              <td>${r.name}${r.type ? html` (${r.type})` : nothing}</td>
-              <td>${host._formatAmount(r.foodPerDay, "g")}</td>
-            </tr>`,
-          )}
-          <tr>
-            <th>${host._t("household.total_per_day")}</th>
-            <td>${host._formatAmount(p.dailyTotal, "g")}</td>
-          </tr>
-          <tr>
-            <th>${host._t("household.pet_food_period", { days })}</th>
-            <td>${host._formatAmount(p.periodTotal, "g")}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
+  return summaryTable(
+    host._t("household.pet_food_title"),
+    [
+      { key: "pet", label: host._t("household.pet") },
+      { key: "perDay", label: host._t("household.food_per_day"), align: "end" },
+    ],
+    p.rows.map((r) => ({
+      pet: petName(r),
+      perDay: host._formatAmount(r.foodPerDay, "g"),
+    })),
+    [
+      { label: host._t("household.total_per_day"), value: host._formatAmount(p.dailyTotal, "g") },
+      { label: host._t("household.pet_food_period", { days }), value: host._formatAmount(p.periodTotal, "g") },
+    ],
+  );
 }
 
-export function renderWaterTable(host: ReadyHomePanel, h: NonNullable<ReturnType<typeof householdFromSettings>>) {
+export function renderWaterTable(host: ReadyHomePanel, h: Household) {
   const w = waterBreakdown(h);
   const days = Math.round(w.days * 10) / 10;
-  return html`
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>${host._t("household.category")}</th>
-            <th>${host._t("household.count")}</th>
-            <th>${host._t("household.per_person")}</th>
-            <th>${host._t("household.subtotal")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${w.rows.map(
-            (r) => html`<tr>
-              <td>${host._t(`household.${r.key}`)}</td>
-              <td>${r.count}</td>
-              <td>${host._formatAmount(r.waterPerPerson, "L")}</td>
-              <td>${host._formatAmount(r.waterSubtotal, "L")}</td>
-            </tr>`,
-          )}
-        </tbody>
-      </table>
-    </div>
-    ${w.pets.length > 0
-      ? html`<div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>${host._t("household.pet")}</th>
-                <th>${host._t("household.water_per_day")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${w.pets.map(
-                (p) => html`<tr>
-                  <td>${p.name}${p.type ? html` (${p.type})` : nothing}</td>
-                  <td>${host._formatAmount(p.waterPerDay, "L")}</td>
-                </tr>`,
-              )}
-            </tbody>
-          </table>
-        </div>`
-      : nothing}
-    <div class="table-wrap">
-      <table>
-        <tbody>
-          <tr>
-            <th>${host._t("household.total_per_day")}</th>
-            <td>${host._formatAmount(w.dailyTotal, "L")}</td>
-          </tr>
-          <tr>
-            <th>${host._t("household.total_period", { days })}</th>
-            <td>${host._formatAmount(w.periodTotal, "L")}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
+  const totals: Footer[] = [
+    { label: host._t("household.total_per_day"), value: host._formatAmount(w.dailyTotal, "L") },
+    { label: host._t("household.total_period", { days }), value: host._formatAmount(w.periodTotal, "L") },
+  ];
+  const people = summaryTable(
+    host._t("household.water_title"),
+    [
+      { key: "category", label: host._t("household.category") },
+      { key: "count", label: host._t("household.count"), align: "end" },
+      { key: "perPerson", label: host._t("household.per_person"), align: "end" },
+      { key: "subtotal", label: host._t("household.subtotal"), align: "end" },
+    ],
+    w.rows.map((r) => ({
+      category: host._t(`household.${r.key}`),
+      count: r.count,
+      perPerson: host._formatAmount(r.waterPerPerson, "L"),
+      subtotal: host._formatAmount(r.waterSubtotal, "L"),
+    })),
+    // The totals sit under the last table: the pets table when there are pets.
+    w.pets.length > 0 ? [] : totals,
+  );
+  if (w.pets.length === 0) return people;
+  return html`${people}${summaryTable(
+    host._t("household.pet"),
+    [
+      { key: "pet", label: host._t("household.pet") },
+      { key: "perDay", label: host._t("household.water_per_day"), align: "end" },
+    ],
+    w.pets.map((p) => ({
+      pet: petName(p),
+      perDay: host._formatAmount(p.waterPerDay, "L"),
+    })),
+    totals,
+  )}`;
 }

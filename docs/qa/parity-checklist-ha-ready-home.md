@@ -14,6 +14,7 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 | # | Behavior before | Status | Evidence |
 |---|---|---|---|
 | 1 | Brand logo switches to the dark logo in dark mode | unchanged | logic untouched; dark mode now also mirrored to the library (`theme_wiring.test.ts`) |
+| 1a | Header bar | changed | library page (`hpu-page`, library 0.9.0): a 56px bar with the logo, a menu button on phones and the same buttons on the right; the bar has its own background and a bottom border (`manual`, check phone and wide in light and dark) |
 | 2 | Wide screens show Scan, Add from template and Add item as buttons | unchanged | `panel.test.ts` "header actions" |
 | 3 | Narrow screens show Add item plus a More actions menu (Scan, Add from template, Push restock list when a list is set) | unchanged | `panel.test.ts` "header actions" |
 | 4 | More menu: arrow keys move, Escape closes and refocuses the trigger, an outside click closes | unchanged | `panel.test.ts` "header actions" |
@@ -96,6 +97,8 @@ shown by the automated tests; to be confirmed in `results-ha-ready-home-0.3.0.md
 | 47 | Dialogs on a phone | changed | explanation dialogs are a bottom sheet sized to their content; the item form and templates fill the screen; both keep clear of the status bar (library 0.4.0; `manual`) |
 | 47a | Water card opens a dialog | changed | water needs per age category, per pet, and the total for the duration, like Food (owner feedback on `v0.4.0-beta.3`; `panel.test.ts` "water needs modal") |
 | 47b | Search, Filters and sort share one line | changed | on a phone the sort select has its own line below search and Filters, so the placeholder and sort label are not cut off (owner feedback on `v0.4.0-beta.3`; `manual`) |
+| 47c | Water, Food and Pet food dialogs | changed | library data table with total rows (library 0.9.0); on a phone each row becomes a card, totals at the end (`manual`) |
+| 47d | Completeness dialog | changed | one section per category with a score badge, missing items in a library list; "expired" stays red, a complete category shows a green badge with a check (`manual`) |
 
 ## Beyond the spec: found while preparing the manual checks
 

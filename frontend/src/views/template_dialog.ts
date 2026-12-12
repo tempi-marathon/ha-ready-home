@@ -12,20 +12,27 @@ export function renderTemplateCard(host: ReadyHomePanel, tpl: KitTemplateDto) {
   const selected = selectedItems(missing, unchecked);
   const state = toggleState(missing, unchecked);
   return html`
-    <div class="template-card">
-      <div class="template-card-body">
-        <strong>${tpl.name}</strong>
-        <p>${tpl.description}</p>
-        <span class="item-count"
-          >${missing.length
-            ? host._t("template.to_add", { n: missing.length })
-            : host._t("template.none_missing")}</span
-        >
-      </div>
+    <hpu-section
+      class="template-card"
+      heading=${tpl.name}
+      description=${tpl.description}
+      compact
+    >
+      <hpu-badge slot="actions" tone="gray" class="item-count"
+        >${missing.length
+          ? host._t("template.to_add", { n: missing.length })
+          : host._t("template.none_missing")}</hpu-badge
+      >
       ${missing.length
         ? html`
-            <details class="template-items">
-              <summary>${host._t("template.items")}</summary>
+            <hpu-section
+              class="template-items"
+              heading=${host._t("template.items")}
+              collapsible
+              .open=${false}
+              plain
+              compact
+            >
               <hpu-checkbox
                 class="template-item template-select-all"
                 .checked=${state === "all"}
@@ -48,18 +55,20 @@ export function renderTemplateCard(host: ReadyHomePanel, tpl: KitTemplateDto) {
                   >
                 `,
               )}
-            </details>
+            </hpu-section>
           `
         : nothing}
-      ${host._mdButton(
-        host._t("template.add_selected", { n: selected.length }),
-        {
-          variant: "filled",
-          disabled: host._templateBusy || selected.length === 0,
-          onClick: () => void host._applyTemplate(tpl),
-        },
-      )}
-    </div>
+      <div slot="footer">
+        ${host._mdButton(
+          host._t("template.add_selected", { n: selected.length }),
+          {
+            variant: "filled",
+            disabled: host._templateBusy || selected.length === 0,
+            onClick: () => void host._applyTemplate(tpl),
+          },
+        )}
+      </div>
+    </hpu-section>
   `;
 }
 
