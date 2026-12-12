@@ -1,7 +1,7 @@
 # Ready Home for Home Assistant
 
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.8%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
-[![HACS / Marketplace](https://img.shields.io/badge/HACS-Marketplace-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://www.hacs.xyz/docs/marketplace/)
+[![Marketplace](https://img.shields.io/badge/Install-Marketplace-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://www.hacs.xyz/docs/marketplace/)
 [![GitHub Release](https://img.shields.io/github/v/release/tempi-marathon/ha-ready-home?style=for-the-badge&include_prereleases&logo=github&logoColor=white)](https://github.com/tempi-marathon/ha-ready-home/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 [![Security Policy](https://img.shields.io/badge/Security-Policy-green?style=for-the-badge&logo=github&logoColor=white)](SECURITY.md)
@@ -54,6 +54,7 @@ Track household emergency supplies, measure readiness against water and calorie 
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ready_home)
 
+<!-- ha-marketplace:exclude-start -->
 ### Home Assistant 2026.10 and older (HACS)
 
 [![Open Ready Home on Home Assistant Community Store (HACS).](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=tempi-marathon&repository=ha-ready-home&category=integration)
@@ -62,6 +63,8 @@ Track household emergency supplies, measure readiness against water and calorie 
 2. Download **Ready Home**, restart Home Assistant
 3. Settings → Devices & Services → Add Integration → **Ready Home**, or use the setup button above
 4. Enter the number of adults in the household (add other age groups later under **Configure → Readiness targets**)
+
+<!-- ha-marketplace:exclude-end -->
 
 Full guide: [1. Installation](docs/01-installation.md) · [2. Configuration](docs/02-configuration.md) · [3. Usage](docs/03-usage.md)
 
