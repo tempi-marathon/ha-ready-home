@@ -12,6 +12,16 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       overflow: auto;
       box-sizing: border-box;
     }
+    /* The logo keeps its proportions: a fixed height, the width follows, and when the
+       header is too narrow the image shrinks inside its box instead of being squeezed. */
+    .brand-logo {
+      display: block;
+      height: 40px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      object-position: left center;
+    }
     .header-actions {
       display: flex;
       align-items: center;
@@ -178,6 +188,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     @media (max-width: 720px) {
       .header-actions {
         gap: 4px;
+      }
+      .brand-logo {
+        height: 36px;
       }
       /* Three cards per row on a phone (needs 360px); the cards turn compact by themselves. */
       .stats {
@@ -3353,7 +3366,6 @@ ${t} {
             src=${p}
             srcset=${m}
             alt="Ready Home"
-            height="40"
           />
           <div slot="toolbar" class="header-actions">
             ${this._renderHeaderActions()}

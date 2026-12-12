@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
@@ -12,6 +12,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .attention import AttentionBuckets, build_buckets, event_item_summary, item_summary
+from .clock import local_today
 from .completeness import assess_category_completeness
 from .const import (
     ATTRIBUTE_ITEM_CAP,
@@ -136,7 +137,7 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
         # and logbook rows (HA 2026.9 "What happened").
         self.update_context = Context()
         items = self.store.items
-        today = date.today()
+        today = local_today()
         assessment = assess(items, self.settings, today)
         buckets = build_buckets(
             items,

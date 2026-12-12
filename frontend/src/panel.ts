@@ -638,7 +638,6 @@ export class ReadyHomePanel extends LitElement {
             src=${logoSrc}
             srcset=${logoSrcset}
             alt="Ready Home"
-            height="40"
           />
           <div slot="toolbar" class="header-actions">
             ${this._renderHeaderActions()}

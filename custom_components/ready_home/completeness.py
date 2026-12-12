@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .clock import local_today
 from .const import ATTRIBUTE_ITEM_CAP
 from .models import (
     CategoryCompleteness,
@@ -25,7 +26,7 @@ def assess_category_completeness(
     not expired and ``quantity >= desired_quantity``. Categories with no eligible
     items are omitted. Overall percent is the average of scored categories.
     """
-    today = today or date.today()
+    today = today or local_today()
 
     # Prefer configured category list order; also include stray item categories.
     category_names: list[str] = []

@@ -24,7 +24,7 @@ Installs that predate pets read as no pets and no pet food categories, so their 
 
 The settings websocket response also returns `target_breakdown`: water per age category and per pet, food (kcal) per age category and pet food (g) per pet, each over the full duration and summing to the targets.
 
-Expired stock is excluded. Items whose category is mapped to food or water but lack calories or liters are counted as unmeasurable and left out of totals. Configure food/water category lists under **Locations and categories** in [2. Configuration](02-configuration.md).
+Expired stock is excluded. "Expired" means the expiry date is before today in the time zone set in Home Assistant (Settings → System → General), and the daily refresh runs at midnight in that zone. Items whose category is mapped to food or water but lack calories or liters are counted as unmeasurable and left out of totals. Configure food/water category lists under **Locations and categories** in [2. Configuration](02-configuration.md).
 
 ## Readiness or completeness?
 

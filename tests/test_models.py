@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from custom_components.ready_home.models import (
     ContentsUnit,
     InventoryItem,
@@ -286,3 +288,11 @@ def test_household_attributes_without_household() -> None:
     attrs = ReadinessSettings.from_options({}).household_attributes()
     assert attrs["daily_calories"] is None
     assert attrs["daily_water_liters"] is None
+
+
+@pytest.mark.parametrize("field", ["quantity", "desired_quantity", "liters_per_unit"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), "nan", "-inf"])
+def test_from_dict_refuses_non_finite_numbers(field: str, value: object) -> None:
+    """A corrupt stored item is skipped on load (ValueError), not kept as NaN."""
+    with pytest.raises(ValueError):
+        InventoryItem.from_dict({"name": "Water", field: value})

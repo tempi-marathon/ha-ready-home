@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .clock import local_today
 from .const import (
     ATTR_PET_FOOD_ON_HAND,
     ATTR_PET_FOOD_ON_HAND_UNIT,
@@ -31,7 +32,7 @@ def assess(
 
     Scores use all non-expired mapped items.
     """
-    today = today or date.today()
+    today = today or local_today()
 
     if settings.number_of_people is None:
         return ReadinessAssessment(

@@ -72,6 +72,8 @@ data:
   barcode: "3017620422003"
 ```
 
+The response has `found: true` with the product details, or `found: false` when Open Food Facts does not know the barcode. If Open Food Facts cannot be reached or gives an unusable answer (timeout, server error), the action fails with an error instead, so a script can tell "no such product" from "try again later". Lookups are limited to one per second per user.
+
 ## List low-stock items
 
 ```yaml
@@ -146,7 +148,9 @@ data:
       category: Water
 ```
 
-`merge` upserts by `id`, else by unique case-insensitive name. `replace` clears inventory first.
+`merge` upserts by `id`, else by unique case-insensitive name. `replace` swaps the whole inventory in one step.
+
+Every imported item is checked like an `add_item` call: `name` is required (up to 200 characters), numbers must be finite and between 0 and 1,000,000,000, `barcode` must be 4-32 letters or digits, `expiry_date` must be `YYYY-MM-DD`, `unit` and `priority` must be known values, and `id` (optional) may only contain letters, digits, `-` and `_`. If any item is invalid, the action fails with the index of the first bad item and **nothing is imported**. Unknown keys are ignored, and the same `id` twice in one import is rejected.
 
 ---
 

@@ -111,3 +111,68 @@ async def test_bucket_state_persists(inventory_store: InventoryStore) -> None:
     await store.async_load()
     await store.async_set_bucket_state({"abc": "expired", "abc:low_stock": "1"})
     assert store.get_bucket_state()["abc"] == "expired"
+
+
+async def test_a_failing_listener_does_not_fail_the_mutation_or_skip_others() -> None:
+    from custom_components.ready_home.store import InventoryStore
+
+    store = InventoryStore(MagicMock(), "entry")
+    calls: list[str] = []
+
+    def broken() -> None:
+        raise RuntimeError("push failed")
+
+    async def slow_broken() -> None:
+        raise RuntimeError("async push failed")
+
+    store.async_add_listener(broken)
+    store.async_add_listener(slow_broken)
+    store.async_add_listener(lambda: calls.append("ok"))
+
+    item = InventoryItem(name="Water", quantity=1)
+    assert await store.async_add(item) is item
+    assert store.get(item.id) is item
+    assert calls == ["ok"]
+
+
+async def test_set_items_replaces_everything_and_notifies_once() -> None:
+    from custom_components.ready_home.store import InventoryStore
+
+    store = InventoryStore(MagicMock(), "entry")
+    old = InventoryItem(name="Old", quantity=1)
+    await store.async_add(old)
+    await store.async_set_bucket_state({old.id: "expired", "other": "expired"})
+    notified: list[int] = []
+    store.async_add_listener(lambda: notified.append(len(store.items)))
+
+    new = [InventoryItem(name=f"Item {n}", quantity=n) for n in range(5)]
+    await store.async_set_items(new, reset_bucket_state=True)
+
+    assert [i.name for i in store.items] == [i.name for i in new]
+    assert store.get(old.id) is None
+    assert store.get_bucket_state() == {}
+    assert notified == [5], "one notification, already showing the final inventory"
+
+
+async def test_set_items_without_reset_keeps_state_of_surviving_items_only() -> None:
+    from custom_components.ready_home.store import InventoryStore
+
+    store = InventoryStore(MagicMock(), "entry")
+    keep = InventoryItem(name="Keep", quantity=1)
+    drop = InventoryItem(name="Drop", quantity=1)
+    await store.async_add_many([keep, drop])
+    await store.async_set_bucket_state(
+        {keep.id: "expired", f"{keep.id}:low_stock": "x", drop.id: "expired"}
+    )
+    await store.async_set_items([keep])
+    assert store.get_bucket_state() == {keep.id: "expired", f"{keep.id}:low_stock": "x"}
+
+
+async def test_add_many_notifies_once() -> None:
+    from custom_components.ready_home.store import InventoryStore
+
+    store = InventoryStore(MagicMock(), "entry")
+    notified: list[int] = []
+    store.async_add_listener(lambda: notified.append(len(store.items)))
+    await store.async_add_many([InventoryItem(name=f"I{n}", quantity=1) for n in range(3)])
+    assert notified == [3]

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
+from .clock import local_today
 from .models import InventoryItem, ReadinessSettings
 
 
@@ -34,7 +35,7 @@ def expiry_severity(
     if item.expiry_date is None:
         return None
 
-    today = today or date.today()
+    today = today or local_today()
     try:
         expiry = date.fromisoformat(item.expiry_date)
     except (TypeError, ValueError):
@@ -57,7 +58,7 @@ def build_buckets(
     expiring_days: int = 30,
 ) -> AttentionBuckets:
     """Partition items into attention buckets."""
-    today = today or date.today()
+    today = today or local_today()
     expired: list[InventoryItem] = []
     within_urgent: list[InventoryItem] = []
     within_expiring: list[InventoryItem] = []

@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import logging
-from datetime import date
 from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError, Unauthorized
+from homeassistant.exceptions import Unauthorized
 
 from .attention import item_summary
 from .auth import async_require_admin_or_automation
-from .barcode import lookup_product
+from .barcode import BarcodeLookupError, BarcodeRateLimitError, lookup_product
+from .clock import local_today
 from .completeness import completeness_ws_dict
 from .const import ATTR_CONFIG_ENTRY_ID, DOMAIN
 from .coordinator import ReadyHomeCoordinator, ReadyHomeData
@@ -115,7 +115,7 @@ def _snapshot_from_store(coordinator: ReadyHomeCoordinator) -> dict[str, Any]:
             "completeness": {},
             "settings": _settings_dict(coordinator),
         }
-    assessment = assess(store_items, coordinator.settings, date.today())
+    assessment = assess(store_items, coordinator.settings, local_today())
     return {
         "items": items,
         "assessment": _assessment_to_dict(assessment),
@@ -256,8 +256,11 @@ async def ws_barcode_lookup(
             msg["barcode"],
             rate_key=connection.user.id or connection.user.name or "ws",
         )
-    except HomeAssistantError as err:
+    except BarcodeRateLimitError as err:
         connection.send_error(msg["id"], "rate_limited", str(err))
+        return
+    except BarcodeLookupError as err:
+        connection.send_error(msg["id"], "lookup_failed", str(err))
         return
 
     if result is None:
