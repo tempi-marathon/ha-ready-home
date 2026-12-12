@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -128,10 +128,20 @@ class InventoryStore:
         }
 
     async def _notify_listeners(self) -> None:
+        """Tell every listener about a change that is already stored.
+
+        One failing listener must not stop the others or fail the mutation: the
+        data is committed, so the caller must not see an error for it.
+        """
         for listener in list(self._listeners):
-            result = listener()
-            if result is not None and hasattr(result, "__await__"):
-                await result  # type: ignore[misc]
+            try:
+                result = listener()
+                if result is not None and hasattr(result, "__await__"):
+                    await result  # type: ignore[misc]
+            except Exception:  # noqa: BLE001 - isolate listeners from each other
+                _LOGGER.exception(
+                    "Ready Home store listener failed for entry %s", self.entry_id
+                )
 
     @property
     def items(self) -> list[InventoryItem]:
@@ -175,6 +185,37 @@ class InventoryStore:
         self._schedule_save()
         await self._notify_listeners()
         return item
+
+    async def async_add_many(self, items: Iterable[InventoryItem]) -> list[InventoryItem]:
+        """Add several items and notify listeners once."""
+        added = list(items)
+        for item in added:
+            self._items[item.id] = item
+        if added:
+            self._schedule_save()
+            await self._notify_listeners()
+        return added
+
+    async def async_set_items(
+        self, items: Iterable[InventoryItem], *, reset_bucket_state: bool = False
+    ) -> None:
+        """Replace the whole inventory in one step and notify listeners once.
+
+        The new inventory is built first, so there is no moment where the old one is
+        cleared and the new one is only partly in place.
+        """
+        new_items = {item.id: item for item in items}
+        self._items = new_items
+        if reset_bucket_state:
+            self._bucket_state = {}
+        else:
+            self._bucket_state = {
+                key: value
+                for key, value in self._bucket_state.items()
+                if key.split(":", 1)[0] in new_items
+            }
+        self._schedule_save()
+        await self._notify_listeners()
 
     async def async_clear(self) -> None:
         """Remove all inventory items and attention bucket state."""

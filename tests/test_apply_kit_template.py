@@ -23,7 +23,12 @@ def _coordinator(existing: list[InventoryItem] | None = None) -> MagicMock:
     async def _add(item: InventoryItem) -> None:
         coordinator.store.items.append(item)
 
+    async def _add_many(items: list[InventoryItem]) -> list[InventoryItem]:
+        coordinator.store.items.extend(items)
+        return items
+
     coordinator.store.async_add = AsyncMock(side_effect=_add)
+    coordinator.store.async_add_many = AsyncMock(side_effect=_add_many)
     return coordinator
 
 
@@ -80,3 +85,12 @@ def test_schema_accepts_optional_item_names() -> None:
     assert data["item_names"] == ["A"]
     with pytest.raises(vol.Invalid):
         APPLY_KIT_SCHEMA({"template_id": "go_bag", "item_names": "A"})
+
+
+async def test_all_items_are_added_with_a_single_store_call() -> None:
+    """One call means one push to the open panels, not one per item."""
+    template = get_kit_template("first_aid")
+    coordinator = _coordinator()
+    await async_apply_kit_template(coordinator, template, None)
+    coordinator.store.async_add_many.assert_awaited_once()
+    coordinator.store.async_add.assert_not_awaited()

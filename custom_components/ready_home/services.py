@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import Any
@@ -297,6 +298,118 @@ IMPORT_SCHEMA = vol.Schema(
 )
 
 
+_MAX_TIMESTAMP = 64
+_ITEM_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _import_item_id(value: Any) -> str:
+    """Accept the ids the integration generates (hex/uuid-like); nothing else."""
+    text = cv.string(value).strip()
+    if not _ITEM_ID_RE.fullmatch(text):
+        raise vol.Invalid("id must be 1-64 letters, digits, '-' or '_'")
+    return text
+
+
+def _not_blank(value: str) -> str:
+    if not value.strip():
+        raise vol.Invalid("must not be empty")
+    return value
+
+
+# An imported item gets the same checks as add_item (finite, bounded numbers,
+# bounded text, barcode allowlist, ISO expiry date); unknown keys are dropped.
+IMPORT_ITEM_SCHEMA = vol.Schema(
+    {
+        vol.Optional("id"): _import_item_id,
+        vol.Required(ATTR_NAME): vol.All(_bounded_string(_MAX_NAME), _not_blank),
+        vol.Optional(ATTR_QUANTITY, default=0): _finite_non_negative,
+        vol.Optional(ATTR_DESIRED_QUANTITY, default=0): _finite_non_negative,
+        vol.Optional(ATTR_UNIT, default=InventoryUnit.PIECE.value): vol.In(
+            [u.value for u in InventoryUnit]
+        ),
+        vol.Optional(ATTR_LOCATION, default=""): _bounded_string(_MAX_LOCATION),
+        vol.Optional(ATTR_CATEGORY, default=""): _bounded_string(_MAX_CATEGORY),
+        vol.Optional(ATTR_NOTES, default=""): _bounded_string(_MAX_NOTES),
+        vol.Optional(ATTR_BARCODE, default=""): _item_barcode,
+        vol.Optional(ATTR_PRIORITY, default=InventoryPriority.IMPORTANT.value): vol.In(
+            [p.value for p in InventoryPriority]
+        ),
+        vol.Optional(ATTR_EXPIRY_DATE): _expiry_date,
+        vol.Optional(ATTR_CONTENTS_PER_UNIT): _optional_finite_non_negative,
+        vol.Optional(ATTR_CONTENTS_UNIT): vol.Any(
+            None, "", vol.In([u.value for u in ContentsUnit])
+        ),
+        vol.Optional(ATTR_CALORIES_PER_CONTENT): _optional_finite_non_negative,
+        vol.Optional(ATTR_LITERS_PER_UNIT): _optional_finite_non_negative,
+        vol.Optional(ATTR_CALORIES_PER_UNIT): _optional_finite_non_negative,
+        vol.Optional("created_at"): _bounded_string(_MAX_TIMESTAMP),
+        vol.Optional("updated_at"): _bounded_string(_MAX_TIMESTAMP),
+        # Legacy field of old exports; only used to fill an empty category.
+        vol.Optional("resource"): _bounded_string(_MAX_CATEGORY),
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+
+def parse_import_items(raw_items: list[Any]) -> list[InventoryItem]:
+    """Validate imported items; raise ServiceValidationError naming the bad index."""
+    parsed: list[InventoryItem] = []
+    seen_ids: set[str] = set()
+    for index, raw in enumerate(raw_items):
+        try:
+            if not isinstance(raw, dict):
+                raise vol.Invalid("expected an object")
+            item = InventoryItem.from_dict(IMPORT_ITEM_SCHEMA(raw)).with_synced_derived()
+        except (vol.Invalid, KeyError, TypeError, ValueError) as err:
+            raise ServiceValidationError(f"Invalid item at index {index}: {err}") from err
+        if item.id in seen_ids:
+            raise ServiceValidationError(
+                f"Invalid item at index {index}: duplicate id {item.id}"
+            )
+        seen_ids.add(item.id)
+        parsed.append(item)
+    return parsed
+
+
+def merge_import_items(
+    existing: list[InventoryItem], incoming: list[InventoryItem]
+) -> tuple[list[InventoryItem], int, int]:
+    """Merge incoming items into the inventory without touching the store.
+
+    An incoming item replaces the existing one with the same id, else the existing
+    one with the same (unique, case-insensitive) name, else it is added. Returns the
+    resulting inventory plus the number of updated and added items.
+    """
+    merged: dict[str, InventoryItem] = {item.id: item for item in existing}
+    by_name: dict[str, list[str]] = {}
+    for item in existing:
+        by_name.setdefault(item.name.lower(), []).append(item.id)
+    updated = 0
+    added = 0
+    for item in incoming:
+        if item.id in merged:
+            target_id = item.id
+        else:
+            ids = by_name.get(item.name.lower(), [])
+            target_id = ids[0] if len(ids) == 1 else None
+        if target_id is not None:
+            previous = merged[target_id]
+            if previous.name.lower() != item.name.lower():
+                by_name[previous.name.lower()].remove(target_id)
+                by_name.setdefault(item.name.lower(), []).append(target_id)
+            merged[target_id] = replace(item, id=target_id)
+            updated += 1
+            continue
+        if len(merged) >= MAX_INVENTORY_ITEMS:
+            raise ServiceValidationError(
+                f"Inventory is full (max {MAX_INVENTORY_ITEMS} items)"
+            )
+        merged[item.id] = item
+        by_name.setdefault(item.name.lower(), []).append(item.id)
+        added += 1
+    return list(merged.values()), updated, added
+
+
 def _matches_status(
     status: str, item: InventoryItem, severity: str | None
 ) -> bool:
@@ -323,6 +436,7 @@ async def async_apply_kit_template(
     existing_names = {
         i.name.strip().lower() for i in coordinator.store.items
     }
+    new_items: list[InventoryItem] = []
     added: list[dict[str, Any]] = []
     skipped: list[str] = []
     for row in rows:
@@ -342,9 +456,10 @@ async def async_apply_kit_template(
             category=row.category,
             priority=row.priority,
         )
-        await coordinator.store.async_add(item)
+        new_items.append(item)
         existing_names.add(key)
         added.append(item_summary(item, coordinator.settings))
+    await coordinator.store.async_add_many(new_items)
     return {
         "template_id": template.id,
         "added": added,
@@ -553,19 +668,10 @@ def async_register_services(hass: HomeAssistant) -> None:
                 f"Import has {len(raw_items)} items; max is {MAX_INVENTORY_ITEMS}"
             )
 
-        parsed: list[InventoryItem] = []
-        for index, raw in enumerate(raw_items):
-            try:
-                parsed.append(InventoryItem.from_dict(raw).with_synced_derived())
-            except (KeyError, TypeError, ValueError) as err:
-                raise ServiceValidationError(
-                    f"Invalid item at index {index}: {err}"
-                ) from err
+        parsed = parse_import_items(raw_items)
 
         if mode == "replace":
-            await coordinator.store.async_clear()
-            for item in parsed:
-                await coordinator.store.async_add(item)
+            await coordinator.store.async_set_items(parsed, reset_bucket_state=True)
             return {
                 "mode": mode,
                 "imported": len(parsed),
@@ -573,26 +679,8 @@ def async_register_services(hass: HomeAssistant) -> None:
                 "added": len(parsed),
             }
 
-        # merge: upsert by id, else by unique case-insensitive name
-        updated = 0
-        added = 0
-        for item in parsed:
-            existing = coordinator.store.get(item.id)
-            if existing is not None:
-                await coordinator.store.async_update(item)
-                updated += 1
-                continue
-            by_name = coordinator.store.find_by_name(item.name)
-            if by_name is not None:
-                await coordinator.store.async_update(replace(item, id=by_name.id))
-                updated += 1
-                continue
-            if len(coordinator.store.items) >= MAX_INVENTORY_ITEMS:
-                raise ServiceValidationError(
-                    f"Inventory is full (max {MAX_INVENTORY_ITEMS} items)"
-                )
-            await coordinator.store.async_add(item)
-            added += 1
+        merged, updated, added = merge_import_items(coordinator.store.items, parsed)
+        await coordinator.store.async_set_items(merged)
         return {
             "mode": mode,
             "imported": len(parsed),

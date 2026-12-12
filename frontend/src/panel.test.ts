@@ -1,3 +1,4 @@
+import { panelStyles } from "./panel_styles";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SettingsDto } from "./api";
 import "./panel";
@@ -623,6 +624,16 @@ describe("header actions", () => {
     press(trigger(el));
     await el.updateComplete;
   }
+
+  it("keeps the logo's proportions on narrow headers", () => {
+    const css = String(panelStyles.cssText).replace(/\s+/g, " ");
+    const rule = css.match(/\.brand-logo \{([^}]*)\}/)?.[1] ?? "";
+    // Fixed height, automatic width, never wider than the header, no stretching.
+    expect(rule).toContain("height: 40px");
+    expect(rule).toContain("width: auto");
+    expect(rule).toContain("max-width: 100%");
+    expect(rule).toContain("object-fit: contain");
+  });
 
   it("uses the library page: logo in the brand slot, menu button on narrow screens", async () => {
     const wide = await mount({ narrow: false });

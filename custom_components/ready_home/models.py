@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
+from .clock import local_today
 from .const import (
     AGE_CATEGORIES,
     AGE_CATEGORY_ADULTS,
@@ -159,7 +160,7 @@ class InventoryItem:
         """True when expiry_date is strictly before today."""
         if self.expiry_date is None:
             return False
-        today = today or date.today()
+        today = today or local_today()
         try:
             return date.fromisoformat(self.expiry_date) < today
         except (TypeError, ValueError):
@@ -276,8 +277,8 @@ class InventoryItem:
         item = cls(
             id=str(data.get("id") or uuid4().hex),
             name=str(data["name"]),
-            quantity=float(data.get("quantity", 0)),
-            desired_quantity=float(data.get("desired_quantity", 0)),
+            quantity=_finite_float(data.get("quantity", 0)),
+            desired_quantity=_finite_float(data.get("desired_quantity", 0)),
             unit=InventoryUnit(data.get("unit", InventoryUnit.PIECE)),
             location=str(data.get("location") or ""),
             category=category,
@@ -660,10 +661,18 @@ class CategoryCompleteness:
     categories: tuple[CategoryScore, ...]
 
 
+def _finite_float(value: Any) -> float:
+    """float(value), refusing NaN and infinity (they poison every sum and percentage)."""
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"not a finite number: {value!r}")
+    return number
+
+
 def _optional_float(value: Any) -> float | None:
     if value is None or value == "":
         return None
-    return float(value)
+    return _finite_float(value)
 
 
 def _normalize_expiry_date(value: Any) -> str | None:
