@@ -152,7 +152,9 @@ async def test_full_upgrade_of_the_main_install(
     }
     assert unique_ids
     assert all(u.startswith(f"{entry.entry_id}_") for u in unique_ids)
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     assert device is not None
     entity_ids = {
         e.entity_id for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)

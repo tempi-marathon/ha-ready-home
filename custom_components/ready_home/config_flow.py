@@ -69,14 +69,24 @@ COUNTRY_TRANSLATION_KEY = "country"
 
 
 def _country_selector() -> SelectSelector:
-    """Dropdown of the supported countries with localized names."""
+    """Dropdown of the supported countries with localized names.
+
+    Option values are lowercase because Home Assistant translation keys must be
+    ([a-z0-9_-]); the stored country is the uppercase code (see ``_read_country``).
+    """
     return SelectSelector(
         SelectSelectorConfig(
-            options=list(COUNTRIES),
+            options=[c.lower() for c in COUNTRIES],
             mode=SelectSelectorMode.DROPDOWN,
             translation_key=COUNTRY_TRANSLATION_KEY,
         )
     )
+
+
+def _read_country(value: Any, fallback: str) -> str:
+    """Uppercase country code from the form value, or ``fallback`` when not listed."""
+    code = str(value or "").strip().upper()
+    return code if code in COUNTRIES else fallback
 
 
 PET_TYPE = "type"
@@ -325,9 +335,9 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             people = user_input.get(CONF_NUMBER_OF_PEOPLE)
             name = str(user_input.get(CONF_NAME) or DEFAULT_PROFILE_NAME).strip()
-            country = user_input.get(CONF_COUNTRY)
-            if country not in COUNTRIES:
-                country = default_country(self.hass.config.country)
+            country = _read_country(
+                user_input.get(CONF_COUNTRY), default_country(self.hass.config.country)
+            )
             if not name:
                 errors["base"] = "invalid_name"
             elif people is None or int(people) < 1:
@@ -359,7 +369,7 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_NAME, default=DEFAULT_PROFILE_NAME): TextSelector(),
                 vol.Required(
-                    CONF_COUNTRY, default=default_country(self.hass.config.country)
+                    CONF_COUNTRY, default=default_country(self.hass.config.country).lower()
                 ): _country_selector(),
                 vol.Required(CONF_NUMBER_OF_PEOPLE, default=2): NumberSelector(
                     NumberSelectorConfig(
@@ -419,15 +429,13 @@ class ReadyHomeOptionsFlow(OptionsFlow):
             return vol.Schema(
                 {
                     vol.Required(CONF_NAME, default=name): TextSelector(),
-                    vol.Required(CONF_COUNTRY, default=country): _country_selector(),
+                    vol.Required(CONF_COUNTRY, default=country.lower()): _country_selector(),
                 }
             )
 
         if user_input is not None:
             name = str(user_input.get(CONF_NAME) or "").strip()
-            country = user_input.get(CONF_COUNTRY)
-            if country not in COUNTRIES:
-                country = current_country
+            country = _read_country(user_input.get(CONF_COUNTRY), current_country)
             if not name:
                 return self.async_show_form(
                     step_id="profile",

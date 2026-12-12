@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from custom_components.ready_home.countries import COUNTRIES
@@ -36,5 +37,7 @@ def test_nl_has_every_key_of_en() -> None:
 def test_every_country_has_a_name_in_both_languages() -> None:
     for rel in ("strings.json", "translations/en.json", "translations/nl.json"):
         names = _load(rel)["selector"]["country"]["options"]
-        assert set(names) == set(COUNTRIES), rel
+        # hassfest requires lowercase translation keys; stored codes are uppercase
+        assert set(names) == {c.lower() for c in COUNTRIES}, rel
+        assert all(re.fullmatch(r"[a-z0-9_-]+", k) for k in names), rel
         assert all(isinstance(v, str) and v.strip() for v in names.values()), rel

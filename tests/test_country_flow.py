@@ -35,7 +35,7 @@ async def test_setup_form_prefills_country_from_home_assistant(
     hass.config.country = ha_country
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["type"] is FlowResultType.FORM
-    assert _default_of(result, "country") == expected
+    assert _default_of(result, "country") == expected.lower()
 
 
 async def test_setup_saves_the_chosen_country(hass: HomeAssistant) -> None:
@@ -43,7 +43,7 @@ async def test_setup_saves_the_chosen_country(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"name": "Cabin", "number_of_people": 2, "country": "DE"},
+        {"name": "Cabin", "number_of_people": 2, "country": "de"},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry = result["result"]
@@ -58,7 +58,7 @@ async def test_setup_rejects_a_country_outside_the_list(hass: HomeAssistant) -> 
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     with pytest.raises(InvalidData):  # the selector refuses values outside the list
         await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"name": "X", "number_of_people": 1, "country": "ZZ"}
+            result["flow_id"], {"name": "X", "number_of_people": 1, "country": "zz"}
         )
 
 
@@ -81,9 +81,9 @@ async def test_options_profile_edits_the_country(hass: HomeAssistant) -> None:
         flow["flow_id"], {"next_step_id": "profile"}
     )
     assert menu["step_id"] == "profile"
-    assert _default_of(menu, "country") == "NL"
+    assert _default_of(menu, "country") == "nl"
     done = await hass.config_entries.options.async_configure(
-        flow["flow_id"], {"name": "Home", "country": "BE"}
+        flow["flow_id"], {"name": "Home", "country": "be"}
     )
     assert done["type"] is FlowResultType.MENU
     assert entry.options["country"] == "BE"
@@ -105,4 +105,4 @@ def test_every_supported_country_is_selectable() -> None:
 
     selector = _country_selector()
     for code in COUNTRIES:
-        assert selector(code) == code
+        assert selector(code.lower()) == code.lower()
