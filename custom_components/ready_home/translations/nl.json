@@ -6,7 +6,11 @@
         "description": "Houd noodvoorraden bij en meet paraatheid. Geef dit profiel een naam (standaard Ready Home). Generieke namen verschijnen als Ready Home; andere namen worden een achtervoegsel, bijv. Ready Home (Chalet). Het profiel bepaalt ook het voorvoegsel van de entity-id.",
         "data": {
           "name": "Profielnaam",
-          "number_of_people": "Aantal volwassenen in het huishouden (kinderen, ouderen en peuters voeg je later toe in de opties)"
+          "number_of_people": "Aantal volwassenen in het huishouden (kinderen, ouderen en peuters voeg je later toe in de opties)",
+          "country": "Land"
+        },
+        "data_description": {
+          "country": "Land van dit huishouden. Wordt nu alleen opgeslagen; het verandert geen doelen."
         }
       }
     },
@@ -36,7 +40,11 @@
         "title": "Profiel",
         "description": "Hernoem dit paraatheidsprofiel (standaard Ready Home). Generieke namen verschijnen als Ready Home; andere namen worden een achtervoegsel, bijv. Ready Home (Chalet). Het profiel bepaalt ook het voorvoegsel van de entity-id.",
         "data": {
-          "name": "Profielnaam"
+          "name": "Profielnaam",
+          "country": "Land"
+        },
+        "data_description": {
+          "country": "Land van dit huishouden. Wordt nu alleen opgeslagen; het verandert geen doelen."
         }
       },
       "targets": {
@@ -217,6 +225,45 @@
     "binary_sensor": {
       "needs_attention": {
         "name": "Aandacht nodig"
+      }
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "at": "Oostenrijk",
+        "be": "België",
+        "bg": "Bulgarije",
+        "hr": "Kroatië",
+        "cy": "Cyprus",
+        "cz": "Tsjechië",
+        "dk": "Denemarken",
+        "ee": "Estland",
+        "fi": "Finland",
+        "fr": "Frankrijk",
+        "de": "Duitsland",
+        "gr": "Griekenland",
+        "hu": "Hongarije",
+        "ie": "Ierland",
+        "it": "Italië",
+        "lv": "Letland",
+        "lt": "Litouwen",
+        "lu": "Luxemburg",
+        "mt": "Malta",
+        "nl": "Nederland",
+        "pl": "Polen",
+        "pt": "Portugal",
+        "ro": "Roemenië",
+        "sk": "Slowakije",
+        "si": "Slovenië",
+        "es": "Spanje",
+        "se": "Zweden",
+        "ch": "Zwitserland",
+        "ca": "Canada",
+        "au": "Australië",
+        "gb": "Verenigd Koninkrijk",
+        "us": "Verenigde Staten",
+        "other": "Anders"
       }
     }
   }

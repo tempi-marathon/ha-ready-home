@@ -238,6 +238,48 @@ def _ensure_homeassistant_stubs() -> None:
 _ensure_homeassistant_stubs()
 
 
+class _MemoryStore:
+    """In-memory stand-in for the HA Store (same behaviour as the import stub)."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self._data = None
+
+    async def async_load(self) -> Any:
+        return self._data
+
+    def async_delay_save(self, data_func: Any, delay: float = 0) -> None:
+        self._data = data_func()
+
+    async def async_save(self, data: Any) -> None:
+        self._data = data
+
+    async def async_remove(self) -> None:
+        self._data = None
+
+
+@pytest.fixture(autouse=True)
+def _pure_tests_use_memory_store_and_frame(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep the pure/stub-style tests independent of a real Home Assistant.
+
+    When the real ``homeassistant`` package is installed (needed by the real-HA
+    tests, see ``pytest-homeassistant-custom-component``), those pure tests would
+    otherwise pick up the real ``Store`` and frame helper. Tests that use the
+    ``hass`` fixture are left alone.
+    """
+    if "hass" in request.fixturenames or "enable_custom_integrations" in request.fixturenames:
+        return
+    if not hasattr(sys.modules.get("homeassistant"), "__file__"):
+        return  # stubs in use: they already behave like this
+    monkeypatch.setattr("custom_components.ready_home.store.Store", _MemoryStore)
+    from homeassistant.helpers import frame
+
+    monkeypatch.setattr(frame._hass, "hass", MagicMock(), raising=False)
+    # The pure tests build coordinators on a MagicMock hass without a config entry.
+    monkeypatch.setattr(frame, "report_usage", lambda *a, **k: None)
+
+
 # ---------------------------------------------------------------------------
 # Legacy baseline: options saved before the pets feature (no ``pets`` and no
 # ``pet_food_categories`` keys). Expected values below are literals captured from
@@ -370,3 +412,33 @@ def legacy_items():  # noqa: ANN201
             contents_unit=ContentsUnit.KILOGRAM,
         ),
     ]
+
+
+@pytest.fixture(autouse=True)
+def _enable_custom_integrations_for_real_ha(request: pytest.FixtureRequest) -> None:
+    """Let real-HA tests (``hass`` fixture) find ``custom_components/ready_home``."""
+    if "hass" in request.fixturenames:
+        request.getfixturevalue("enable_custom_integrations")
+
+
+@pytest.fixture
+def light_setup(hass: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Set up the integration under real HA without the heavy dependencies.
+
+    The manifest depends on http, frontend, websocket_api, panel_custom and
+    logbook. Marking them as set up keeps HA from starting the recorder and the
+    packaged frontend; the sidebar panel registration is skipped. Delayed saves
+    fire after 50 ms so tests can observe them.
+    """
+    hass.config.components.update(
+        {"http", "frontend", "websocket_api", "panel_custom", "logbook"}
+    )
+
+    async def _noop(*_a: Any, **_k: Any) -> None:
+        return None
+
+    monkeypatch.setattr("custom_components.ready_home.store.SAVE_DELAY", 0.05)
+    monkeypatch.setattr("custom_components.ready_home.panel.async_setup_panel", _noop)
+    monkeypatch.setattr(
+        "custom_components.ready_home.panel.async_unregister_panel", lambda *_: None
+    )

@@ -21,13 +21,18 @@ Listener = Callable[[], Awaitable[None] | None]
 class InventoryStore:
     """Versioned Store-backed CRUD for inventory items and bucket state.
 
-    Storage is scoped per config entry so multiple readiness profiles can
-    coexist later without colliding.
+    Storage is scoped per config entry so several households never collide.
+    Only the original entry (``adopt_legacy=True``) may adopt the pre-0.2 shared
+    store file; every other entry starts empty.
     """
 
-    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+    def __init__(
+        self, hass: HomeAssistant, entry_id: str, *, adopt_legacy: bool = False
+    ) -> None:
         self.hass = hass
         self.entry_id = entry_id
+        self._adopt_legacy = adopt_legacy
+        self._dirty = False
         self._store: Store[dict[str, Any]] = Store(
             hass,
             STORAGE_VERSION,
@@ -65,7 +70,7 @@ class InventoryStore:
         """Load items and bucket state from disk, migrating legacy storage if needed."""
         data = await self._store.async_load()
         migrated = False
-        if data is None:
+        if data is None and self._adopt_legacy:
             legacy = await self._legacy_store.async_load()
             if legacy is not None:
                 _LOGGER.info(
@@ -128,6 +133,7 @@ class InventoryStore:
                 self._legacy_store.async_delay_save(lambda: {}, SAVE_DELAY)
 
     def _schedule_save(self) -> None:
+        self._dirty = True
         self._store.async_delay_save(self._data_to_save, SAVE_DELAY)
 
     def _data_to_save(self) -> dict[str, Any]:
@@ -287,4 +293,14 @@ class InventoryStore:
 
     async def async_save_now(self) -> None:
         """Flush pending writes immediately."""
+        self._dirty = False
         await self._store.async_save(self._data_to_save())
+
+    async def async_flush(self) -> None:
+        """Write any unsaved change now; do nothing when nothing changed.
+
+        Called on unload so no delayed write is left behind that could recreate
+        a store file after the household was removed.
+        """
+        if self._loaded and self._dirty:
+            await self.async_save_now()

@@ -252,6 +252,9 @@ def _make_flow(options: dict):
     from custom_components.ready_home.config_flow import ReadyHomeOptionsFlow
 
     class Flow(ReadyHomeOptionsFlow):
+        # Real Home Assistant exposes config_entry as a read-only property.
+        config_entry = None  # type: ignore[assignment]
+
         def async_show_form(self, **kwargs):  # type: ignore[override]
             return {"type": "form", **kwargs}
 
@@ -273,9 +276,16 @@ def _make_flow(options: dict):
     return flow, saved
 
 
+def _selector_config(selector) -> dict:  # noqa: ANN001
+    """Selector config for both the import stubs and real Home Assistant."""
+    if hasattr(selector, "args"):
+        return selector.args[0].kwargs
+    return dict(selector.config)
+
+
 def _bounds(form: dict) -> dict:
     return {
-        str(key): selector.args[0].kwargs
+        str(key): _selector_config(selector)
         for key, selector in form["data_schema"].schema.items()
     }
 

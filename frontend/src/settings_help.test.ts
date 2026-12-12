@@ -15,6 +15,7 @@ const SETTINGS = {
   water_categories: ["Water"],
   expiring_days: 30,
   urgent_days: 7,
+  country: "NL",
 } as SettingsDto;
 
 type PanelEl = HTMLElement & { hass: HomeAssistant; updateComplete: Promise<boolean> };
@@ -73,6 +74,18 @@ describe("settings help in the stat dialogs", () => {
     expect(help.textContent).toContain(a);
     expect(help.textContent).toContain(b);
     expect(help.querySelector("a")?.getAttribute("href")).toBe(INTEGRATION_PATH);
+  });
+
+  it("shows the household country, localized", async () => {
+    const en = await mount("en", true);
+    const helpEn = (await open(en, "water")).querySelector(".settings-help-country")!;
+    expect(helpEn.textContent).toContain("Netherlands");
+    expect(helpEn.textContent).toContain("Profile");
+    document.body.innerHTML = "";
+    const nl = await mount("nl", true);
+    const helpNl = (await open(nl, "water")).querySelector(".settings-help-country")!;
+    expect(helpNl.textContent).toContain("Nederland");
+    expect(helpNl.textContent).toContain("Profiel");
   });
 
   it("shows no link to read-only users, but says an administrator is needed", async () => {

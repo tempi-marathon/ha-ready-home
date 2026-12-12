@@ -1,0 +1,33 @@
+{
+  "_comment": "Oldest shape still in the wild: options saved before age categories and pets (no count_*, no pets), data without a name.",
+  "entry_id": "01HRH041LEGACYAAAAAAAAAAAA",
+  "domain": "ready_home",
+  "title": "Home",
+  "unique_id": "ready_home",
+  "version": 1,
+  "minor_version": 1,
+  "data": {},
+  "options": {
+    "number_of_people": 3,
+    "duration_hours": 72,
+    "water_liters_per_person_per_day": 3.0,
+    "calories_per_person_per_day": 2000,
+    "locations": [
+      "Pantry"
+    ],
+    "categories": [
+      "Food",
+      "Water",
+      "Medical",
+      "Pet food"
+    ],
+    "food_categories": [
+      "Food"
+    ],
+    "water_categories": [
+      "Water"
+    ],
+    "expiring_days": 30,
+    "urgent_days": 7
+  }
+}

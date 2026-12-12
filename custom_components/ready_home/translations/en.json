@@ -6,7 +6,11 @@
         "description": "Track emergency supplies and measure readiness. Name this profile (default Ready Home). Generic names appear as Ready Home in the UI; other names become a suffix, e.g. Ready Home (Cabin). The profile also sets the entity id prefix.",
         "data": {
           "name": "Profile name",
-          "number_of_people": "Number of adults in the household (children, seniors and toddlers can be added later in options)"
+          "number_of_people": "Number of adults in the household (children, seniors and toddlers can be added later in options)",
+          "country": "Country"
+        },
+        "data_description": {
+          "country": "Country of this household. Only stored for now; it does not change any targets."
         }
       }
     },
@@ -36,7 +40,11 @@
         "title": "Profile",
         "description": "Rename this readiness profile (default Ready Home). Generic names appear as Ready Home; other names become a suffix, e.g. Ready Home (Cabin). The profile also sets the entity id prefix.",
         "data": {
-          "name": "Profile name"
+          "name": "Profile name",
+          "country": "Country"
+        },
+        "data_description": {
+          "country": "Country of this household. Only stored for now; it does not change any targets."
         }
       },
       "targets": {
@@ -217,6 +225,45 @@
     "binary_sensor": {
       "needs_attention": {
         "name": "Needs attention"
+      }
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "at": "Austria",
+        "be": "Belgium",
+        "bg": "Bulgaria",
+        "hr": "Croatia",
+        "cy": "Cyprus",
+        "cz": "Czechia",
+        "dk": "Denmark",
+        "ee": "Estonia",
+        "fi": "Finland",
+        "fr": "France",
+        "de": "Germany",
+        "gr": "Greece",
+        "hu": "Hungary",
+        "ie": "Ireland",
+        "it": "Italy",
+        "lv": "Latvia",
+        "lt": "Lithuania",
+        "lu": "Luxembourg",
+        "mt": "Malta",
+        "nl": "Netherlands",
+        "pl": "Poland",
+        "pt": "Portugal",
+        "ro": "Romania",
+        "sk": "Slovakia",
+        "si": "Slovenia",
+        "es": "Spain",
+        "se": "Sweden",
+        "ch": "Switzerland",
+        "ca": "Canada",
+        "au": "Australia",
+        "gb": "United Kingdom",
+        "us": "United States",
+        "other": "Other"
       }
     }
   }

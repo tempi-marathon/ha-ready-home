@@ -10,6 +10,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import (
+    CONF_COUNTRY,
     CONF_NAME,
     DEFAULT_PROFILE_NAME,
     DOMAIN,
@@ -22,6 +23,24 @@ if TYPE_CHECKING:
     from .coordinator import ReadyHomeCoordinator
 
 _GENERIC_PROFILES = frozenset({"home", "ready home"})
+
+
+def migrate_entry_options(
+    version: int, minor_version: int, options: dict[str, Any]
+) -> tuple[dict[str, Any], bool]:
+    """Migrate entry options from minor version 1 to 2 (pure).
+
+    Adds only ``country`` (``NL``, the migrated default) when it is missing and
+    never touches any other key; in particular ``setup_pending`` is not added, so
+    existing households are never sent to the wizard. Returns the options and
+    whether anything changed. Idempotent.
+    """
+    from .countries import DEFAULT_MIGRATED
+
+    updated = dict(options)
+    if version == 1 and minor_version < 2 and CONF_COUNTRY not in updated:
+        updated[CONF_COUNTRY] = DEFAULT_MIGRATED
+    return updated, updated != options
 
 
 def remove_retired_sensors(registry: Any, entry_id: str) -> list[str]:
