@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingItems, selectedItems, toggleState } from "./template_selection";
+import { ignoredItems, missingItems, selectedItems, toggleState } from "./template_selection";
 
 const items = [{ name: "Bandages" }, { name: "Gauze" }, { name: "Tape" }];
 
@@ -53,5 +53,22 @@ describe("toggleState", () => {
 
   it("is all for a template with nothing missing", () => {
     expect(toggleState([], new Set())).toBe("all");
+  });
+});
+
+describe("ignored items", () => {
+  const list = [{ name: "A" }, { name: "B", ignored: true }, { name: "C", ignored: false }];
+
+  it("are never suggested", () => {
+    expect(missingItems(list, [])).toEqual([{ name: "A" }, { name: "C", ignored: false }]);
+  });
+
+  it("are listed separately, even when already owned", () => {
+    expect(ignoredItems(list)).toEqual([{ name: "B", ignored: true }]);
+    expect(missingItems(list, ["b"])).toEqual([{ name: "A" }, { name: "C", ignored: false }]);
+  });
+
+  it("treat a missing flag (older backend) as not ignored", () => {
+    expect(ignoredItems([{ name: "A" }])).toEqual([]);
   });
 });

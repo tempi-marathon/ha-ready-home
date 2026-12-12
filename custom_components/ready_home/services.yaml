@@ -413,3 +413,8 @@ import_inventory:
       description: List of item objects (same shape as export)
       selector:
         object:
+    ignored_template_items:
+      name: Ignored template items
+      description: Optional map of kit template id to ignored item names (same shape as export). Replace mode overwrites the current ignores only when this is given; merge adds to them.
+      selector:
+        object:

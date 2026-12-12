@@ -28,6 +28,8 @@ from .kit_templates import (
     KitTemplate,
     get_kit_template,
     list_kit_templates,
+    normalize_item_name,
+    sanitize_ignored_mapping,
     select_template_items,
 )
 from .models import (
@@ -75,6 +77,7 @@ ATTR_TEMPLATE_ID = "template_id"
 ATTR_ENTITY_ID = "entity_id"
 ATTR_MODE = "mode"
 ATTR_ITEMS = "items"
+ATTR_IGNORED_TEMPLATE_ITEMS = "ignored_template_items"
 
 _MAX_NUMERIC = 1e9
 _MAX_NAME = 200
@@ -293,6 +296,7 @@ IMPORT_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_MODE): vol.In(["merge", "replace"]),
         vol.Required(ATTR_ITEMS): [dict],
+        vol.Optional(ATTR_IGNORED_TEMPLATE_ITEMS): dict,
         vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
     }
 )
@@ -436,11 +440,21 @@ async def async_apply_kit_template(
     existing_names = {
         i.name.strip().lower() for i in coordinator.store.items
     }
+    # Without explicit names, ignored items are not suggested; explicit names win.
+    ignored_keys = (
+        set(coordinator.store.ignored_template_items.get(template.id, []))
+        if item_names is None
+        else set()
+    )
     new_items: list[InventoryItem] = []
     added: list[dict[str, Any]] = []
     skipped: list[str] = []
+    ignored: list[str] = []
     for row in rows:
-        key = row.name.strip().lower()
+        key = normalize_item_name(row.name)
+        if key in ignored_keys:
+            ignored.append(row.name)
+            continue
         if key in existing_names:
             skipped.append(row.name)
             continue
@@ -464,8 +478,10 @@ async def async_apply_kit_template(
         "template_id": template.id,
         "added": added,
         "skipped": skipped,
+        "ignored": ignored,
         "added_count": len(added),
         "skipped_count": len(skipped),
+        "ignored_count": len(ignored),
     }
 
 
@@ -653,6 +669,7 @@ def async_register_services(hass: HomeAssistant) -> None:
             "version": EXPORT_FORMAT_VERSION,
             "exported_at": datetime.now(UTC).replace(microsecond=0).isoformat(),
             "items": [item.to_dict() for item in coordinator.store.items],
+            "ignored_template_items": coordinator.store.ignored_template_items,
         }
 
     async def handle_import(call: ServiceCall) -> dict[str, Any]:
@@ -669,9 +686,16 @@ def async_register_services(hass: HomeAssistant) -> None:
             )
 
         parsed = parse_import_items(raw_items)
+        # Optional (absent in exports from older versions): unknown entries are dropped.
+        ignored_raw = data.get(ATTR_IGNORED_TEMPLATE_ITEMS)
+        ignored = sanitize_ignored_mapping(ignored_raw)
 
         if mode == "replace":
             await coordinator.store.async_set_items(parsed, reset_bucket_state=True)
+            if ignored_raw is not None:
+                await coordinator.store.async_set_ignored_template_items(
+                    ignored, merge=False
+                )
             return {
                 "mode": mode,
                 "imported": len(parsed),
@@ -681,6 +705,8 @@ def async_register_services(hass: HomeAssistant) -> None:
 
         merged, updated, added = merge_import_items(coordinator.store.items, parsed)
         await coordinator.store.async_set_items(merged)
+        if ignored:
+            await coordinator.store.async_set_ignored_template_items(ignored, merge=True)
         return {
             "mode": mode,
             "imported": len(parsed),

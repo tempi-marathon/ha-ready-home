@@ -107,7 +107,7 @@ data:
   template_id: first_aid
 ```
 
-To add only some of the missing items, pass `item_names` (names are matched case-insensitively and must belong to the template; an unknown name is rejected, an empty list adds nothing). Leave it out to add every missing item.
+To add only some of the missing items, pass `item_names` (names are matched case-insensitively and must belong to the template; an unknown name is rejected, an empty list adds nothing). Leave it out to add every missing item **except ignored ones** (ignored items are listed in the response as `ignored` / `ignored_count`). Names passed explicitly are always added, even when ignored.
 
 ```yaml
 action: ready_home.apply_kit_template
@@ -134,7 +134,7 @@ data:
 action: ready_home.export_inventory
 ```
 
-Response shape: `{ version, exported_at, items: [...] }` (full item dicts).
+Response shape: `{ version, exported_at, items: [...], ignored_template_items: { <template_id>: [<lower-case item name>, ...] } }` (full item dicts; the ignored kit template items of this profile).
 
 ```yaml
 action: ready_home.import_inventory
@@ -148,9 +148,15 @@ data:
       category: Water
 ```
 
+`ignored_template_items` is optional on import, so exports from older versions still import. `replace` overwrites the ignored items only when it is given, `merge` adds to them; unknown templates and item names are dropped.
+
 `merge` upserts by `id`, else by unique case-insensitive name. `replace` swaps the whole inventory in one step.
 
 Every imported item is checked like an `add_item` call: `name` is required (up to 200 characters), numbers must be finite and between 0 and 1,000,000,000, `barcode` must be 4-32 letters or digits, `expiry_date` must be `YYYY-MM-DD`, `unit` and `priority` must be known values, and `id` (optional) may only contain letters, digits, `-` and `_`. If any item is invalid, the action fails with the index of the first bad item and **nothing is imported**. Unknown keys are ignored, and the same `id` twice in one import is rejected.
+
+## Ignoring kit template items (websocket)
+
+The panel uses two websocket commands (admin only for writes): `ready_home/kit_templates/list` (optional `config_entry_id`; each item has an `ignored` flag) and `ready_home/kit_templates/set_ignored` with `template_id`, `item_names` (at most 100 names of up to 200 characters, each belonging to the template), `ignored` (`true` to ignore, `false` to restore) and optional `config_entry_id`. Unknown templates or names are rejected and nothing changes.
 
 ---
 

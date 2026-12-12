@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -163,6 +164,38 @@ def get_kit_template(template_id: str) -> KitTemplate | None:
     return _BY_ID.get(template_id)
 
 
+def normalize_item_name(name: str) -> str:
+    """Identity key of a template item: trimmed, case-insensitive name."""
+    return name.strip().lower()
+
+
+def template_item_keys(template: KitTemplate) -> set[str]:
+    """Normalized names of every item in a template."""
+    return {normalize_item_name(i.name) for i in template.items}
+
+
+def sanitize_ignored_mapping(raw: Any) -> dict[str, list[str]]:
+    """Keep only known templates and item names from untrusted (imported) data."""
+    result: dict[str, list[str]] = {}
+    if not isinstance(raw, dict):
+        return result
+    for tid, names in raw.items():
+        template = _BY_ID.get(tid) if isinstance(tid, str) else None
+        if template is None or not isinstance(names, list):
+            continue
+        known = template_item_keys(template)
+        keep = list(
+            dict.fromkeys(
+                k
+                for n in names
+                if isinstance(n, str) and (k := normalize_item_name(n)) in known
+            )
+        )
+        if keep:
+            result[tid] = keep
+    return result
+
+
 def select_template_items(
     template: KitTemplate, item_names: list[str] | None
 ) -> tuple[KitTemplateItem, ...]:
@@ -194,10 +227,14 @@ def list_kit_templates() -> list[dict[str, Any]]:
     ]
 
 
-def template_items_dicts(template: KitTemplate) -> list[dict[str, Any]]:
-    """Serialize template item rows for UI preview."""
+def template_items_dicts(
+    template: KitTemplate, ignored: Iterable[str] = ()
+) -> list[dict[str, Any]]:
+    """Serialize template item rows for UI preview (ignored: normalized names)."""
+    ignored_keys = set(ignored)
     return [
         {
+            "ignored": normalize_item_name(i.name) in ignored_keys,
             "name": i.name,
             "category": i.category,
             "desired_quantity": i.desired_quantity,

@@ -18,7 +18,13 @@ from .completeness import completeness_ws_dict
 from .const import ATTR_CONFIG_ENTRY_ID, DOMAIN
 from .coordinator import ReadyHomeCoordinator, ReadyHomeData
 from .helpers import get_coordinator
-from .kit_templates import get_kit_template, list_kit_templates, template_items_dicts
+from .kit_templates import (
+    get_kit_template,
+    list_kit_templates,
+    normalize_item_name,
+    select_template_items,
+    template_items_dicts,
+)
 from .models import ReadinessAssessment, ReadinessSettings
 from .readiness import assess
 from .services import required_barcode
@@ -270,13 +276,15 @@ async def ws_barcode_lookup(
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/kit_templates/list"}
+    {vol.Required("type"): f"{DOMAIN}/kit_templates/list", **_OPTIONAL_ENTRY}
 )
 @websocket_api.async_response
 async def ws_kit_templates_list(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
 ) -> None:
     """Return built-in kit templates (metadata + item rows)."""
+    coordinator = _coordinator(hass, msg)
+    ignored = coordinator.store.ignored_template_items
     templates = []
     for meta in list_kit_templates():
         template = get_kit_template(meta["id"])
@@ -285,10 +293,54 @@ async def ws_kit_templates_list(
         templates.append(
             {
                 **meta,
-                "items": template_items_dicts(template),
+                "items": template_items_dicts(template, ignored.get(template.id, [])),
             }
         )
     connection.send_result(msg["id"], {"templates": templates})
+
+
+_MAX_IGNORE_NAMES = 100
+_MAX_IGNORE_NAME_LENGTH = 200
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/kit_templates/set_ignored",
+        vol.Required("template_id"): vol.All(str, vol.Length(max=100)),
+        vol.Required("item_names"): vol.All(
+            [vol.All(str, vol.Length(max=_MAX_IGNORE_NAME_LENGTH))],
+            vol.Length(max=_MAX_IGNORE_NAMES),
+        ),
+        vol.Required("ignored"): bool,
+        **_OPTIONAL_ENTRY,
+    }
+)
+@websocket_api.async_response
+async def ws_kit_templates_set_ignored(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Ignore or restore template items for one household (admin only)."""
+    try:
+        await async_require_admin_or_automation(hass, connection.user.id)
+    except Unauthorized:
+        connection.send_error(msg["id"], "unauthorized", "Unauthorized")
+        return
+    template = get_kit_template(msg["template_id"])
+    if template is None:
+        connection.send_error(msg["id"], "not_found", "Unknown template_id")
+        return
+    try:
+        rows = select_template_items(template, msg["item_names"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_format", str(err))
+        return
+    coordinator = _coordinator(hass, msg)
+    current = await coordinator.store.async_set_template_ignored(
+        template.id, [normalize_item_name(r.name) for r in rows], msg["ignored"]
+    )
+    connection.send_result(
+        msg["id"], {"template_id": template.id, "ignored_count": len(current)}
+    )
 
 
 @callback
@@ -302,4 +354,5 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_barcode_lookup)
     websocket_api.async_register_command(hass, ws_kit_templates_list)
+    websocket_api.async_register_command(hass, ws_kit_templates_set_ignored)
     hass.data[key] = True
