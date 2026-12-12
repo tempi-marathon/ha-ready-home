@@ -309,6 +309,7 @@ describe("template item selection dialog", () => {
     description: "Basics",
     item_count: 3,
     items: ["Bandages", "Gauze", "Tape"].map((name) => ({
+      key: `key_${name.toLowerCase()}`,
       name,
       category: "Medical",
       desired_quantity: 1,
@@ -434,7 +435,7 @@ describe("template item selection dialog", () => {
     expect(sent[0]).toEqual({
       type: "ready_home/kit_templates/set_ignored",
       template_id: "first_aid",
-      item_names: ["Tape"],
+      item_keys: ["key_tape"],
       ignored: false,
     });
     expect(root.querySelector(".template-card .item-count")?.textContent).toContain("2 to add");
@@ -457,7 +458,7 @@ describe("template item selection dialog", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(sent[0]).toMatchObject({
       type: "ready_home/kit_templates/set_ignored",
-      item_names: ["Gauze"],
+      item_keys: ["key_gauze"],
       ignored: true,
     });
     el.remove();

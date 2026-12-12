@@ -50,6 +50,7 @@ SERVICE_LIST_ITEMS = "list_items"
 SERVICE_LOOKUP_BARCODE = "lookup_barcode"
 SERVICE_APPLY_KIT_TEMPLATE = "apply_kit_template"
 ATTR_ITEM_NAMES = "item_names"
+ATTR_ITEM_KEYS = "item_keys"
 SERVICE_PUSH_RESTOCK_LIST = "push_restock_list"
 SERVICE_EXPORT_INVENTORY = "export_inventory"
 SERVICE_IMPORT_INVENTORY = "import_inventory"
@@ -275,6 +276,7 @@ APPLY_KIT_SCHEMA = vol.Schema(
             [t["id"] for t in list_kit_templates()]
         ),
         vol.Optional(ATTR_ITEM_NAMES): [cv.string],
+        vol.Optional(ATTR_ITEM_KEYS): [cv.string],
         vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
     }
 )
@@ -430,11 +432,14 @@ def _matches_status(
 
 
 async def async_apply_kit_template(
-    coordinator: Any, template: KitTemplate, item_names: list[str] | None
+    coordinator: Any,
+    template: KitTemplate,
+    item_names: list[str] | None,
+    item_keys: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Add missing template rows (all, or only item_names) to the inventory."""
+    """Add missing template rows (all, or only the given names/keys) to the inventory."""
     try:
-        rows = select_template_items(template, item_names)
+        rows = select_template_items(template, item_names, item_keys)
     except ValueError as err:
         raise ServiceValidationError(str(err)) from err
     existing_names = {
@@ -443,7 +448,7 @@ async def async_apply_kit_template(
     # Without explicit names, ignored items are not suggested; explicit names win.
     ignored_keys = (
         set(coordinator.store.ignored_template_items.get(template.id, []))
-        if item_names is None
+        if item_names is None and item_keys is None
         else set()
     )
     new_items: list[InventoryItem] = []
@@ -452,7 +457,7 @@ async def async_apply_kit_template(
     ignored: list[str] = []
     for row in rows:
         key = normalize_item_name(row.name)
-        if key in ignored_keys:
+        if row.key in ignored_keys:
             ignored.append(row.name)
             continue
         if key in existing_names:
@@ -642,7 +647,7 @@ def async_register_services(hass: HomeAssistant) -> None:
                 f"Unknown template_id: {data[ATTR_TEMPLATE_ID]}"
             )
         return await async_apply_kit_template(
-            coordinator, template, data.get(ATTR_ITEM_NAMES)
+            coordinator, template, data.get(ATTR_ITEM_NAMES), data.get(ATTR_ITEM_KEYS)
         )
 
     async def handle_push_restock(call: ServiceCall) -> dict[str, Any]:

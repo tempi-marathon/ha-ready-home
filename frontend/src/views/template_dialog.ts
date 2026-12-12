@@ -60,7 +60,7 @@ export function renderTemplateCard(host: ReadyHomePanel, tpl: KitTemplateDto) {
                       variant: "text",
                       disabled: host._templateBusy,
                       onClick: () =>
-                        void host._setTemplateIgnored(tpl, item.name, true),
+                        void host._setTemplateIgnored(tpl, item.key, true),
                     })}
                   </div>
                 `,
@@ -94,7 +94,7 @@ export function renderTemplateCard(host: ReadyHomePanel, tpl: KitTemplateDto) {
                           onClick: () =>
                             void host._setTemplateIgnored(
                               tpl,
-                              item.name,
+                              item.key,
                               false,
                             ),
                         })}

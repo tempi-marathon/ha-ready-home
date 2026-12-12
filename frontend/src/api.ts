@@ -109,6 +109,8 @@ export interface KitTemplateDto {
   description: string;
   item_count: number;
   items: Array<{
+    /** Stable identity of the item; ignores are stored by it, not by name. */
+    key: string;
     name: string;
     category: string;
     desired_quantity: number;
@@ -163,13 +165,13 @@ export async function lookupBarcode(
 export async function setKitTemplateItemsIgnored(
   hass: HomeAssistant,
   templateId: string,
-  itemNames: string[],
+  itemKeys: string[],
   ignored: boolean,
 ): Promise<void> {
   await hass.connection.sendMessagePromise({
     type: "ready_home/kit_templates/set_ignored",
     template_id: templateId,
-    item_names: itemNames,
+    item_keys: itemKeys,
     ignored,
   });
 }

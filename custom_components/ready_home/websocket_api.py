@@ -21,7 +21,6 @@ from .helpers import get_coordinator
 from .kit_templates import (
     get_kit_template,
     list_kit_templates,
-    normalize_item_name,
     select_template_items,
     template_items_dicts,
 )
@@ -300,15 +299,15 @@ async def ws_kit_templates_list(
 
 
 _MAX_IGNORE_NAMES = 100
-_MAX_IGNORE_NAME_LENGTH = 200
+_MAX_IGNORE_KEY_LENGTH = 100
 
 
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/kit_templates/set_ignored",
         vol.Required("template_id"): vol.All(str, vol.Length(max=100)),
-        vol.Required("item_names"): vol.All(
-            [vol.All(str, vol.Length(max=_MAX_IGNORE_NAME_LENGTH))],
+        vol.Required("item_keys"): vol.All(
+            [vol.All(str, vol.Length(max=_MAX_IGNORE_KEY_LENGTH))],
             vol.Length(max=_MAX_IGNORE_NAMES),
         ),
         vol.Required("ignored"): bool,
@@ -330,13 +329,13 @@ async def ws_kit_templates_set_ignored(
         connection.send_error(msg["id"], "not_found", "Unknown template_id")
         return
     try:
-        rows = select_template_items(template, msg["item_names"])
+        rows = select_template_items(template, None, msg["item_keys"])
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_format", str(err))
         return
     coordinator = _coordinator(hass, msg)
     current = await coordinator.store.async_set_template_ignored(
-        template.id, [normalize_item_name(r.name) for r in rows], msg["ignored"]
+        template.id, [r.key for r in rows], msg["ignored"]
     )
     connection.send_result(
         msg["id"], {"template_id": template.id, "ignored_count": len(current)}

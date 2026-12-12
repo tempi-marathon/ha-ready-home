@@ -1087,12 +1087,12 @@ export class ReadyHomePanel extends LitElement {
     };
   }
 
-  async _setTemplateIgnored(tpl: KitTemplateDto, name: string, ignored: boolean) {
+  async _setTemplateIgnored(tpl: KitTemplateDto, key: string, ignored: boolean) {
     if (!this.hass || this._templateBusy) return;
     this._templateBusy = true;
     this._error = "";
     try {
-      await setKitTemplateItemsIgnored(this.hass, tpl.id, [name], ignored);
+      await setKitTemplateItemsIgnored(this.hass, tpl.id, [key], ignored);
       this._templates = await listKitTemplates(this.hass);
     } catch (err) {
       this._error = formatHassError(err);
