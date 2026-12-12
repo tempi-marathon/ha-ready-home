@@ -10,6 +10,7 @@ import time
 from typing import Any
 from urllib.parse import quote
 
+import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -29,6 +30,19 @@ USER_AGENT = f"ReadyHomeHomeAssistant/{VERSION}"
 BARCODE_PATTERN = re.compile(r"^[A-Za-z0-9]{4,32}$")
 _LOG_BARCODE_MAX = 16
 _RATE_LIMIT_KEY = f"{DOMAIN}_barcode_rate"
+_REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=15)
+_READ_CHUNK_BYTES = 65_536
+
+
+class BarcodeRateLimitError(HomeAssistantError):
+    """The caller looks up barcodes too frequently."""
+
+
+class BarcodeLookupError(HomeAssistantError):
+    """Open Food Facts could not be reached or gave an unusable answer.
+
+    Distinct from "product not found" (``None``): the caller can offer a retry.
+    """
 
 # OFF unit tokens → (ContentsUnit value, multiplier applied to the numeric amount).
 _UNIT_MAP: dict[str, tuple[str, float]] = {
@@ -144,12 +158,32 @@ def _enforce_rate_limit(hass: HomeAssistant, rate_key: str | None) -> None:
         return
     now = time.monotonic()
     buckets: dict[str, float] = hass.data.setdefault(_RATE_LIMIT_KEY, {})
-    last = buckets.get(rate_key)
-    if last is not None and (now - last) < BARCODE_LOOKUP_COOLDOWN_SECONDS:
-        raise HomeAssistantError(
+    # Drop callers whose cooldown has passed so the map cannot grow without bound.
+    for key in [
+        k for k, t in buckets.items() if (now - t) >= BARCODE_LOOKUP_COOLDOWN_SECONDS
+    ]:
+        del buckets[key]
+    if rate_key in buckets:
+        raise BarcodeRateLimitError(
             "Barcode lookup rate limit exceeded; try again in a moment"
         )
     buckets[rate_key] = now
+
+
+async def _read_limited(content: Any, limit: int) -> bytes | None:
+    """Read a whole response body, or None when it is larger than ``limit``.
+
+    ``StreamReader.read(n)`` returns whatever is buffered (not n bytes), so a body
+    that arrives in several chunks has to be read in a loop.
+    """
+    body = bytearray()
+    while True:
+        chunk = await content.read(_READ_CHUNK_BYTES)
+        if not chunk:
+            return bytes(body)
+        body.extend(chunk)
+        if len(body) > limit:
+            return None
 
 
 def _is_json_content_type(content_type: str | None) -> bool:
@@ -176,57 +210,41 @@ async def lookup_product(
 
     session = async_get_clientsession(hass)
     url = OFF_PRODUCT_URL.format(barcode=quote(barcode, safe=""))
+    logged = _log_barcode(barcode)
     try:
         async with session.get(
             url,
             headers={"User-Agent": USER_AGENT},
-            timeout=15,
+            timeout=_REQUEST_TIMEOUT,
             allow_redirects=False,
         ) as response:
-            if response.status in (301, 302, 303, 307, 308):
-                _LOGGER.warning(
-                    "Open Food Facts redirected for barcode %s (status %s)",
-                    _log_barcode(barcode),
-                    response.status,
-                )
-                return None
             if response.status == 404:
                 return None
+            if response.status in (301, 302, 303, 307, 308):
+                raise BarcodeLookupError(
+                    f"Open Food Facts redirected the request (status {response.status})"
+                )
             if response.status >= 400:
-                _LOGGER.warning(
-                    "Open Food Facts returned %s for barcode %s",
-                    response.status,
-                    _log_barcode(barcode),
+                raise BarcodeLookupError(
+                    f"Open Food Facts returned status {response.status}"
                 )
-                return None
             if not _is_json_content_type(response.headers.get("Content-Type")):
-                _LOGGER.warning(
-                    "Open Food Facts returned non-JSON for barcode %s",
-                    _log_barcode(barcode),
-                )
-                return None
-            raw = await response.content.read(BARCODE_LOOKUP_MAX_BYTES + 1)
-            if len(raw) > BARCODE_LOOKUP_MAX_BYTES:
-                _LOGGER.warning(
-                    "Open Food Facts response too large for barcode %s",
-                    _log_barcode(barcode),
-                )
-                return None
+                raise BarcodeLookupError("Open Food Facts returned a non-JSON answer")
+            raw = await _read_limited(response.content, BARCODE_LOOKUP_MAX_BYTES)
+            if raw is None:
+                raise BarcodeLookupError("Open Food Facts answer was too large")
             try:
                 payload = json.loads(raw.decode("utf-8"))
-            except (UnicodeDecodeError, ValueError, TypeError):
-                _LOGGER.warning(
-                    "Open Food Facts returned invalid JSON for barcode %s",
-                    _log_barcode(barcode),
-                )
-                return None
-    except HomeAssistantError:
+            except (UnicodeDecodeError, ValueError, TypeError) as err:
+                raise BarcodeLookupError(
+                    "Open Food Facts returned invalid JSON"
+                ) from err
+    except BarcodeLookupError as err:
+        _LOGGER.warning("Barcode lookup failed for %s: %s", logged, err)
         raise
-    except Exception:  # noqa: BLE001
-        _LOGGER.exception(
-            "Open Food Facts lookup failed for %s", _log_barcode(barcode)
-        )
-        return None
+    except (aiohttp.ClientError, TimeoutError, OSError) as err:
+        _LOGGER.warning("Could not reach Open Food Facts for %s: %s", logged, err)
+        raise BarcodeLookupError("Could not reach Open Food Facts") from err
 
     if not isinstance(payload, dict):
         return None

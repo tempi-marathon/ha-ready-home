@@ -18,17 +18,30 @@ _LEGACY_CARD_PREFIXES = (
 )
 
 
-async def async_cleanup_legacy_lovelace_resource(hass: HomeAssistant) -> None:
-    """Best-effort remove of the old Lovelace card module resource in storage mode."""
+_CLEANUP_RETRY_SECONDS = 5
+_CLEANUP_MAX_RETRIES = 12
+
+
+async def async_cleanup_legacy_lovelace_resource(
+    hass: HomeAssistant, retries_left: int = _CLEANUP_MAX_RETRIES
+) -> None:
+    """Best-effort remove of the old Lovelace card module resource in storage mode.
+
+    Lovelace may not be loaded yet at setup; retry for about a minute, then give up
+    (the cleanup only matters for installs that still have the old card resource).
+    """
     lovelace = hass.data.get("lovelace")
 
     if lovelace is None:
+        if retries_left <= 0:
+            _LOGGER.debug("Lovelace never became ready; skipping legacy cleanup")
+            return
         _LOGGER.debug("Lovelace not ready yet; retrying legacy resource cleanup")
         async_call_later(
             hass,
-            5,
+            _CLEANUP_RETRY_SECONDS,
             lambda _now: hass.async_create_task(
-                async_cleanup_legacy_lovelace_resource(hass)
+                async_cleanup_legacy_lovelace_resource(hass, retries_left - 1)
             ),
         )
         return
