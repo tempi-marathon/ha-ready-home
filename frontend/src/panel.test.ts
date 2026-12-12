@@ -90,7 +90,7 @@ const clean = (s: string | undefined | null) => (s ?? "").replace(/\s+/g, " ");
 const modalText = (m: Element | null | undefined) => {
   // Library tables and lists render their rows inside their own shadow root.
   const inner = Array.from(
-    m?.querySelectorAll("hpu-data-table, hpu-list-item") ?? [],
+    m?.querySelectorAll("hpu-data-table, hpu-section, hpu-list-item") ?? [],
   ).map((el) => el.shadowRoot?.textContent ?? "");
   return clean(
     `${m?.getAttribute("heading") ?? ""} ${m?.textContent ?? ""} ${inner.join(" ")}`,
@@ -366,7 +366,7 @@ describe("template item selection dialog", () => {
     expect(root.querySelector(".template-card .item-count")?.textContent).toContain(
       "2 to add",
     );
-    expect(root.querySelector<HTMLDetailsElement>(".template-items")?.open).toBe(false);
+    expect(root.querySelector<HTMLElement & { open: boolean }>(".template-items")?.open).toBe(false);
     // select-all + Gauze + Tape (Bandages already exists, matched case-insensitively)
     expect(checks().map((c) => c.checked)).toEqual([true, true, true]);
     expect(root.querySelector(".template-items")?.textContent).not.toContain("Bandages");
@@ -417,7 +417,7 @@ describe("template item selection dialog", () => {
 
   it("keeps selections when the list is collapsed and re-expanded", async () => {
     const { el, root, checks } = await openDialog([]);
-    const details = root.querySelector<HTMLDetailsElement>(".template-items")!;
+    const details = root.querySelector<HTMLElement & { open: boolean }>(".template-items")!;
     details.open = true;
     press(checks()[1]); // uncheck Gauze
     await el.updateComplete;
@@ -426,13 +426,13 @@ describe("template item selection dialog", () => {
     details.open = true;
     await el.updateComplete;
     expect(checks().map((c) => c.checked)).toEqual([false, false, true]);
-    expect(root.querySelector<HTMLDetailsElement>(".template-items")?.open).toBe(true);
+    expect(root.querySelector<HTMLElement & { open: boolean }>(".template-items")?.open).toBe(true);
     el.remove();
   });
 
   it("resets selections and collapses when the dialog is closed and reopened", async () => {
     const { el, root, checks } = await openDialog([]);
-    root.querySelector<HTMLDetailsElement>(".template-items")!.open = true;
+    root.querySelector<HTMLElement & { open: boolean }>(".template-items")!.open = true;
     press(checks()[1]); // uncheck Gauze
     await el.updateComplete;
     expect(checks().map((c) => c.checked)).toEqual([false, false, true]);
@@ -441,7 +441,7 @@ describe("template item selection dialog", () => {
     (el as unknown as { _templateOpen: boolean })._templateOpen = true;
     await el.updateComplete;
     expect(checks().map((c) => c.checked)).toEqual([true, true, true]);
-    expect(root.querySelector<HTMLDetailsElement>(".template-items")?.open).toBe(false);
+    expect(root.querySelector<HTMLElement & { open: boolean }>(".template-items")?.open).toBe(false);
     el.remove();
   });
 
@@ -514,7 +514,7 @@ describe("completeness dialog", () => {
     expect(text).toContain("expired");
     expect(text).toContain("Tools");
     expect(text).toContain("2/2");
-    expect(root.querySelectorAll(".completeness-missing li")).toHaveLength(2);
+    expect(root.querySelectorAll("hpu-list-item")).toHaveLength(2);
 
     closeModal(root.querySelector("hpu-modal"), "button");
     await el.updateComplete;

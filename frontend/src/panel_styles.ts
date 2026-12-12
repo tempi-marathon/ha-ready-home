@@ -69,38 +69,8 @@ export const panelStyles = css`
     .completeness-overall {
       font-size: 1.1rem;
     }
-    .completeness-category-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      font-weight: 500;
-    }
-    .completeness-check {
-      color: var(--hpu-success-text);
-      margin-left: 6px;
-    }
-    .completeness-missing {
-      list-style: none;
-      margin: 6px 0 0;
-      padding: 0 0 0 12px;
-    }
-    .completeness-missing li {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 4px 0;
-      border-bottom: 1px solid var(--hpu-border);
-    }
-    .completeness-item-name {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    .completeness-reason {
-      flex-shrink: 0;
-      color: var(--hpu-text-muted);
-    }
-    .completeness-reason-expired {
-      color: var(--hpu-danger-text);
+    .completeness-category {
+      margin-top: 12px;
     }
     .inventory {
       background: var(--hpu-surface-raised);
@@ -196,21 +166,6 @@ export const panelStyles = css`
       flex-direction: column;
       gap: 12px;
     }
-    .template-card {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 12px;
-      border: 1px solid var(--hpu-border);
-      border-radius: 8px;
-    }
-    .template-items summary {
-      cursor: pointer;
-      color: var(--hpu-accent);
-    }
-    .template-items summary {
-      padding: 2px 0;
-    }
     .template-item {
       display: block;
     }
@@ -218,16 +173,6 @@ export const panelStyles = css`
       font-weight: 500;
       padding-bottom: 6px;
       margin-bottom: 2px;
-    }
-    .template-card-body {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .template-card-body p {
-      margin: 0;
-      color: var(--hpu-text-muted);
-      font-size: 0.9rem;
     }
     .field-end {
       display: flex;

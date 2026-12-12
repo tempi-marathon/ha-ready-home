@@ -44,44 +44,40 @@ export function renderCompletenessDialog(host: ReadyHomePanel) {
           : nothing}
         ${categories.map(
           ([name, c]) => html`
-            <section class="completeness-category">
-              <div class="completeness-category-head">
-                <span class="completeness-category-name">${name}</span>
-                <span class="completeness-category-score">
-                  ${c.complete}/${c.total} · ${host._pct(c.percent)}
-                  ${c.missing.length === 0
-                    ? html`<span
-                        class="completeness-check"
-                        title=${host._t("completeness.category_complete")}
-                        aria-label=${host._t("completeness.category_complete")}
-                        >✓</span
-                      >`
-                    : nothing}
-                </span>
-              </div>
+            <hpu-section class="completeness-category" heading=${name} compact>
+              <hpu-badge
+                slot="actions"
+                tone=${c.missing.length === 0 ? "success" : "gray"}
+              >
+                ${c.complete}/${c.total} · ${host._pct(c.percent)}
+                ${c.missing.length === 0
+                  ? html`<span
+                      class="completeness-check"
+                      title=${host._t("completeness.category_complete")}
+                      aria-label=${host._t("completeness.category_complete")}
+                      >✓</span
+                    >`
+                  : nothing}
+              </hpu-badge>
               ${c.missing.length > 0
-                ? html`<ul class="completeness-missing">
+                ? html`<hpu-list class="completeness-missing">
                     ${c.missing.map(
                       (m) => html`
-                        <li>
-                          <span class="completeness-item-name">${m.name}</span>
-                          <span
-                            class="completeness-reason ${m.expired
-                              ? "completeness-reason-expired"
-                              : ""}"
-                            >${m.expired
-                              ? host._t("completeness.expired")
-                              : host._t("completeness.stock", {
-                                  quantity: m.quantity,
-                                  desired: m.desired_quantity,
-                                })}</span
-                          >
-                        </li>
+                        <hpu-list-item
+                          primary=${m.name}
+                          secondary=${m.expired
+                            ? host._t("completeness.expired")
+                            : host._t("completeness.stock", {
+                                quantity: m.quantity,
+                                desired: m.desired_quantity,
+                              })}
+                          secondary-tone=${m.expired ? "danger" : nothing}
+                        ></hpu-list-item>
                       `,
                     )}
-                  </ul>`
+                  </hpu-list>`
                 : nothing}
-            </section>
+            </hpu-section>
           `,
         )}
     </hpu-modal>
