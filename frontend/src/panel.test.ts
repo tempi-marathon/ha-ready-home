@@ -87,8 +87,15 @@ const press = (el: Element | null | undefined) =>
 const clean = (s: string | undefined | null) => (s ?? "").replace(/\s+/g, " ");
 
 /** Text of a modal: its heading (an attribute of the library element) plus its content. */
-const modalText = (m: Element | null | undefined) =>
-  clean(`${m?.getAttribute("heading") ?? ""} ${m?.textContent ?? ""}`);
+const modalText = (m: Element | null | undefined) => {
+  // Library tables and lists render their rows inside their own shadow root.
+  const inner = Array.from(
+    m?.querySelectorAll("hpu-data-table, hpu-list-item") ?? [],
+  ).map((el) => el.shadowRoot?.textContent ?? "");
+  return clean(
+    `${m?.getAttribute("heading") ?? ""} ${m?.textContent ?? ""} ${inner.join(" ")}`,
+  );
+};
 
 /** Close a modal the way the user would: button, backdrop click or Escape. */
 const closeModal = (

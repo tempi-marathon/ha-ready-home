@@ -151,24 +151,6 @@ export const panelStyles = css`
       background: var(--hpu-surface-raised);
       color: var(--hpu-text);
     }
-    .table-wrap {
-      overflow-x: auto;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 1rem;
-    }
-    th,
-    td {
-      text-align: left;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--hpu-border);
-      vertical-align: middle;
-    }
-    tbody tr:last-child td {
-      border-bottom: none;
-    }
     .inventory-table {
       display: block;
     }
