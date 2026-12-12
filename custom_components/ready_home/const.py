@@ -34,6 +34,8 @@ CONF_EXPIRING_DAYS: Final = "expiring_days"
 CONF_URGENT_DAYS: Final = "urgent_days"
 CONF_TODO_ENTITY_ID: Final = "todo_entity_id"
 CONF_AUTO_PUSH_RESTOCK: Final = "auto_push_restock"
+CONF_COUNTRY: Final = "country"
+CONF_SETUP_PENDING: Final = "setup_pending"
 
 
 

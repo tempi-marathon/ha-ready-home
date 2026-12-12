@@ -158,6 +158,10 @@ Every imported item is checked like an `add_item` call: `name` is required (up t
 
 The panel uses two websocket commands (admin only for writes): `ready_home/kit_templates/list` (optional `config_entry_id`; each item has a stable `key` and an `ignored` flag) and `ready_home/kit_templates/set_ignored` with `template_id`, `item_keys` (at most 100 keys of up to 100 characters, each belonging to the template), `ignored` (`true` to ignore, `false` to restore) and optional `config_entry_id`. Unknown templates or names are rejected and nothing changes.
 
+## Settings (websocket)
+
+The panel reads the profile's settings with the `ready_home/settings` websocket command (optional `config_entry_id`); the same object is the `settings` part of every `ready_home/subscribe` snapshot. Besides the readiness targets and lists it carries `country`: the profile's country code from the supported list (two-letter ISO code, or `OTHER`). Profiles that existed before countries report `NL`. The field is additive; older panels ignore it.
+
 ---
 
 **Previous:** [3. Usage](03-usage.md) · **Next:** [5. Sensors and events](05-sensors-and-events.md)

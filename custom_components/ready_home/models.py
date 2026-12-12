@@ -23,6 +23,7 @@ from .const import (
     conf_count,
     conf_water,
 )
+from .countries import DEFAULT_MIGRATED, normalize_country
 
 
 class InventoryUnit(StrEnum):
@@ -413,6 +414,10 @@ class ReadinessSettings:
     # pet food categories, so existing behavior is unchanged.
     pets: tuple[PetTarget, ...] = ()
     pet_food_categories: tuple[str, ...] = ()
+    # Absent in options (installs that predate countries) reads as the migrated default.
+    country: str = DEFAULT_MIGRATED
+    # Only ever present (true) on households waiting for the panel wizard.
+    setup_pending: bool = False
 
     @classmethod
     def from_options(cls, options: dict[str, Any]) -> ReadinessSettings:
@@ -470,6 +475,8 @@ class ReadinessSettings:
             age_categories=age_categories,
             pets=pets_from_options(options.get("pets")),
             pet_food_categories=tuple(options.get("pet_food_categories") or ()),
+            country=normalize_country(options.get("country")),
+            setup_pending=options.get("setup_pending") is True,
         )
 
     def is_food_category(self, category: str) -> bool:

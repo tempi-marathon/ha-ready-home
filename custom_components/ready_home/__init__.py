@@ -74,6 +74,40 @@ def _migrate_category_mapping(
     return updated
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate a config entry to the current version (1.2: adds the country).
+
+    The inventory store (version 1) is not touched. A future major version is
+    refused. If saving the migration fails the entry is still loaded: the
+    country reads as the default and the migration is retried on the next start.
+    """
+    from .config_flow import ReadyHomeConfigFlow
+    from .helpers import migrate_entry_options
+
+    if entry.version > ReadyHomeConfigFlow.VERSION:
+        return False
+    if entry.version == ReadyHomeConfigFlow.VERSION and (
+        entry.minor_version >= ReadyHomeConfigFlow.MINOR_VERSION
+    ):
+        return True
+    try:
+        options, _ = migrate_entry_options(
+            entry.version, entry.minor_version, dict(entry.options)
+        )
+        hass.config_entries.async_update_entry(
+            entry, options=options, minor_version=ReadyHomeConfigFlow.MINOR_VERSION
+        )
+    except Exception:  # noqa: BLE001 - never block loading on a migration problem
+        _LOGGER.exception(
+            "Could not migrate Ready Home entry %s; continuing with defaults",
+            entry.entry_id,
+        )
+        return True
+    _LOGGER.info("Migrated Ready Home entry %s to version %s.%s", entry.entry_id,
+                 entry.version, entry.minor_version)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Ready Home from a config entry."""
     from homeassistant.const import Platform
@@ -90,7 +124,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry, data={**dict(entry.data), CONF_NAME: name}
         )
 
-    store = InventoryStore(hass, entry.entry_id)
+    store = InventoryStore(
+        hass, entry.entry_id, adopt_legacy=entry.unique_id == DOMAIN
+    )
     await store.async_load()
 
     options = dict(entry.options)
@@ -148,11 +184,24 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unload_ok:
         coordinator: ReadyHomeCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
         await coordinator.async_shutdown()
+        # No delayed write may outlive the entry (it could recreate a removed file).
+        await coordinator.store.async_flush()
         if not hass.data[DOMAIN]:
             async_unregister_services(hass)
             async_unregister_panel(hass)
             hass.data.pop(DOMAIN, None)
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Delete the removed entry's inventory file so nothing is left behind."""
+    from homeassistant.helpers.storage import Store
+
+    from .const import STORAGE_VERSION, storage_key_for_entry
+
+    await Store(
+        hass, STORAGE_VERSION, storage_key_for_entry(entry.entry_id)
+    ).async_remove()
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:

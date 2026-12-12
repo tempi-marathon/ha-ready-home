@@ -3,3 +3,6 @@ pytest-asyncio>=0.24
 ruff>=0.9
 voluptuous>=0.15
 aiohttp>=3.9
+# Real Home Assistant for config entry, migration and upgrade tests (dev only).
+# Pulls in homeassistant itself; it needs Python 3.14 (the minimum HA 2026.8.0 requires).
+pytest-homeassistant-custom-component>=0.13

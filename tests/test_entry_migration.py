@@ -1,0 +1,125 @@
+"""Tests for the config entry 1.1 -> 1.2 migration and the country reads."""
+
+from __future__ import annotations
+
+import copy
+from typing import Any
+from unittest.mock import MagicMock
+
+import pytest
+
+from custom_components.ready_home import async_migrate_entry
+from custom_components.ready_home.config_flow import ReadyHomeConfigFlow
+from custom_components.ready_home.helpers import migrate_entry_options
+from custom_components.ready_home.models import ReadinessSettings
+
+
+def test_flow_declares_minor_version_two() -> None:
+    assert (ReadyHomeConfigFlow.VERSION, ReadyHomeConfigFlow.MINOR_VERSION) == (1, 2)
+
+
+def test_migration_adds_only_country(legacy_options: dict[str, Any]) -> None:
+    before = copy.deepcopy(legacy_options)
+    options, changed = migrate_entry_options(1, 1, legacy_options)
+    assert changed is True
+    assert options == {**before, "country": "NL"}
+    assert "setup_pending" not in options
+    assert legacy_options == before, "input must not be mutated"
+
+
+def test_migration_is_idempotent(legacy_options: dict[str, Any]) -> None:
+    once, _ = migrate_entry_options(1, 1, legacy_options)
+    twice, changed = migrate_entry_options(1, 2, once)
+    assert twice == once
+    assert changed is False
+    again, changed = migrate_entry_options(1, 1, once)
+    assert again == once
+    assert changed is False
+
+
+def test_migration_keeps_an_existing_country() -> None:
+    options, changed = migrate_entry_options(1, 1, {"country": "DE"})
+    assert options == {"country": "DE"}
+    assert changed is False
+
+
+def test_migration_of_empty_options() -> None:
+    assert migrate_entry_options(1, 1, {}) == ({"country": "NL"}, True)
+
+
+def test_reads_default_to_nl_when_the_migration_was_skipped(
+    legacy_options: dict[str, Any],
+) -> None:
+    settings = ReadinessSettings.from_options(legacy_options)
+    assert settings.country == "NL"
+    assert settings.setup_pending is False
+
+
+def test_reads_stored_country_and_pending_flag() -> None:
+    settings = ReadinessSettings.from_options({"country": "DE", "setup_pending": True})
+    assert settings.country == "DE"
+    assert settings.setup_pending is True
+    assert ReadinessSettings.from_options({"country": "ZZ"}).country == "OTHER"
+    assert ReadinessSettings.from_options({"setup_pending": "yes"}).setup_pending is False
+
+
+def _entry(version: int, minor: int, options: dict[str, Any]) -> MagicMock:
+    entry = MagicMock()
+    entry.entry_id = "e1"
+    entry.version = version
+    entry.minor_version = minor
+    entry.options = options
+    return entry
+
+
+def _hass() -> MagicMock:
+    hass = MagicMock()
+
+    def _update(entry: MagicMock, **kw: Any) -> bool:
+        if "options" in kw:
+            entry.options = kw["options"]
+        if "minor_version" in kw:
+            entry.minor_version = kw["minor_version"]
+        return True
+
+    hass.config_entries.async_update_entry.side_effect = _update
+    return hass
+
+
+async def test_async_migrate_entry_updates_options_and_minor_version(
+    legacy_options: dict[str, Any],
+) -> None:
+    hass, entry = _hass(), _entry(1, 1, legacy_options)
+    assert await async_migrate_entry(hass, entry) is True
+    assert entry.minor_version == 2
+    assert entry.options == {**legacy_options, "country": "NL"}
+
+
+async def test_async_migrate_entry_is_a_noop_when_current() -> None:
+    hass, entry = _hass(), _entry(1, 2, {"country": "DE"})
+    assert await async_migrate_entry(hass, entry) is True
+    hass.config_entries.async_update_entry.assert_not_called()
+
+
+async def test_async_migrate_entry_accepts_a_newer_minor_version() -> None:
+    hass, entry = _hass(), _entry(1, 7, {"country": "DE"})
+    assert await async_migrate_entry(hass, entry) is True
+    hass.config_entries.async_update_entry.assert_not_called()
+
+
+async def test_async_migrate_entry_refuses_a_future_major_version() -> None:
+    hass, entry = _hass(), _entry(2, 0, {})
+    assert await async_migrate_entry(hass, entry) is False
+    hass.config_entries.async_update_entry.assert_not_called()
+
+
+async def test_async_migrate_entry_error_keeps_the_entry_loadable(
+    legacy_options: dict[str, Any], caplog: pytest.LogCaptureFixture
+) -> None:
+    hass, entry = _hass(), _entry(1, 1, legacy_options)
+    hass.config_entries.async_update_entry.side_effect = RuntimeError("boom")
+    assert await async_migrate_entry(hass, entry) is True
+    assert entry.options == legacy_options
+    assert "Could not migrate Ready Home entry" in caplog.text
+    # Reads still work and default to NL.
+    assert ReadinessSettings.from_options(dict(entry.options)).country == "NL"

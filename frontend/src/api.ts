@@ -79,6 +79,8 @@ export interface SettingsDto {
   daily_pet_food_grams?: number;
   daily_pet_water_liters?: number;
   target_breakdown?: TargetBreakdownDto;
+  /** Added with households; ISO code from the supported list or "OTHER". Absent on older backends. */
+  country?: string;
 }
 
 export interface PetDto {

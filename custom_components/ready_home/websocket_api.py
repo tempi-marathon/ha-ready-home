@@ -170,6 +170,7 @@ def _settings_dict(coordinator: ReadyHomeCoordinator) -> dict[str, Any]:
         "daily_pet_food_grams": s.daily_pet_food_grams(),
         "daily_pet_water_liters": s.daily_pet_water_liters(),
         "target_breakdown": s.target_breakdown(),
+        "country": s.country,
     }
 
 

@@ -29,6 +29,13 @@ from custom_components.ready_home.websocket_api import (
 )
 from tests.test_store import FakeStore
 
+# Real Home Assistant wraps websocket handlers in a task scheduler; call the
+# original coroutine so the tests behave the same with and without HA installed.
+ws_kit_templates_list = getattr(ws_kit_templates_list, "__wrapped__", ws_kit_templates_list)
+ws_kit_templates_set_ignored = getattr(
+    ws_kit_templates_set_ignored, "__wrapped__", ws_kit_templates_set_ignored
+)
+
 
 @pytest.fixture
 def store(monkeypatch: pytest.MonkeyPatch) -> InventoryStore:

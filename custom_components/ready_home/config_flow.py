@@ -33,6 +33,7 @@ from .const import (
     CONF_AUTO_PUSH_RESTOCK,
     CONF_CALORIES_PER_PERSON_PER_DAY,
     CONF_CATEGORIES,
+    CONF_COUNTRY,
     CONF_DURATION_HOURS,
     CONF_EXPIRING_DAYS,
     CONF_FOOD_CATEGORIES,
@@ -61,7 +62,22 @@ from .const import (
     conf_count,
     conf_water,
 )
+from .countries import COUNTRIES, default_country, normalize_country
 from .models import ReadinessSettings, pets_from_options
+
+COUNTRY_TRANSLATION_KEY = "country"
+
+
+def _country_selector() -> SelectSelector:
+    """Dropdown of the supported countries with localized names."""
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=list(COUNTRIES),
+            mode=SelectSelectorMode.DROPDOWN,
+            translation_key=COUNTRY_TRANSLATION_KEY,
+        )
+    )
+
 
 PET_TYPE = "type"
 PET_FOOD_GRAMS = "food_grams_per_day"
@@ -295,6 +311,7 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Ready Home."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -308,6 +325,9 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             people = user_input.get(CONF_NUMBER_OF_PEOPLE)
             name = str(user_input.get(CONF_NAME) or DEFAULT_PROFILE_NAME).strip()
+            country = user_input.get(CONF_COUNTRY)
+            if country not in COUNTRIES:
+                country = default_country(self.hass.config.country)
             if not name:
                 errors["base"] = "invalid_name"
             elif people is None or int(people) < 1:
@@ -317,6 +337,7 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
                     title=name,
                     data={CONF_NAME: name},
                     options={
+                        CONF_COUNTRY: country,
                         **_new_entry_target_options(int(people)),
                         CONF_DURATION_HOURS: DEFAULT_DURATION_HOURS,
                         CONF_LOCATIONS: list(DEFAULT_LOCATIONS),
@@ -337,6 +358,9 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME, default=DEFAULT_PROFILE_NAME): TextSelector(),
+                vol.Required(
+                    CONF_COUNTRY, default=default_country(self.hass.config.country)
+                ): _country_selector(),
                 vol.Required(CONF_NUMBER_OF_PEOPLE, default=2): NumberSelector(
                     NumberSelectorConfig(
                         min=1, max=50, mode=NumberSelectorMode.BOX, step=1
@@ -385,34 +409,40 @@ class ReadyHomeOptionsFlow(OptionsFlow):
     async def async_step_profile(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Rename the readiness profile."""
+        """Rename the readiness profile and set its country."""
         from .helpers import profile_name
 
         current = profile_name(self.config_entry)
+        current_country = normalize_country(self.config_entry.options.get(CONF_COUNTRY))
+
+        def _schema(name: str, country: str) -> vol.Schema:
+            return vol.Schema(
+                {
+                    vol.Required(CONF_NAME, default=name): TextSelector(),
+                    vol.Required(CONF_COUNTRY, default=country): _country_selector(),
+                }
+            )
 
         if user_input is not None:
             name = str(user_input.get(CONF_NAME) or "").strip()
+            country = user_input.get(CONF_COUNTRY)
+            if country not in COUNTRIES:
+                country = current_country
             if not name:
                 return self.async_show_form(
                     step_id="profile",
-                    data_schema=vol.Schema(
-                        {
-                            vol.Required(CONF_NAME, default=current): TextSelector(),
-                        }
-                    ),
+                    data_schema=_schema(current, country),
                     errors={"base": "invalid_name"},
                 )
             return await self._async_save_and_menu(
                 title=name,
                 data={**dict(self.config_entry.data), CONF_NAME: name},
+                options={**dict(self.config_entry.options), CONF_COUNTRY: country},
             )
 
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_NAME, default=current): TextSelector(),
-            }
+        return self.async_show_form(
+            step_id="profile", data_schema=_schema(current, current_country)
         )
-        return self.async_show_form(step_id="profile", data_schema=schema)
 
     async def async_step_targets(
         self, user_input: dict[str, Any] | None = None

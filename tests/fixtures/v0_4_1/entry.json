@@ -1,0 +1,65 @@
+{
+  "_comment": "Config entry exactly as v0.4.1 stores it: created by the user step, later edited in options (pets, lists, restock).",
+  "entry_id": "01HRH041ENTRYAAAAAAAAAAAAA",
+  "domain": "ready_home",
+  "title": "Ready Home",
+  "unique_id": "ready_home",
+  "version": 1,
+  "minor_version": 1,
+  "data": {
+    "name": "Ready Home"
+  },
+  "options": {
+    "count_adults": 2,
+    "calories_per_day_adults": 2200,
+    "water_liters_per_day_adults": 3.0,
+    "count_children": 1,
+    "calories_per_day_children": 1800,
+    "water_liters_per_day_children": 3.0,
+    "count_babies_toddlers": 0,
+    "calories_per_day_babies_toddlers": 1000,
+    "water_liters_per_day_babies_toddlers": 3.0,
+    "count_seniors": 0,
+    "calories_per_day_seniors": 1900,
+    "water_liters_per_day_seniors": 3.0,
+    "number_of_people": 3,
+    "calories_per_person_per_day": 2200,
+    "water_liters_per_person_per_day": 3.0,
+    "duration_hours": 72,
+    "locations": [
+      "Pantry",
+      "Garage",
+      "Basement"
+    ],
+    "categories": [
+      "Food",
+      "Water",
+      "Medical",
+      "Tools",
+      "Other",
+      "Pet food"
+    ],
+    "food_categories": [
+      "Food"
+    ],
+    "water_categories": [
+      "Water"
+    ],
+    "pet_food_categories": [
+      "Pet food"
+    ],
+    "expiring_days": 30,
+    "urgent_days": 7,
+    "pets": [
+      {
+        "id": "pet1",
+        "name": "Rex",
+        "type": "dog",
+        "food_grams_per_day": 300,
+        "water_liters_per_day": 1.0
+      }
+    ],
+    "todo_entity_id": "todo.shopping",
+    "auto_push_restock": true
+  }
+}
