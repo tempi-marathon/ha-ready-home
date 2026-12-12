@@ -33,7 +33,7 @@ import type { FilterValue } from "@tempi-marathon/ha-panel-ui/list/types.js";
 import { configureLibrary } from "@tempi-marathon/ha-panel-ui/helpers/i18n-runtime.js";
 import { applyTheme } from "@tempi-marathon/ha-panel-ui/tokens/theme-sync.js";
 import { installTokens } from "@tempi-marathon/ha-panel-ui/tokens/tokens.js";
-import { missingItems, selectedItems, toggleState } from "./template_selection";
+import { ignoredItems, missingItems, selectedItems, toggleState } from "./template_selection";
 import {
   type InventoryItemDto,
   type KitTemplateDto,
@@ -41,6 +41,7 @@ import {
   type Snapshot,
   getSettings,
   listKitTemplates,
+  setKitTemplateItemsIgnored,
   lookupBarcode,
   subscribeInventory,
 } from "./api";
@@ -123,6 +124,7 @@ export class ReadyHomePanel extends LitElement {
   @state() private _templateOpen = false;
   @state() _templates: KitTemplateDto[] = [];
   @state() _templateBusy = false;
+  @state() _templateShowIgnored: Record<string, boolean> = {};
   @state() _templateUnchecked: Record<string, Set<string>> = {};
   @state() private _templateNotice = "";
   private _templateNoticeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1014,6 +1016,7 @@ export class ReadyHomePanel extends LitElement {
     try {
       this._templates = await listKitTemplates(this.hass);
       this._templateUnchecked = {};
+      this._templateShowIgnored = {};
       this._setTemplateNotice("");
       this._templateOpen = true;
     } catch (err) {
@@ -1071,6 +1074,32 @@ export class ReadyHomePanel extends LitElement {
       tpl.items,
       (this._snapshot?.items ?? []).map((i) => i.name),
     );
+  }
+
+  _templateIgnored(tpl: KitTemplateDto) {
+    return ignoredItems(tpl.items);
+  }
+
+  _toggleTemplateShowIgnored(tpl: KitTemplateDto) {
+    this._templateShowIgnored = {
+      ...this._templateShowIgnored,
+      [tpl.id]: !this._templateShowIgnored[tpl.id],
+    };
+  }
+
+  async _setTemplateIgnored(tpl: KitTemplateDto, key: string, ignored: boolean) {
+    if (!this.hass || this._templateBusy) return;
+    this._templateBusy = true;
+    this._error = "";
+    try {
+      await setKitTemplateItemsIgnored(this.hass, tpl.id, [key], ignored);
+      this._templates = await listKitTemplates(this.hass);
+    } catch (err) {
+      this._error = formatHassError(err);
+      this._toast(this._error, "danger");
+    } finally {
+      this._templateBusy = false;
+    }
   }
 
   private _setTemplateUnchecked(templateId: string, names: Set<string>) {

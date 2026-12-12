@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from .const import SAVE_DELAY, STORAGE_KEY_LEGACY, STORAGE_VERSION, storage_key_for_entry
+from .kit_templates import migrate_ignored_mapping
 from .models import InventoryItem
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,6 +42,8 @@ class InventoryStore:
         )
         self._items: dict[str, InventoryItem] = {}
         self._bucket_state: dict[str, str] = {}
+        # template id -> stable keys of ignored template items
+        self._ignored_template_items: dict[str, list[str]] = {}
         self._listeners: list[Listener] = []
         self._loaded = False
         # Categories inferred from legacy per-item resource during load.
@@ -78,6 +81,7 @@ class InventoryStore:
         if data is None:
             self._items = {}
             self._bucket_state = {}
+            self._ignored_template_items = {}
             self._loaded = True
             return
 
@@ -109,11 +113,16 @@ class InventoryStore:
         self._bucket_state = {
             str(k): str(v) for k, v in (data.get("bucket_state") or {}).items()
         }
+        # Stored ignores may still hold English item names: map them to stable keys
+        # (nothing is dropped) and persist the migrated form. Storage version stays 1.
+        self._ignored_template_items, ignores_migrated = migrate_ignored_mapping(
+            data.get("ignored_template_items")
+        )
         self._loaded = True
         _LOGGER.debug(
             "Loaded %s inventory items for entry %s", len(self._items), self.entry_id
         )
-        if migrated or strip_resource:
+        if migrated or strip_resource or ignores_migrated:
             self._schedule_save()
             if migrated:
                 self._legacy_store.async_delay_save(lambda: {}, SAVE_DELAY)
@@ -125,6 +134,7 @@ class InventoryStore:
         return {
             "items": [item.to_dict() for item in self._items.values()],
             "bucket_state": dict(self._bucket_state),
+            "ignored_template_items": self.ignored_template_items,
         }
 
     async def _notify_listeners(self) -> None:
@@ -230,6 +240,41 @@ class InventoryStore:
         self._schedule_save()
         await self._notify_listeners()
         return item
+
+    @property
+    def ignored_template_items(self) -> dict[str, list[str]]:
+        """Return a copy of the ignored kit template items (template id -> names)."""
+        return {tid: list(names) for tid, names in self._ignored_template_items.items()}
+
+    async def async_set_template_ignored(
+        self, template_id: str, keys: Iterable[str], ignored: bool
+    ) -> list[str]:
+        """Ignore or restore item keys of one template; returns the new list."""
+        current = list(self._ignored_template_items.get(template_id, []))
+        for key in keys:
+            if ignored and key not in current:
+                current.append(key)
+            elif not ignored and key in current:
+                current.remove(key)
+        if current:
+            self._ignored_template_items[template_id] = current
+        else:
+            self._ignored_template_items.pop(template_id, None)
+        self._schedule_save()
+        return current
+
+    async def async_set_ignored_template_items(
+        self, mapping: dict[str, list[str]], *, merge: bool
+    ) -> None:
+        """Replace (or union into) all ignored template items and persist."""
+        if merge:
+            combined = self.ignored_template_items
+            for tid, names in mapping.items():
+                have = combined.setdefault(tid, [])
+                have.extend(n for n in names if n not in have)
+            mapping = combined
+        self._ignored_template_items = {t: list(n) for t, n in mapping.items() if n}
+        self._schedule_save()
 
     def get_bucket_state(self) -> dict[str, str]:
         """Return a copy of the persisted attention-bucket map."""

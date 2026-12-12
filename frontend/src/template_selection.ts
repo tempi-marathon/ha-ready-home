@@ -4,13 +4,23 @@ export type ToggleState = "all" | "none" | "partial";
 
 const key = (name: string): string => name.trim().toLowerCase();
 
-/** Template items whose name is not in the inventory (trimmed, case-insensitive). */
-export function missingItems<T extends { name: string }>(
+/**
+ * Template items to suggest: not in the inventory (trimmed, case-insensitive)
+ * and not ignored. Owned items are never affected by ignoring.
+ */
+export function missingItems<T extends { name: string; ignored?: boolean }>(
   templateItems: readonly T[],
   inventoryNames: readonly string[],
 ): T[] {
   const existing = new Set(inventoryNames.map(key));
-  return templateItems.filter((i) => !existing.has(key(i.name)));
+  return templateItems.filter((i) => !i.ignored && !existing.has(key(i.name)));
+}
+
+/** Template items the user chose to ignore, in template order. */
+export function ignoredItems<T extends { name: string; ignored?: boolean }>(
+  templateItems: readonly T[],
+): T[] {
+  return templateItems.filter((i) => i.ignored);
 }
 
 /**

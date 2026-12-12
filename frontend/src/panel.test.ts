@@ -309,6 +309,7 @@ describe("template item selection dialog", () => {
     description: "Basics",
     item_count: 3,
     items: ["Bandages", "Gauze", "Tape"].map((name) => ({
+      key: `key_${name.toLowerCase()}`,
       name,
       category: "Medical",
       desired_quantity: 1,
@@ -401,6 +402,66 @@ describe("template item selection dialog", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("hides ignored items, lists them on demand and restores through the websocket", async () => {
+    const { el, root, checks, addButton } = await openDialog([]);
+    const sent: Array<Record<string, unknown>> = [];
+    const items = TEMPLATE.items.map((i) => ({ ...i, ignored: i.name === "Tape" }));
+    el._templates = [{ ...TEMPLATE, items }];
+    (el.hass.connection as unknown as { sendMessagePromise: unknown }).sendMessagePromise =
+      async (msg: Record<string, unknown>) => {
+        sent.push(msg);
+        return {
+          templates: [{ ...TEMPLATE, items: items.map((i) => ({ ...i, ignored: false })) }],
+        };
+      };
+    await el.updateComplete;
+    // Only Gauze is suggested: Bandages is owned, Tape is ignored.
+    expect(root.querySelector(".template-card .item-count")?.textContent).toContain("1 to add");
+    expect(checks().map((c) => c.checked)).toEqual([true, true]);
+    expect(addButton().textContent).toContain("(1)");
+    expect(root.querySelector(".template-ignored-row")).toBeNull();
+
+    const toggle = root.querySelector<HTMLElement>(".template-ignored hpu-button")!;
+    expect(toggle.textContent).toContain("Show ignored (1)");
+    press(toggle);
+    await el.updateComplete;
+    const row = root.querySelector(".template-ignored-row")!;
+    expect(row.textContent).toContain("Tape");
+    press(row.querySelector<HTMLElement>("hpu-button")!);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await el.updateComplete;
+    expect(sent[0]).toEqual({
+      type: "ready_home/kit_templates/set_ignored",
+      template_id: "first_aid",
+      item_keys: ["key_tape"],
+      ignored: false,
+    });
+    expect(root.querySelector(".template-card .item-count")?.textContent).toContain("2 to add");
+    el.remove();
+  });
+
+  it("ignores an item through the websocket", async () => {
+    const { el, root } = await openDialog([]);
+    const sent: Array<Record<string, unknown>> = [];
+    (el.hass.connection as unknown as { sendMessagePromise: unknown }).sendMessagePromise =
+      async (msg: Record<string, unknown>) => {
+        sent.push(msg);
+        return { templates: [TEMPLATE] };
+      };
+    root.querySelector<HTMLElement & { open: boolean }>(".template-items")!.open = true;
+    await el.updateComplete;
+    const ignore = root.querySelector<HTMLElement>(".template-row hpu-button")!;
+    expect(ignore.textContent).toContain("Ignore");
+    press(ignore);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sent[0]).toMatchObject({
+      type: "ready_home/kit_templates/set_ignored",
+      item_keys: ["key_gauze"],
+      ignored: true,
+    });
+    el.remove();
   });
 
   it("shows the added/skipped notice after adding and clears it again", async () => {

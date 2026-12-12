@@ -109,12 +109,16 @@ export interface KitTemplateDto {
   description: string;
   item_count: number;
   items: Array<{
+    /** Stable identity of the item; ignores are stored by it, not by name. */
+    key: string;
     name: string;
     category: string;
     desired_quantity: number;
     quantity: number;
     priority: string;
     unit: string;
+    /** True when the household chose to ignore this template item. */
+    ignored: boolean;
   }>;
 }
 
@@ -154,6 +158,21 @@ export async function lookupBarcode(
   return hass.connection.sendMessagePromise({
     type: "ready_home/barcode/lookup",
     barcode,
+  });
+}
+
+/** Ignore or restore template items (admin only; rejects otherwise). */
+export async function setKitTemplateItemsIgnored(
+  hass: HomeAssistant,
+  templateId: string,
+  itemKeys: string[],
+  ignored: boolean,
+): Promise<void> {
+  await hass.connection.sendMessagePromise({
+    type: "ready_home/kit_templates/set_ignored",
+    template_id: templateId,
+    item_keys: itemKeys,
+    ignored,
   });
 }
 

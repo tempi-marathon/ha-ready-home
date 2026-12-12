@@ -179,6 +179,18 @@ export const panelStyles = css`
     .template-item {
       display: block;
     }
+    .template-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .template-ignored {
+      margin-top: 4px;
+    }
+    .template-ignored-row .template-item {
+      color: var(--secondary-text-color);
+    }
     .template-select-all {
       font-weight: 500;
       padding-bottom: 6px;

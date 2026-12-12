@@ -360,6 +360,12 @@ apply_kit_template:
       required: false
       selector:
         object:
+    item_keys:
+      name: Item keys
+      description: Like item names, but by the stable item key (for example thermometer). Can be combined with item names.
+      required: false
+      selector:
+        object:
 
 push_restock_list:
   name: Push restock list
@@ -411,5 +417,10 @@ import_inventory:
       name: Items
       required: true
       description: List of item objects (same shape as export)
+      selector:
+        object:
+    ignored_template_items:
+      name: Ignored template items
+      description: Optional map of kit template id to ignored item keys (item names from older exports are accepted too) (same shape as export). Replace mode overwrites the current ignores only when this is given; merge adds to them.
       selector:
         object:
