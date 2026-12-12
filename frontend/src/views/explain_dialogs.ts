@@ -2,6 +2,7 @@
 
 import { html, nothing } from "lit";
 import type { ReadyHomePanel } from "../panel";
+import { renderSettingsHelp } from "./settings_help";
 
 export function renderReadinessDialog(host: ReadyHomePanel) {
   const title = host._t("readiness.title");
@@ -14,6 +15,7 @@ export function renderReadinessDialog(host: ReadyHomePanel) {
     >
       <p>${host._t("readiness.explain")}</p>
       <p class="field-hint">${host._t("readiness.example")}</p>
+      ${renderSettingsHelp(host, "readiness")}
     </hpu-modal>
   `;
 }
@@ -33,6 +35,7 @@ export function renderCompletenessDialog(host: ReadyHomePanel) {
     >
         <p>${host._t("completeness.explain")}</p>
         <p class="field-hint">${host._t("completeness.example")}</p>
+        ${renderSettingsHelp(host, "completeness")}
         <div class="completeness-overall">
           ${host._t("completeness.overall")}:
           <strong>${host._pct(overall)}</strong>
