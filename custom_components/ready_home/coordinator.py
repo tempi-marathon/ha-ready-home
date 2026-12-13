@@ -155,6 +155,17 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
             completeness=completeness,
         )
 
+    def _event_payload(self, **data: Any) -> dict[str, Any]:
+        """Event data plus the household that fired it (additive fields)."""
+        from .helpers import profile_name
+
+        entry = self.config_entry
+        return {
+            **data,
+            "config_entry_id": self.entry_id,
+            "household": profile_name(entry) if entry is not None else "",
+        }
+
     async def _async_fire_transition_events(self, buckets: AttentionBuckets) -> None:
         """Fire events when an item enters or leaves an attention bucket."""
         previous = self.store.get_bucket_state()
@@ -183,7 +194,9 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
             )
             self.hass.bus.async_fire(
                 event_type,
-                {"item": event_item_summary(item, self.settings), "bucket": bucket},
+                self._event_payload(
+                    item=event_item_summary(item, self.settings), bucket=bucket
+                ),
                 context=context,
             )
 
@@ -203,7 +216,9 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
             )
             self.hass.bus.async_fire(
                 cleared_type,
-                {"item": event_item_summary(item, self.settings), "bucket": prev_bucket},
+                self._event_payload(
+                    item=event_item_summary(item, self.settings), bucket=prev_bucket
+                ),
                 context=context,
             )
 
@@ -213,7 +228,7 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
                 continue
             self.hass.bus.async_fire(
                 EVENT_ITEM_LOW_STOCK,
-                {"item": event_item_summary(item, self.settings)},
+                self._event_payload(item=event_item_summary(item, self.settings)),
                 context=context,
             )
             newly_low_stock.append(item)
@@ -230,7 +245,7 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
                 continue
             self.hass.bus.async_fire(
                 EVENT_ITEM_LOW_STOCK_CLEARED,
-                {"item": event_item_summary(item, self.settings)},
+                self._event_payload(item=event_item_summary(item, self.settings)),
                 context=context,
             )
 

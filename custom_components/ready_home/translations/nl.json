@@ -16,7 +16,9 @@
     },
     "error": {
       "invalid_people": "Voer minstens één persoon in",
-      "invalid_name": "Voer een profielnaam in"
+      "invalid_name": "Voer een profielnaam in",
+      "name_in_use": "Een ander huishouden gebruikt deze naam al",
+      "name_reserved": "\"Home\" en \"Ready Home\" zijn gereserveerd voor het eerste huishouden. Kies een andere naam."
     },
     "abort": {
       "already_configured": "Ready Home is al geconfigureerd"
@@ -177,7 +179,9 @@
       "invalid_people": "Voer minstens één persoon in",
       "invalid_pet_name": "Vul een naam in",
       "invalid_pet_amount": "Vul voer en water in als 0 of meer",
-      "unknown_pet": "Dit huisdier bestaat niet meer"
+      "unknown_pet": "Dit huisdier bestaat niet meer",
+      "name_in_use": "Een ander huishouden gebruikt deze naam al",
+      "name_reserved": "\"Home\" en \"Ready Home\" zijn gereserveerd voor het eerste huishouden. Kies een andere naam."
     }
   },
   "entity": {

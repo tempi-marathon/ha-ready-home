@@ -326,23 +326,30 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Initial setup: profile name and household size."""
-        await self.async_set_unique_id(DOMAIN)
-        self._abort_if_unique_id_configured()
+        """Initial setup: household name, country and size.
+
+        Several households can exist. The first household created before
+        multi-household support keeps the unique id ``ready_home``; every new
+        one gets a random id.
+        """
+        from .helpers import household_name_error
 
         errors: dict[str, str] = {}
 
         if user_input is not None:
             people = user_input.get(CONF_NUMBER_OF_PEOPLE)
-            name = str(user_input.get(CONF_NAME) or DEFAULT_PROFILE_NAME).strip()
+            name, name_error = household_name_error(
+                self.hass, user_input.get(CONF_NAME) or DEFAULT_PROFILE_NAME
+            )
             country = _read_country(
                 user_input.get(CONF_COUNTRY), default_country(self.hass.config.country)
             )
-            if not name:
-                errors["base"] = "invalid_name"
+            if name_error:
+                errors["base"] = name_error
             elif people is None or int(people) < 1:
                 errors["base"] = "invalid_people"
             else:
+                await self.async_set_unique_id(uuid4().hex)
                 return self.async_create_entry(
                     title=name,
                     data={CONF_NAME: name},
@@ -365,9 +372,17 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
                     },
                 )
 
+        # Pre-fill the usual name only when it is still free (the original
+        # household reserves Home / Ready Home).
+        _, default_error = household_name_error(self.hass, DEFAULT_PROFILE_NAME)
+        name_key = (
+            vol.Required(CONF_NAME)
+            if default_error
+            else vol.Required(CONF_NAME, default=DEFAULT_PROFILE_NAME)
+        )
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default=DEFAULT_PROFILE_NAME): TextSelector(),
+                name_key: TextSelector(),
                 vol.Required(
                     CONF_COUNTRY, default=default_country(self.hass.config.country).lower()
                 ): _country_selector(),
@@ -420,7 +435,7 @@ class ReadyHomeOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Rename the readiness profile and set its country."""
-        from .helpers import profile_name
+        from .helpers import household_name_error, profile_name
 
         current = profile_name(self.config_entry)
         current_country = normalize_country(self.config_entry.options.get(CONF_COUNTRY))
@@ -434,13 +449,17 @@ class ReadyHomeOptionsFlow(OptionsFlow):
             )
 
         if user_input is not None:
-            name = str(user_input.get(CONF_NAME) or "").strip()
+            name, name_error = household_name_error(
+                self.hass,
+                user_input.get(CONF_NAME),
+                exclude_entry_id=self.config_entry.entry_id,
+            )
             country = _read_country(user_input.get(CONF_COUNTRY), current_country)
-            if not name:
+            if name_error:
                 return self.async_show_form(
                     step_id="profile",
-                    data_schema=_schema(current, country),
-                    errors={"base": "invalid_name"},
+                    data_schema=_schema(name or current, country),
+                    errors={"base": name_error},
                 )
             return await self._async_save_and_menu(
                 title=name,

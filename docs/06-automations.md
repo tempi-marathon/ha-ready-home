@@ -70,6 +70,34 @@ actions:
       message: "{{ trigger.event.data.item.name }} is no longer low stock."
 ```
 
+## Several households
+
+Events from every household use the same event types. Use `trigger.event.data.household` (name) or `config_entry_id` to tell them apart, for example to notify about the cabin only:
+
+```yaml
+alias: Cabin supplies running low
+triggers:
+  - trigger: event
+    event_type: ready_home_item_low_stock
+    event_data:
+      household: Cabin
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      message: "{{ trigger.event.data.item.name }} is low at the {{ trigger.event.data.household }}."
+```
+
+Or mention the household in a shared notification: `[{{ trigger.event.data.household }}] {{ trigger.event.data.item.name }} expires`.
+
+With two or more households, every Ready Home action must name its household with `config_entry_id`; otherwise it fails with an error instead of guessing (see [4. Actions](04-actions.md#several-households)). The logbook adds the household name to Ready Home entries only when more than one household is loaded.
+
+```yaml
+actions:
+  - action: ready_home.push_restock_list
+    data:
+      config_entry_id: 01J8EXAMPLEENTRYID   # the Cabin household
+```
+
 ## When anything needs attention (problem sensor)
 
 Use the binary sensor for a single “something is wrong” trigger. Entity id may vary with your device name.

@@ -111,6 +111,8 @@ DEFAULT_WATER_CATEGORIES: Final = ["Water"]
 DEFAULT_PET_FOOD_CATEGORIES: Final = ["Pet food"]
 
 # Events
+SIGNAL_HOUSEHOLDS_CHANGED: Final = f"{DOMAIN}_households_changed"
+
 EVENT_ITEM_EXPIRED: Final = f"{DOMAIN}_item_expired"
 EVENT_ITEM_EXPIRING: Final = f"{DOMAIN}_item_expiring"
 EVENT_ITEM_LOW_STOCK: Final = f"{DOMAIN}_item_low_stock"

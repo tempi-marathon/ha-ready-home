@@ -279,3 +279,34 @@ async def test_action_responses_unchanged_without_pet_food_categories(
     handlers = _register_handlers(coordinator, monkeypatch)
     listed = await handlers["list_items"](MagicMock(data={}))
     assert "pet_food_grams_on_hand" not in listed["items"][0]
+
+
+def _hass_with(*entry_ids: str) -> MagicMock:
+    hass = MagicMock()
+    hass.data = {"ready_home": {e: MagicMock(name=e) for e in entry_ids}}
+    return hass
+
+
+def test_one_household_needs_no_config_entry_id() -> None:
+    from custom_components.ready_home.helpers import get_coordinator
+
+    hass = _hass_with("a")
+    assert get_coordinator(hass) is hass.data["ready_home"]["a"]
+    assert get_coordinator(hass, config_entry_id="a") is hass.data["ready_home"]["a"]
+
+
+def test_several_households_require_config_entry_id() -> None:
+    from custom_components.ready_home.helpers import (
+        ConfigEntryRequiredError,
+        HouseholdError,
+        get_coordinator,
+    )
+
+    hass = _hass_with("a", "b")
+    with pytest.raises(ConfigEntryRequiredError, match="household") as missing:
+        get_coordinator(hass)
+    assert missing.value.code == "config_entry_required"
+    with pytest.raises(HouseholdError, match="household") as unknown:
+        get_coordinator(hass, config_entry_id="zzz")
+    assert unknown.value.code == "unknown_household"
+    assert get_coordinator(hass, config_entry_id="b") is hass.data["ready_home"]["b"]

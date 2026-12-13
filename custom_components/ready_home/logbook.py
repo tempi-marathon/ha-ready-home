@@ -30,12 +30,19 @@ def async_describe_events(
 ) -> None:
     """Describe Ready Home events for the Activity / logbook UI."""
 
+    def _source(hass: HomeAssistant, event: Event) -> str:
+        """Name the household only when more than one is loaded."""
+        household = event.data.get("household")
+        if household and len(hass.data.get(DOMAIN) or {}) > 1:
+            return f"Ready Home ({household})"
+        return "Ready Home"
+
     @callback
     def _describe_expired(event: Event) -> dict[str, Any]:
         item = event.data.get("item") or {}
         name = item.get("name") or "An item"
         return {
-            LOGBOOK_ENTRY_NAME: "Ready Home",
+            LOGBOOK_ENTRY_NAME: _source(hass, event),
             LOGBOOK_ENTRY_MESSAGE: f"{name} expired",
             ATTR_NAME: name,
         }
@@ -45,7 +52,7 @@ def async_describe_events(
         item = event.data.get("item") or {}
         name = item.get("name") or "An item"
         return {
-            LOGBOOK_ENTRY_NAME: "Ready Home",
+            LOGBOOK_ENTRY_NAME: _source(hass, event),
             LOGBOOK_ENTRY_MESSAGE: f"{name} is expiring soon",
             ATTR_NAME: name,
         }
@@ -55,7 +62,7 @@ def async_describe_events(
         item = event.data.get("item") or {}
         name = item.get("name") or "An item"
         return {
-            LOGBOOK_ENTRY_NAME: "Ready Home",
+            LOGBOOK_ENTRY_NAME: _source(hass, event),
             LOGBOOK_ENTRY_MESSAGE: f"{name} is running low",
             ATTR_NAME: name,
         }
@@ -65,7 +72,7 @@ def async_describe_events(
         item = event.data.get("item") or {}
         name = item.get("name") or "An item"
         return {
-            LOGBOOK_ENTRY_NAME: "Ready Home",
+            LOGBOOK_ENTRY_NAME: _source(hass, event),
             LOGBOOK_ENTRY_MESSAGE: f"{name} is no longer expired",
             ATTR_NAME: name,
         }
@@ -75,7 +82,7 @@ def async_describe_events(
         item = event.data.get("item") or {}
         name = item.get("name") or "An item"
         return {
-            LOGBOOK_ENTRY_NAME: "Ready Home",
+            LOGBOOK_ENTRY_NAME: _source(hass, event),
             LOGBOOK_ENTRY_MESSAGE: f"{name} is no longer expiring soon",
             ATTR_NAME: name,
         }
@@ -85,7 +92,7 @@ def async_describe_events(
         item = event.data.get("item") or {}
         name = item.get("name") or "An item"
         return {
-            LOGBOOK_ENTRY_NAME: "Ready Home",
+            LOGBOOK_ENTRY_NAME: _source(hass, event),
             LOGBOOK_ENTRY_MESSAGE: f"{name} is no longer low stock",
             ATTR_NAME: name,
         }
