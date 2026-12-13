@@ -301,3 +301,13 @@ def test_settings_dict_mixed_household() -> None:
     assert result["daily_calories"] == 10900
     assert result["daily_water_liters"] == 18.0
     assert result["calories_per_person_per_day"] == 2000  # legacy default untouched
+
+
+def test_settings_dict_names_the_household_and_is_never_pending_by_default() -> None:
+    coordinator = MagicMock()
+    coordinator.settings = ReadinessSettings.from_options({"number_of_people": 2})
+    coordinator.entry_id = "e1"
+    coordinator.config_entry = MagicMock(data={"name": "Cabin"}, title="Cabin")
+    payload = _settings_dict(coordinator)
+    assert (payload["config_entry_id"], payload["household_name"]) == ("e1", "Cabin")
+    assert payload["setup_pending"] is False

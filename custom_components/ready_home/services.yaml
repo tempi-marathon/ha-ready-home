@@ -3,8 +3,8 @@ add_item:
   description: Add a new item to the Ready Home inventory.
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home
@@ -121,8 +121,8 @@ update_item:
   description: Partially update an item by item_id or unique name.
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home
@@ -239,8 +239,8 @@ adjust_quantity:
   description: Add or subtract from an item's quantity (e.g. -1 after using a can).
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home
@@ -266,8 +266,8 @@ remove_item:
   description: Delete an item from the inventory.
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home
@@ -285,8 +285,8 @@ list_items:
   description: Return inventory items, optionally filtered.
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home
@@ -323,8 +323,8 @@ lookup_barcode:
   description: Look up a product on Open Food Facts (does not add to inventory).
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home
@@ -340,8 +340,8 @@ apply_kit_template:
   description: Add missing checklist items from a built-in kit template (skips names that already exist).
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home
@@ -372,8 +372,8 @@ push_restock_list:
   description: Add low-stock items to a Home Assistant todo / shopping list.
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home
@@ -389,8 +389,8 @@ export_inventory:
   description: Export all inventory items as JSON (response only).
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home
@@ -400,8 +400,8 @@ import_inventory:
   description: Import inventory items from a JSON items list (merge or replace).
   fields:
     config_entry_id:
-      name: Config entry
-      description: Ready Home profile (optional while only one profile exists)
+      name: Household
+      description: Household to use. Optional while only one household exists, required when there are several.
       selector:
         config_entry:
           integration: ready_home

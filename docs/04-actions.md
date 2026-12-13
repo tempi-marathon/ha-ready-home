@@ -4,6 +4,29 @@ Use **Developer Tools → Actions**. The sidebar panel uses `add_item`, `update_
 
 Write actions (`add_item`, `update_item`, `adjust_quantity`, `remove_item`, `lookup_barcode`) require an **admin** user when called from the UI / Developer Tools. Automations and scripts (no user context) may still call them. `list_items` is available to any logged-in user.
 
+## Several households
+
+You can add Ready Home more than once (**Settings → Devices & services → Add integration**); each one is a **household** with its own inventory, targets, pets, ignored template items and sensors.
+
+- With **one** household you never need to say which one. Everything works as before.
+- With **two or more** households every action must say which household it is for, with `config_entry_id` (in the action editor this is the **Household** picker). A call without it is rejected with an error that mentions the household; an unknown id is rejected too. Nothing is ever guessed, so an automation can never change the wrong household.
+- Existing automations written for a single household keep working until you add a second household. Then add `config_entry_id` to each Ready Home action.
+- The same rule applies to the panel's websocket commands: `ready_home/items/list`, `settings`, `subscribe`, `kit_templates/list` and `kit_templates/set_ignored` need `config_entry_id` when there are several households, and answer with the error code `config_entry_required` (missing) or `unknown_household` (not a loaded household). `ready_home/barcode/lookup` does not depend on a household.
+
+```yaml
+action: ready_home.add_item
+data:
+  config_entry_id: 01J8EXAMPLEENTRYID   # pick the household in the UI editor
+  name: Bottled water
+  quantity: 6
+```
+
+Find a household's id with the websocket command `ready_home/households/list`, or in the YAML view of the action editor after picking the household. `ready_home/households/list` returns `{ households: [{ config_entry_id, name, country, setup_pending, loaded }] }` with the default household first, then the others by creation date. `ready_home/households/subscribe` returns the same list now and pushes it again when a household is added, removed, renamed, loaded or unloaded, or changes country. Any logged-in user may read them.
+
+The default household is the one that existed before several households were possible. If it is deleted, the oldest remaining household takes over.
+
+Each household's todo list for restocking is its own setting (**Configure → Restock**), so `push_restock_list` and automatic restock pushes only use the list of the household they run for. Export and import are per household; the export format is unchanged and contains no country.
+
 **Stock vs contents:** `unit` is how you count stock (`piece` / `pack` / `box`). Package size goes in `contents_per_unit` + `contents_unit` (e.g. 1.5 liter per bottle). Prefer those over `liters_per_unit` / `calories_per_unit`.
 
 ## Add a water six-pack
@@ -134,7 +157,7 @@ data:
 action: ready_home.export_inventory
 ```
 
-Response shape: `{ version, exported_at, items: [...], ignored_template_items: { <template_id>: [<item key>, ...] } }` (full item dicts; the ignored kit template items of this profile).
+Response shape: `{ version, exported_at, items: [...], ignored_template_items: { <template_id>: [<item key>, ...] } }` (full item dicts; the ignored kit template items of this household).
 
 ```yaml
 action: ready_home.import_inventory
@@ -160,7 +183,7 @@ The panel uses two websocket commands (admin only for writes): `ready_home/kit_t
 
 ## Settings (websocket)
 
-The panel reads the profile's settings with the `ready_home/settings` websocket command (optional `config_entry_id`); the same object is the `settings` part of every `ready_home/subscribe` snapshot. Besides the readiness targets and lists it carries `country`: the profile's country code from the supported list (two-letter ISO code, or `OTHER`). Profiles that existed before countries report `NL`. The field is additive; older panels ignore it.
+The panel reads the household's settings with the `ready_home/settings` websocket command (`config_entry_id` is optional with one household and required with several); the same object is the `settings` part of every `ready_home/subscribe` snapshot. Besides the readiness targets and lists it carries `country`: the household's country code from the supported list (two-letter ISO code, or `OTHER`). Households that existed before countries report `NL`. It also carries `config_entry_id`, `household_name` and `setup_pending` (always `false` for households created before this release). The fields are additive; older panels ignore them.
 
 ---
 

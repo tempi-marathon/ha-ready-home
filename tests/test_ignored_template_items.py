@@ -187,7 +187,7 @@ def ws_coordinator(monkeypatch: pytest.MonkeyPatch, store: InventoryStore) -> Ma
     coordinator.store = store
     monkeypatch.setattr(
         "custom_components.ready_home.websocket_api._coordinator",
-        lambda hass, msg: coordinator,
+        lambda hass, connection, msg: coordinator,
     )
     return coordinator
 
