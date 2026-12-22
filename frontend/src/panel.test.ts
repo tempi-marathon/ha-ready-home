@@ -2,6 +2,8 @@ import { panelStyles } from "./panel_styles";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SettingsDto } from "./api";
 import "./panel";
+import { CABIN, HOME, createFake, itemNames, mountWith, pickHousehold, settle, switcherOf } from "./household_test_utils";
+import { panelViewState } from "./view_state";
 import type { HomeAssistant } from "./types";
 
 const LEGACY_SETTINGS: SettingsDto = {
@@ -967,6 +969,105 @@ describe("readiness and completeness explanations", () => {
     await el.updateComplete;
     expect(text(el, ".explain-dialog")).toContain("Voorbeeld");
     expect(text(el, ".explain-dialog")).toContain("Compleetheid");
+    el.remove();
+  });
+});
+
+describe("one household (nothing changes for existing installs)", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    localStorage.clear();
+  });
+
+  it("shows no switcher and sends the household id", async () => {
+    const fake = createFake({ households: [HOME] });
+    const el = await mountWith(fake.hass);
+    expect(switcherOf(el)).toBeNull();
+    expect(el.shadowRoot!.querySelector(".household-switcher")).toBeNull();
+    expect(itemNames(el)).toEqual(["Item of home1"]);
+    expect(fake.ofType("ready_home/settings")).toEqual([
+      { type: "ready_home/settings", config_entry_id: "home1" },
+    ]);
+    expect(fake.ofType("frontend/set_user_data")).toEqual([]);
+    el.remove();
+  });
+
+  it("keeps the filters and sort the user had before households existed", async () => {
+    panelViewState.save("default", {
+      search: "rice",
+      filterStatus: ["expired"],
+      filterLocation: "Pantry",
+      filterCategory: "",
+      filterReadiness: "food",
+      sort: "expiry",
+    });
+    const fake = createFake({ households: [HOME] });
+    const el = await mountWith(fake.hass);
+    const bar = el.shadowRoot!.querySelector("hpu-filter-bar") as unknown as { value: unknown };
+    expect(bar.value).toEqual({
+      search: "rice",
+      filters: { status: ["expired"], location: "Pantry", readiness: "food" },
+    });
+    expect((el.shadowRoot!.querySelector(".sort") as unknown as { value: string }).value).toBe("expiry");
+    el.remove();
+  });
+
+  it("works like before on a backend without the households commands", async () => {
+    const fake = createFake({ households: [HOME] });
+    const send = fake.hass.connection.sendMessagePromise;
+    fake.hass.connection.sendMessagePromise = (async (msg: Record<string, unknown>) => {
+      if (msg.type === "ready_home/households/list") throw new Error("unknown command");
+      return send(msg);
+    }) as never;
+    const el = await mountWith(fake.hass);
+    expect(switcherOf(el)).toBeNull();
+    expect(fake.ofType("ready_home/settings")).toEqual([{ type: "ready_home/settings" }]);
+    el.remove();
+  });
+});
+
+describe("removing the active household", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    localStorage.clear();
+  });
+
+  it("falls back to the default household without an error and without saving a choice", async () => {
+    const fake = createFake({ households: [HOME, CABIN] });
+    const el = await mountWith(fake.hass);
+    pickHousehold(el, "cabin1");
+    await settle(el);
+    expect(fake.ofType("frontend/set_user_data")).toHaveLength(1);
+    fake.pushHouseholds([HOME]);
+    await settle(el);
+    expect(itemNames(el)).toEqual(["Item of home1"]);
+    expect(el.shadowRoot!.querySelector(".error")).toBeNull();
+    expect(fake.ofType("frontend/set_user_data")).toHaveLength(1);
+    el.remove();
+  });
+});
+
+describe("switcher on a phone and in dark mode", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("is shown in the narrow layout and with the dark theme", async () => {
+    const fake = createFake({ households: [HOME, CABIN] });
+    (fake.hass as unknown as { themes: unknown }).themes = { darkMode: true };
+    const el = document.createElement("ready-home-panel") as HTMLElement & {
+      hass: HomeAssistant;
+      narrow: boolean;
+      updateComplete: Promise<boolean>;
+    };
+    el.narrow = true;
+    el.hass = fake.hass;
+    document.body.appendChild(el);
+    await settle(el);
+    expect(switcherOf(el)).not.toBeNull();
+    expect(el.dataset.theme).toBe("dark");
+    // The select takes the full width on a phone.
+    expect(panelStyles.cssText).toMatch(/max-width: 720px[\s\S]*\.household-select\s*\{\s*flex: 1 1 100%/);
     el.remove();
   });
 });

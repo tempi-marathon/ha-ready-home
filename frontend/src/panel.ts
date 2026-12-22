@@ -35,16 +35,27 @@ import { applyTheme } from "@tempi-marathon/ha-panel-ui/tokens/theme-sync.js";
 import { installTokens } from "@tempi-marathon/ha-panel-ui/tokens/tokens.js";
 import { ignoredItems, missingItems, selectedItems, toggleState } from "./template_selection";
 import {
+  type HouseholdDto,
   type InventoryItemDto,
   type KitTemplateDto,
   type SettingsDto,
   type Snapshot,
+  getActiveHousehold,
   getSettings,
+  listHouseholds,
   listKitTemplates,
+  setActiveHousehold,
   setKitTemplateItemsIgnored,
   lookupBarcode,
+  subscribeHouseholds,
   subscribeInventory,
 } from "./api";
+import {
+  defaultHouseholdId,
+  hasHousehold,
+  resolveActiveHousehold,
+} from "./household_state";
+import { renderHouseholdSwitcher } from "./household_switcher";
 import {
   applyBarcodeLookupToForm,
   hasCompanionBarcodeScanner,
@@ -67,7 +78,12 @@ import {
 } from "./inventory_view";
 import { type HeaderAction, headerActions } from "./header_actions";
 import { createPanelLocalize, statusLabel } from "./localize";
-import { panelViewState, SORTS, type PanelSort } from "./view_state";
+import {
+  migrateLegacyViewState,
+  panelViewState,
+  SORTS,
+  type PanelSort,
+} from "./view_state";
 import { readinessTone } from "./readiness_tone";
 import { renderCompletenessDialog, renderReadinessDialog } from "./views/explain_dialogs";
 import { renderHouseholdDialog } from "./views/household_dialog";
@@ -100,6 +116,9 @@ export class ReadyHomePanel extends LitElement {
     config?: Record<string, unknown>;
   };
 
+  @state() _households: HouseholdDto[] = [];
+  /** The household the panel shows; null while unknown or on a backend without households. */
+  @state() _activeId: string | null = null;
   @state() _snapshot: Snapshot | null = null;
   @state() _settings: SettingsDto | null = null;
   @state() private _search = "";
@@ -130,6 +149,15 @@ export class ReadyHomePanel extends LitElement {
   private _templateNoticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   private _unsub: (() => void) | null = null;
+  private _unsubHouseholds: (() => void) | null = null;
+  private _householdsStarted = false;
+  private _connecting = false;
+  /** Bumped whenever the inventory subscription is replaced; late answers are dropped. */
+  private _generation = 0;
+  /** Generation of a subscription that is still being set up (blocks duplicate starts). */
+  private _startingGeneration: number | null = null;
+  /** The choice saved on the server for this user (null: none, or unreadable). */
+  private _savedHousehold: string | null = null;
   private _connected = false;
   private _scanHandle: ScanHandle | null = null;
   private _viewHydrated = false;
@@ -139,7 +167,6 @@ export class ReadyHomePanel extends LitElement {
     super.connectedCallback();
     this._connected = true;
     installTokensOnce();
-    this._restoreViewState();
     window.addEventListener("keydown", this._onWindowKeyDown);
     void this._connect();
   }
@@ -151,8 +178,10 @@ export class ReadyHomePanel extends LitElement {
     document.removeEventListener("click", this._onDocumentClick);
     this._abortScan();
     this._setTemplateNotice("");
-    this._unsub?.();
-    this._unsub = null;
+    this._stopInventory();
+    this._unsubHouseholds?.();
+    this._unsubHouseholds = null;
+    this._householdsStarted = false;
   }
 
   protected willUpdate(changed: Map<string, unknown>): void {
@@ -170,21 +199,147 @@ export class ReadyHomePanel extends LitElement {
   }
 
   private async _connect() {
-    if (!this.hass || this._unsub) return;
+    if (!this.hass || this._unsub || this._connecting || this._startingGeneration !== null) return;
+    this._connecting = true;
     try {
-      this._settings = await getSettings(this.hass);
-      this._unsub = await subscribeInventory(this.hass, (snap) => {
-        this._applySnapshot(snap);
-      });
-      this._error = "";
-    } catch (err) {
-      this._error = formatHassError(err);
+      await this._startHouseholds();
+      if (this._connected && !this._unsub) await this._startInventory();
+    } finally {
+      this._connecting = false;
     }
   }
 
-  private _entryId(): string | null {
-    const raw = this.panel?.config?.config_entry_id;
-    return typeof raw === "string" && raw ? raw : null;
+  /**
+   * Learn the households and pick the active one. Any failure (an older backend, a
+   * missing answer) leaves the panel without a household id, as before households.
+   */
+  private async _startHouseholds() {
+    if (this._householdsStarted) return;
+    let list: HouseholdDto[] | null = null;
+    try {
+      list = await listHouseholds(this.hass);
+    } catch {
+      list = null;
+    }
+    if (!this._connected) return;
+    if (list?.length) {
+      this._savedHousehold = await getActiveHousehold(this.hass);
+      this._households = list;
+      this._activeId = resolveActiveHousehold(list, this._savedHousehold, this._activeId);
+      migrateLegacyViewState(defaultHouseholdId(list) as string);
+      this._householdsStarted = true;
+      try {
+        this._unsubHouseholds = await subscribeHouseholds(this.hass, this._onHouseholds);
+        if (!this._connected) {
+          this._unsubHouseholds();
+          this._unsubHouseholds = null;
+        }
+      } catch {
+        // The list is still right; it just will not update live.
+      }
+    }
+    this._restoreViewState();
+  }
+
+  /** Households were added, removed, renamed or reloaded while the panel is open. */
+  private _onHouseholds = (list: HouseholdDto[]) => {
+    if (!this._connected || !list.length) return;
+    const wasLoaded = this._households.find(
+      (h) => h.config_entry_id === this._activeId,
+    )?.loaded;
+    this._households = list;
+    // The household in use stays; a removed one falls back without writing the preference.
+    const next = resolveActiveHousehold(list, this._savedHousehold, this._activeId);
+    if (next !== this._activeId) {
+      this._showHousehold(next);
+      return;
+    }
+    const nowLoaded = list.find((h) => h.config_entry_id === next)?.loaded;
+    if (wasLoaded === false && nowLoaded !== false) {
+      this._stopInventory();
+      void this._startInventory();
+    }
+  };
+
+  /** Subscribe to the active household's inventory, replacing any earlier subscription. */
+  private async _startInventory() {
+    this._unsub?.();
+    this._unsub = null;
+    const generation = ++this._generation;
+    this._startingGeneration = generation;
+    const id = this._activeId;
+    try {
+      const settings = await getSettings(this.hass, id);
+      if (generation !== this._generation) return;
+      this._settings = settings;
+      const unsub = await subscribeInventory(
+        this.hass,
+        (snap) => {
+          if (generation === this._generation) this._applySnapshot(snap);
+        },
+        id,
+      );
+      if (generation !== this._generation) {
+        unsub();
+        return;
+      }
+      this._unsub = unsub;
+      this._error = "";
+    } catch (err) {
+      if (generation === this._generation) this._error = formatHassError(err);
+    } finally {
+      if (this._startingGeneration === generation) this._startingGeneration = null;
+    }
+  }
+
+  /** Drop the subscription and everything shown from it, so nothing stale remains. */
+  private _stopInventory() {
+    this._generation++;
+    this._startingGeneration = null;
+    this._unsub?.();
+    this._unsub = null;
+    this._snapshot = null;
+    this._settings = null;
+    this._pendingRemoveIds = [];
+  }
+
+  /** Show another household: close dialogs, restore its view state, load its data. */
+  private _showHousehold(id: string | null) {
+    this._closeOverlaysForSwitch();
+    this._stopInventory();
+    this._activeId = id;
+    this._restoreViewState();
+    void this._startInventory();
+  }
+
+  private _closeOverlaysForSwitch() {
+    this._closeMore({ refocus: false });
+    this._abortScan();
+    this._dialogOpen = false;
+    this._editing = null;
+    this._fieldErrors = {};
+    this._barcodeError = "";
+    this._completenessOpen = false;
+    this._readinessOpen = false;
+    this._householdModal = null;
+    this._templateOpen = false;
+    this._templates = [];
+    this._templateUnchecked = {};
+    this._setTemplateNotice("");
+    this._error = "";
+  }
+
+  /** The user picked a household: remember it on the server (best effort) and show it. */
+  private _switchHousehold = (id: string) => {
+    if (id === this._activeId || !hasHousehold(this._households, id)) return;
+    this._savedHousehold = id;
+    void setActiveHousehold(this.hass, id);
+    this._showHousehold(id);
+  };
+
+  /** Service data for the active household (nothing added while it is unknown). */
+  private _serviceData(data: Record<string, unknown>): Record<string, unknown> {
+    return this._activeId ? { ...data, config_entry_id: this._activeId } : data;
   }
 
   /** Admins can mutate inventory; other logged-in users are read-only. */
@@ -193,7 +348,7 @@ export class ReadyHomePanel extends LitElement {
   }
 
   private _viewKey(): string {
-    return this._entryId() ?? "default";
+    return this._activeId ?? "default";
   }
 
   private _restoreViewState() {
@@ -645,6 +800,14 @@ export class ReadyHomePanel extends LitElement {
             ${this._renderHeaderActions()}
           </div>
 
+          ${renderHouseholdSwitcher({
+            households: this._households,
+            activeId: this._activeId,
+            language: this.hass?.language ?? "en",
+            t: (key, vars) => this._t(key, vars),
+            onChange: this._switchHousehold,
+          })}
+
           <hpu-grid class="stats" gap="3">
             <hpu-stat-card
               data-stat="readiness"
@@ -1011,16 +1174,19 @@ export class ReadyHomePanel extends LitElement {
 
   private _openTemplates = async () => {
     if (!this.hass) return;
+    const generation = this._generation;
     this._templateBusy = true;
     this._error = "";
     try {
-      this._templates = await listKitTemplates(this.hass);
+      const templates = await listKitTemplates(this.hass, this._activeId);
+      if (generation !== this._generation) return;
+      this._templates = templates;
       this._templateUnchecked = {};
       this._templateShowIgnored = {};
       this._setTemplateNotice("");
       this._templateOpen = true;
     } catch (err) {
-      this._error = formatHassError(err);
+      if (generation === this._generation) this._error = formatHassError(err);
     } finally {
       this._templateBusy = false;
     }
@@ -1089,11 +1255,14 @@ export class ReadyHomePanel extends LitElement {
 
   async _setTemplateIgnored(tpl: KitTemplateDto, key: string, ignored: boolean) {
     if (!this.hass || this._templateBusy) return;
+    const generation = this._generation;
+    const household = this._activeId;
     this._templateBusy = true;
     this._error = "";
     try {
-      await setKitTemplateItemsIgnored(this.hass, tpl.id, [key], ignored);
-      this._templates = await listKitTemplates(this.hass);
+      await setKitTemplateItemsIgnored(this.hass, tpl.id, [key], ignored, household);
+      const templates = await listKitTemplates(this.hass, household);
+      if (generation === this._generation) this._templates = templates;
     } catch (err) {
       this._error = formatHassError(err);
       this._toast(this._error, "danger");
@@ -1135,7 +1304,10 @@ export class ReadyHomePanel extends LitElement {
       const result = (await this.hass.callService(
         "ready_home",
         "apply_kit_template",
-        { template_id: tpl.id, item_names: chosen.map((i) => i.name) },
+        this._serviceData({
+          template_id: tpl.id,
+          item_names: chosen.map((i) => i.name),
+        }),
         undefined,
         undefined,
         true,
@@ -1162,7 +1334,11 @@ export class ReadyHomePanel extends LitElement {
     if (!this.hass) return;
     this._error = "";
     try {
-      await this.hass.callService("ready_home", "push_restock_list", {});
+      await this.hass.callService(
+        "ready_home",
+        "push_restock_list",
+        this._serviceData({}),
+      );
       this._toast(this._t("toast.restock_pushed"), "success");
     } catch (err) {
       this._error = formatHassError(err);
@@ -1260,9 +1436,11 @@ export class ReadyHomePanel extends LitElement {
     this._pendingRemoveIds = [...this._pendingRemoveIds, item.id];
     this._error = "";
     try {
-      await this.hass.callService("ready_home", "remove_item", {
-        item_id: item.id,
-      });
+      await this.hass.callService(
+        "ready_home",
+        "remove_item",
+        this._serviceData({ item_id: item.id }),
+      );
       this._toast(this._t("toast.removed", { name: item.name }), "success");
     } catch (err) {
       this._pendingRemoveIds = this._pendingRemoveIds.filter(
@@ -1319,16 +1497,21 @@ export class ReadyHomePanel extends LitElement {
     this._error = "";
     try {
       if (this._editing) {
-        await this.hass.callService("ready_home", "update_item", {
-          item_id: this._editing.id,
-          new_name: name,
-          ...payload,
-        });
+        await this.hass.callService(
+          "ready_home",
+          "update_item",
+          this._serviceData({
+            item_id: this._editing.id,
+            new_name: name,
+            ...payload,
+          }),
+        );
       } else {
-        await this.hass.callService("ready_home", "add_item", {
-          name,
-          ...payload,
-        });
+        await this.hass.callService(
+          "ready_home",
+          "add_item",
+          this._serviceData({ name, ...payload }),
+        );
       }
       this._dialogOpen = false;
       this._fieldErrors = {};

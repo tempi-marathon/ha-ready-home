@@ -127,6 +127,8 @@ const EN: Record<string, string> = {
   "toast.saved": "Saved “{name}”",
   "toast.removed": "Removed “{name}”",
   "toast.restock_pushed": "Restock list sent",
+  "switcher.label": "Household",
+  "switcher.option_unavailable": "{name} (not available)",
   "error.generic": "Something went wrong",
 };
 
@@ -251,6 +253,8 @@ const NL: Record<string, string> = {
   "toast.saved": "“{name}” opgeslagen",
   "toast.removed": "“{name}” verwijderd",
   "toast.restock_pushed": "Bijbestellijst verstuurd",
+  "switcher.label": "Huishouden",
+  "switcher.option_unavailable": "{name} (niet beschikbaar)",
   "error.generic": "Er ging iets mis",
 };
 

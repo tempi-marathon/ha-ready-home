@@ -31,6 +31,14 @@ export const panelStyles = css`
       gap: 8px;
       flex-shrink: 0;
     }
+    .household-switcher {
+      display: flex;
+      margin-bottom: 12px;
+    }
+    .household-select {
+      flex: 0 1 20rem;
+      min-width: 0;
+    }
     .more {
       position: relative;
       flex-shrink: 0;
@@ -206,6 +214,10 @@ export const panelStyles = css`
       }
       .brand-logo {
         height: 36px;
+      }
+      /* Full width on a phone, where it is the first thing under the header. */
+      .household-select {
+        flex: 1 1 100%;
       }
       /* Three cards per row on a phone (needs 360px); the cards turn compact by themselves. */
       .stats {

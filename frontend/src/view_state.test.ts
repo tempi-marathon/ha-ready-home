@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_PANEL_VIEW, panelViewState } from "./view_state";
+import { DEFAULT_PANEL_VIEW, migrateLegacyViewState, panelViewState } from "./view_state";
 
 afterEach(() => {
   localStorage.clear();
@@ -51,5 +51,37 @@ describe("panel view state", () => {
     );
     expect(panelViewState.load("a").filterStatus).toEqual(["expired"]);
     expect(panelViewState.load("b").filterStatus).toEqual([]);
+  });
+});
+
+describe("moving the old shared view state", () => {
+  it("gives it to the default household and removes the old key", () => {
+    panelViewState.save("default", { ...DEFAULT_PANEL_VIEW, search: "old", sort: "quantity" });
+    migrateLegacyViewState("home");
+    expect(panelViewState.load("home")).toMatchObject({ search: "old", sort: "quantity" });
+    expect(panelViewState.load("default")).toEqual(DEFAULT_PANEL_VIEW);
+    expect(JSON.parse(localStorage.getItem("ready_home.panel.view")!)).not.toHaveProperty("default");
+  });
+
+  it("happens once: later runs change nothing", () => {
+    panelViewState.save("default", { ...DEFAULT_PANEL_VIEW, search: "old" });
+    migrateLegacyViewState("home");
+    panelViewState.save("home", { ...DEFAULT_PANEL_VIEW, search: "newer" });
+    migrateLegacyViewState("home");
+    expect(panelViewState.load("home").search).toBe("newer");
+  });
+
+  it("does not overwrite a household that already has its own state", () => {
+    panelViewState.save("default", { ...DEFAULT_PANEL_VIEW, search: "old" });
+    panelViewState.save("home", { ...DEFAULT_PANEL_VIEW, search: "own" });
+    migrateLegacyViewState("home");
+    expect(panelViewState.load("home").search).toBe("own");
+  });
+
+  it("does nothing without old state or with unreadable storage", () => {
+    migrateLegacyViewState("home");
+    expect(localStorage.getItem("ready_home.panel.view")).toBeNull();
+    localStorage.setItem("ready_home.panel.view", "not json");
+    expect(() => migrateLegacyViewState("home")).not.toThrow();
   });
 });
