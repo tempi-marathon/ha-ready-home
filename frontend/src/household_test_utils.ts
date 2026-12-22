@@ -1,7 +1,7 @@
 /** Test helpers: a fake Home Assistant connection with several households. */
 
 import { vi } from "vitest";
-import type { HouseholdDto, SettingsDto, Snapshot } from "./api";
+import type { HouseholdDto, SettingsDto, Snapshot, WizardPreviewDto } from "./api";
 import type { HomeAssistant } from "./types";
 
 export const HOME: HouseholdDto = {
@@ -57,6 +57,104 @@ export function snapshotFor(id: string, name = `Item of ${id}`): Snapshot {
   };
 }
 
+/** A preview as the backend sends it: two templates, one stored ignore, one owned item. */
+export const PREVIEW: WizardPreviewDto = {
+  targets: { water_liters: 18, food_kcal: 33000, pet_food_g: 0 },
+  on_hand: { water_liters: 0, food_kcal: 0, pet_food_g: 0 },
+  cash: { amount: 170, currency: "EUR" },
+  default_duration_hours: 72,
+  duration_note: "duration_note",
+  texts: {
+    duration_note: {
+      en: "72 hours is the official Dutch and EU minimum; longer is optional.",
+      nl: "72 uur is het officiële Nederlandse en Europese minimum; langer is optioneel.",
+    },
+    review_footer: { en: "Generic guidance, not medical advice.", nl: "Algemeen advies, geen medisch advies." },
+    review_reminder: { en: "Check your kit every 6 months.", nl: "Controleer je pakket elke 6 maanden." },
+    hint_pet_water: { en: "About 50 ml per kg per day.", nl: "Ongeveer 50 ml per kg per dag." },
+    hint_water: { en: "Includes cooking and hygiene.", nl: "Inclusief koken en hygiëne." },
+  },
+  templates: [
+    {
+      id: "water_food",
+      name: "Water and food",
+      items: [
+        {
+          key: "drinking_water",
+          name: "Drinking water",
+          category: "Water",
+          desired_quantity: 12,
+          priority: "essential",
+          unit: "bottle",
+          ignored: false,
+          exists: false,
+          basis: "official",
+          sources: ["S1", "S3"],
+          hint: "hint_water",
+        },
+        {
+          key: "food_ready_to_eat",
+          name: "Ready-to-eat food",
+          category: "Food",
+          desired_quantity: 17,
+          priority: "essential",
+          unit: "pack",
+          ignored: false,
+          exists: false,
+          basis: "suggestion",
+          sources: [],
+          hint: null,
+        },
+        {
+          key: "can_opener",
+          name: "Can opener",
+          category: "Tools",
+          desired_quantity: 1,
+          priority: "important",
+          unit: "piece",
+          ignored: true,
+          exists: false,
+          basis: "suggestion",
+          sources: [],
+          hint: null,
+        },
+      ],
+    },
+    {
+      id: "go_bag",
+      name: "Go bag",
+      items: [
+        {
+          key: "emergency_cash",
+          name: "Emergency cash",
+          category: "Other",
+          desired_quantity: 170,
+          priority: "important",
+          unit: "piece",
+          ignored: false,
+          exists: false,
+          basis: "official",
+          sources: ["S1"],
+          hint: null,
+        },
+        {
+          key: "spare_keys",
+          name: "Spare keys",
+          category: "Other",
+          desired_quantity: 1,
+          priority: "optional",
+          unit: "piece",
+          ignored: false,
+          exists: true,
+          basis: "suggestion",
+          sources: [],
+          hint: null,
+        },
+      ],
+    },
+  ],
+};
+
 export interface FakeOptions {
   households: HouseholdDto[];
   /** Server-side per-user data (key to value); shared between devices of one user. */
@@ -67,6 +165,16 @@ export interface FakeOptions {
   failData?: Record<string, string>;
   /** The first N households/subscribe calls fail. */
   failHouseholdSubscribes?: number;
+  /** Extra saved settings (for example `age_categories`) merged into every household's settings. */
+  settings?: Partial<SettingsDto>;
+  /** Answer wizard calls with these (mutable through `fake.wizard`). */
+  wizard?: {
+    preview?: WizardPreviewDto;
+    /** A websocket error (code and message) for the next apply calls until cleared. */
+    applyError?: { code: string; message: string } | null;
+    completeError?: { code: string; message: string } | null;
+    previewError?: { code: string; message: string } | null;
+  };
 }
 
 type Sub = { message: Record<string, unknown>; cb: (m: unknown) => void; closed: boolean };
@@ -78,6 +186,20 @@ export function createFake(opts: FakeOptions) {
   let households = [...opts.households];
   let failSubscribes = opts.failHouseholdSubscribes ?? 0;
   const readyListeners = new Set<() => void>();
+
+  const wizard = opts.wizard ?? {};
+  const pushList = () => {
+    for (const sub of subs) {
+      if (!sub.closed && sub.message.type === "ready_home/households/subscribe") {
+        sub.cb({ households });
+      }
+    }
+  };
+  /** What the backend does when a pending household is set up: the flag goes, a push follows. */
+  const finishSetup = (id: string | undefined) => {
+    households = households.map((h) => (h.config_entry_id === id ? { ...h, setup_pending: false } : h));
+    pushList();
+  };
 
   const hass = {
     states: {},
@@ -108,9 +230,22 @@ export function createFake(opts: FakeOptions) {
             userData[msg.key as string] = msg.value;
             return null;
           case "ready_home/settings":
-            return settingsFor(entry ?? "none");
+            return { ...settingsFor(entry ?? "none"), ...opts.settings };
           case "ready_home/kit_templates/list":
             return { templates: [] };
+          case "ready_home/wizard/preview":
+            if (wizard.previewError) throw wizard.previewError;
+            return wizard.preview ?? PREVIEW;
+          case "ready_home/wizard/apply": {
+            if (wizard.applyError) throw wizard.applyError;
+            const wasPending = households.find((h) => h.config_entry_id === entry)?.setup_pending;
+            if (wasPending) finishSetup(entry);
+            return { added_count: 3, skipped_count: 1, ignored_count: 0, setup_pending: false };
+          }
+          case "ready_home/wizard/complete":
+            if (wizard.completeError) throw wizard.completeError;
+            finishSetup(entry);
+            return { setup_pending: false };
           default:
             return {};
         }
@@ -126,7 +261,10 @@ export function createFake(opts: FakeOptions) {
         const sub: Sub = { message, cb, closed: false };
         subs.push(sub);
         if (message.type === "ready_home/households/subscribe") cb({ households });
-        else cb(snapshotFor(entry ?? "none"));
+        else {
+          const snap = snapshotFor(entry ?? "none");
+          cb({ ...snap, settings: { ...snap.settings, ...opts.settings } });
+        }
         return () => {
           sub.closed = true;
         };
@@ -136,6 +274,7 @@ export function createFake(opts: FakeOptions) {
 
   return {
     hass,
+    wizard,
     sent,
     subs,
     userData,
@@ -153,11 +292,7 @@ export function createFake(opts: FakeOptions) {
     /** Households change on the server: everyone subscribed gets the new list. */
     pushHouseholds(next: HouseholdDto[]) {
       households = [...next];
-      for (const s of subs) {
-        if (!s.closed && s.message.type === "ready_home/households/subscribe") {
-          s.cb({ households });
-        }
-      }
+      pushList();
     },
   };
 }

@@ -15,13 +15,34 @@ The panel shows:
   - The Readiness, Water, Food, Pet food and Completeness dialogs end with a short note on where the underlying settings are changed (the integration's **Configure** menu: **Readiness targets**, **Pets**, **Locations and categories**). Administrators also get a link to the Ready Home integration page; other users are told to ask an administrator
 - Search, sort, and filters: type in the search field, or open **Filters** to pick one or more statuses (expired, expiring, low stock, each with a count; items matching any of them are shown), a location, category or readiness, then press **Apply**. The location and category lists can be searched by typing. Escape, the close button or a click outside discards the choices, and **Reset** clears them. The filter button shows how many filters are active.
 - Full inventory list with edit / remove. Removing an item asks for confirmation in a dialog that follows your Home Assistant theme, and saving, removing or sending the restock list shows a short message at the bottom of the screen. Dialogs close with Escape or their close button; the item form ignores clicks outside it so typed values are not lost. Select a row to open the item. In a narrow window, or on a phone, each row becomes a card that shows the same details with labels. The expiry date is plain text; the status badge shows whether an item is expired, expiring or low
-- **Add from template** (admins) for first-aid, go-bag, tools, water and food, hygiene and warmth, baby care and pet care checklists (see [Kit templates](04-actions.md#kit-templates)). Each template shows how many items are missing and an expandable list of them with checkboxes (all checked by default, plus select all). Only checked items are added. **Ignore** (next to an item) hides a template item you do not want: it is no longer suggested or pre-selected, now or later. Each template then shows **Show ignored (n)**, where **Restore** brings an item back. Ignoring is saved per household, never changes items already in your inventory, and is remembered by a stable item key, so it keeps working in English and Dutch and if an item is ever reworded. Only admins can ignore or restore
+- **Add from template** (admins) opens the same wizard that sets up a new household, without the first question, prefilled with your household's saved people, duration and pets (see [Add from template](#add-from-template)). The older template lists are now suggestions inside that wizard
 
 On a phone, the header shows **Add item** and a **⋮** (More actions) button. **Scan**, **Add from template** and **Push restock list** (when a restock list is set up) are in that menu. On wider screens they are separate buttons.
 
 ![Desktop panel](images/panel-desktop.png)
 
 ![Mobile panel](images/panel-mobile.png)
+
+## Setting up a new household
+
+A household you add in Home Assistant starts **setup pending**: opening it in the panel shows a setup wizard instead of the inventory. Only administrators see the wizard. Other users see a short notice that an administrator must finish setting up, with a link to the Ready Home integration in Home Assistant; if the household is empty and unwanted, an administrator can delete it there.
+
+1. **Start.** Choose **Skip: start from scratch** to mark the household as set up without creating anything (you get the normal, empty inventory), or **Continue**.
+2. **Who lives here?** The number of adults, children, babies and toddlers, and seniors. At least one person is required.
+3. **How long?** 72 hours (3 days), 1 week, 2 weeks, 1 month, or a custom number of 24 to 720 hours. 72 hours is the official Dutch and EU minimum; longer is optional.
+4. **Pets.** For each pet its name, optional type, food in grams per day and water in litres per day. The about 50 ml per kg body weight per day hint helps with the water. Skip the step when you have no pets.
+5. **Minimum set.** The suggested items, grouped by template (water and food, hygiene and warmth, go bag and so on) with the scaled quantity, a light marker **Official advice** or **Our suggestion**, a hint and the public sources that list the item. Untick an item to leave it out this time, or **Ignore** it to never have it suggested again. Items you ignored earlier sit under **Show ignored** with a **Restore** button, and items that are already in the inventory are skipped. The quantities come from the server and cannot be typed over here; change them afterwards by editing the item.
+6. **Review.** The resulting targets for water, food and pet food, the items that will be added (with zero stock), a reminder to check your kit every 6 months and a line that these quantities are generic guidance and not medical advice.
+
+Pressing **Finish setup** saves the people, duration and pets as the household's settings, adds the items and stores the ignores, all in one step, then shows the normal view. If something goes wrong (for example the inventory limit of 2000 items would be exceeded, or you are no longer an administrator), nothing is changed, a message explains it, your answers stay on screen and the household stays pending, so you can fix it and try again.
+
+Nothing is saved before you finish. If you close the panel or the browser tab halfway, the household stays pending and the wizard starts again at the beginning next time.
+
+**You are never stuck in the wizard.** With two or more households the household picker stays visible and usable at every step, also on the administrator notice. Choose another household at any moment: the wizard's answers are thrown away, the pending household stays pending, and the wizard shows again when you come back. Your remembered household may even be the pending one; you then land on it without being redirected. Other households and their sensors, services and the panel keep working normally.
+
+### Add from template
+
+**Add from template** (header button, or the **⋮** menu on a phone) opens the same wizard for a household that is already set up. There is no first question: the people, duration and pets are prefilled from the household's saved settings. A reminder states that the answers only scale the suggestions: **this never changes your saved settings or targets**. You can change the numbers to see different quantities, ignore or restore items, and press **Add** to add the ticked items. Items whose name already exists, and items you ignored, are skipped; water, food and pet food you already have in stock is subtracted from the suggested quantity. A short message afterwards says how many items were added and skipped. The `apply_kit_template` action is unchanged for automations.
 
 ## Several households
 

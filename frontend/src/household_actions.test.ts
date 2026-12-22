@@ -21,7 +21,6 @@ type Actions = {
   _save(): Promise<void>;
   _remove(item: InventoryItemDto): Promise<void>;
   _pushRestock(): Promise<void>;
-  _applyTemplate(tpl: unknown): Promise<void>;
   updateComplete: Promise<boolean>;
 };
 
@@ -87,30 +86,6 @@ describe("every service call names the active household", () => {
     const { el, calls } = await mountOnCabin();
     await el._pushRestock();
     expect(calls()).toEqual([{ service: "push_restock_list", data: { config_entry_id: "cabin1" } }]);
-    el.remove();
-  });
-
-  it("apply_kit_template", async () => {
-    const { el, calls } = await mountOnCabin();
-    await el._applyTemplate({
-      id: "go_bag",
-      items: [{ key: "radio", name: "Radio", quantity: 0, ignored: false }],
-    });
-    expect(calls()).toEqual([
-      {
-        service: "apply_kit_template",
-        data: { template_id: "go_bag", item_names: ["Radio"], config_entry_id: "cabin1" },
-      },
-    ]);
-    el.remove();
-  });
-
-  it("template websocket calls carry the household too", async () => {
-    const { fake, el } = await mountOnCabin();
-    await (el as unknown as { _openTemplates(): Promise<void> })._openTemplates();
-    expect(fake.ofType("ready_home/kit_templates/list")).toEqual([
-      { type: "ready_home/kit_templates/list", config_entry_id: "cabin1" },
-    ]);
     el.remove();
   });
 });

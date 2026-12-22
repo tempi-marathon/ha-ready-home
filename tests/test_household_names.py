@@ -65,7 +65,7 @@ async def test_second_household_flow_rules(hass: HomeAssistant) -> None:
     ):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"name": name, "number_of_people": 2, "country": "nl"}
+            result["flow_id"], {"name": name, "country": "nl"}
         )
         assert result["type"] is FlowResultType.FORM
         assert result["errors"] == {"base": error}
@@ -76,7 +76,7 @@ async def test_new_entries_get_a_random_unique_id(hass: HomeAssistant) -> None:
     for name in ("Cabin", "Boat"):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"name": name, "number_of_people": 1, "country": "nl"}
+            result["flow_id"], {"name": name, "country": "nl"}
         )
         assert result["type"] is FlowResultType.CREATE_ENTRY
         ids.append(result["result"].unique_id)

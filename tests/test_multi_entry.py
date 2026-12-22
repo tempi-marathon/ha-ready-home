@@ -589,7 +589,7 @@ async def test_a_household_that_is_not_loaded_does_not_block_creating_another(
     parked.add_to_hass(hass)  # known but never set up (not loaded)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Cabin", "number_of_people": 2, "country": "de"}
+        result["flow_id"], {"name": "Cabin", "country": "de"}
     )
     await hass.async_block_till_done()
     assert result["type"].value == "create_entry"
@@ -633,7 +633,7 @@ async def test_oldest_household_becomes_default_when_the_original_is_deleted(
     # "Home" is free again for a new household.
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Home", "number_of_people": 1, "country": "nl"}
+        result["flow_id"], {"name": "Home", "country": "nl"}
     )
     assert result["type"].value == "create_entry"
     await hass.async_block_till_done()
@@ -678,6 +678,29 @@ async def test_a_pending_household_never_blocks_the_others(
     assert _names(hass, home) == ["Rice"] and _names(hass, shed) == []
 
 
+async def test_a_household_created_through_the_flow_is_pending_and_isolated(
+    hass: HomeAssistant,
+) -> None:
+    """The flow only asks name and country; the new household never disturbs the others."""
+    home = await _setup(hass, "Home", DOMAIN)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Shed", "country": "de"}
+    )
+    await hass.async_block_till_done()
+    shed = result["result"]
+    assert shed.options["setup_pending"] is True and "number_of_people" not in shed.options
+    listed = {h["name"]: h for h in households_payload(hass)}
+    assert listed["Shed"]["setup_pending"] is True and listed["Shed"]["country"] == "DE"
+    assert listed["Home"]["setup_pending"] is False
+    assert hass.states.get("sensor.ready_home_shed_readiness") is not None
+    # Home keeps working and, with two households, still needs its id on services.
+    await _call(hass, "add_item", {"name": "Rice", "quantity": 1, "config_entry_id": home.entry_id})
+    assert _names(hass, home) == ["Rice"] and _names(hass, shed) == []
+    # Setup pending has no say over the panel registration or the services.
+    assert hass.services.has_service(DOMAIN, "add_item")
+
+
 async def test_subscriber_sees_a_household_added_through_the_flow(hass: HomeAssistant) -> None:
     """An open panel (subscribed with one household) must get the new household live."""
     home = await _setup(hass, "Home", DOMAIN)
@@ -689,7 +712,7 @@ async def test_subscriber_sees_a_household_added_through_the_flow(hass: HomeAssi
 
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Cabin", "country": "nl", "number_of_people": 2}
+        result["flow_id"], {"name": "Cabin", "country": "nl"}
     )
     await hass.async_block_till_done()
     assert result["type"] == "create_entry"

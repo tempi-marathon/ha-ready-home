@@ -1,5 +1,15 @@
 # 2. Configuration
 
+## Adding a household
+
+**Settings → Devices & services → Add integration → Ready Home** asks for just two things: the household's **name** and its **country**. The name must be unique (capital letters and surrounding spaces do not count), and *Home* and *Ready Home* are reserved for the first household that existed before several households were possible. The country is preselected from the country configured in Home Assistant (**Other** when that country is not in the list); you can change it.
+
+The new household is created **setup pending**. It is not asked how many people live there: that is the job of the setup wizard in the Ready Home panel (see [Usage](03-usage.md#setting-up-a-new-household)). This also applies to the very first household on a fresh install. Until the wizard is finished or skipped, the household has no people configured, so its readiness shows as unknown (see [Sensors and events](05-sensors-and-events.md#households-waiting-for-setup)). Finishing the wizard saves the people, duration and pets you entered as the household's settings; skipping it leaves them empty, and you can fill them in under **Configure → Readiness targets** and **Configure → Pets**.
+
+Households that existed before this release are never setup pending, and nothing about them changes. A household you do not want can be removed like any integration entry (**Settings → Devices & services → Ready Home → ⋮ → Delete**); its items and ignored template items are deleted with it.
+
+## Options
+
 Open the integration → **Configure**:
 
 - **Profile** — the name of this readiness profile and its **country**. The country comes from a built-in list (all EU member states plus Switzerland, Canada, Australia, the United Kingdom, the United States and **Other**) and is independent of your Home Assistant language. During setup it is preselected from the country configured in Home Assistant (**Other** when that country is not in the list); you can always change it. For now the country is only stored and shown (the panel mentions it in the dialogs behind the stat cards); it does not change any target or item. **Setups that existed before the country was added become the Netherlands (NL)**; change it here if that is wrong.

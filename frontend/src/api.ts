@@ -294,3 +294,97 @@ export async function setActiveHousehold(
     return false;
   }
 }
+
+/** Answers the wizard sends with every preview and apply call (nothing is kept on the server). */
+export interface WizardAnswersDto {
+  counts: Record<string, number>;
+  duration_hours: number;
+  pets: Array<{
+    name: string;
+    type?: string;
+    food_grams_per_day: number;
+    water_liters_per_day: number;
+  }>;
+}
+
+export interface WizardRowDto {
+  key: string;
+  name: string;
+  category: string;
+  desired_quantity: number;
+  priority: string;
+  unit: string;
+  /** The household stored an ignore for this row. */
+  ignored: boolean;
+  /** An item with this name is already in the inventory (skipped on apply). */
+  exists: boolean;
+  /** `official`: a public source states the quantity; `suggestion`: ours. */
+  basis: "official" | "suggestion";
+  sources: string[];
+  /** Key into `texts`, or null. */
+  hint: string | null;
+}
+
+export interface WizardTemplateDto {
+  id: string;
+  name: string;
+  items: WizardRowDto[];
+}
+
+export interface WizardPreviewDto {
+  targets: { water_liters: number; food_kcal: number; pet_food_g: number };
+  on_hand?: { water_liters: number; food_kcal: number; pet_food_g: number };
+  templates: WizardTemplateDto[];
+  cash: { amount: number; currency: string };
+  default_duration_hours?: number;
+  duration_note?: string;
+  /** Texts for every hint key, the duration note and the review lines, per language. */
+  texts: Record<string, { en: string; nl?: string }>;
+}
+
+export interface WizardApplyResult {
+  added_count: number;
+  skipped_count: number;
+  ignored_count: number;
+  setup_pending: boolean;
+}
+
+/** Scaled suggestions for the answers; read-only. */
+export async function wizardPreview(
+  hass: HomeAssistant,
+  answers: WizardAnswersDto,
+  configEntryId?: string | null,
+): Promise<WizardPreviewDto> {
+  return hass.connection.sendMessagePromise<WizardPreviewDto>(
+    forHousehold({ type: "ready_home/wizard/preview", answers }, configEntryId),
+  );
+}
+
+/**
+ * Add the chosen rows and store the new ignores in one atomic step (admin only). The
+ * server scales the quantities. A pending household also saves the answers as its settings.
+ */
+export async function wizardApply(
+  hass: HomeAssistant,
+  answers: WizardAnswersDto,
+  selected: Record<string, string[]>,
+  ignored: Record<string, string[]>,
+  configEntryId?: string | null,
+): Promise<WizardApplyResult> {
+  return hass.connection.sendMessagePromise<WizardApplyResult>(
+    forHousehold(
+      { type: "ready_home/wizard/apply", answers, selected, ignored },
+      configEntryId,
+    ),
+  );
+}
+
+/** Mark a pending household as set up without creating anything (Skip; admin only). */
+export async function wizardComplete(
+  hass: HomeAssistant,
+  configEntryId?: string | null,
+): Promise<void> {
+  await hass.connection.sendMessagePromise(
+    forHousehold({ type: "ready_home/wizard/complete" }, configEntryId),
+  );
+}

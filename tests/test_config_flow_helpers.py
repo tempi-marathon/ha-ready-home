@@ -8,7 +8,6 @@ from custom_components.ready_home.config_flow import (
     _apply_category,
     _apply_duration,
     _merge_category_lists,
-    _new_entry_target_options,
     _overlap_error,
     _targets_form_values,
     _targets_summary_placeholders,
@@ -234,16 +233,6 @@ def test_targets_summary_placeholders_legacy_fallback() -> None:
     assert _targets_summary_placeholders(
         {"number_of_people": 3, "duration_hours": 48}
     ) == {"adults": "3", "children": "0", "babies_toddlers": "0", "seniors": "0", "hours": "48"}
-
-
-def test_new_entry_options_are_adults_only() -> None:
-    from custom_components.ready_home.models import ReadinessSettings
-
-    options = _new_entry_target_options(3)
-    s = ReadinessSettings.from_options(options)
-    assert options["number_of_people"] == 3
-    assert [c.count for c in s.category_targets()] == [3, 0, 0, 0]
-    assert s.daily_calories() == 3 * 2200
 
 
 def _make_flow(options: dict):

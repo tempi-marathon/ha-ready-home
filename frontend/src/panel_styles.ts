@@ -229,6 +229,11 @@ export const panelStyles = css`
       padding-bottom: 6px;
       margin-bottom: 2px;
     }
+    ready-home-wizard,
+    .pending-notice {
+      display: block;
+      margin-top: 12px;
+    }
     .field-end {
       display: flex;
       gap: 6px;

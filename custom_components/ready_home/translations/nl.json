@@ -3,10 +3,9 @@
     "step": {
       "user": {
         "title": "Ready Home",
-        "description": "Houd noodvoorraden bij en meet paraatheid. Geef dit profiel een naam (standaard Ready Home). Generieke namen verschijnen als Ready Home; andere namen worden een achtervoegsel, bijv. Ready Home (Chalet). Het profiel bepaalt ook het voorvoegsel van de entity-id.",
+        "description": "Houd noodvoorraden bij en meet paraatheid. Geef dit huishouden een naam (standaard Ready Home) en kies het land. Generieke namen verschijnen als Ready Home; andere namen worden een achtervoegsel, bijv. Ready Home (Chalet). De naam bepaalt ook het voorvoegsel van de entity-id. Open na het instellen het Ready Home-paneel om het aantal personen, de duur en huisdieren in te vullen en een minimale set items toe te voegen.",
         "data": {
-          "name": "Profielnaam",
-          "number_of_people": "Aantal volwassenen in het huishouden (kinderen, ouderen en peuters voeg je later toe in de opties)",
+          "name": "Naam van het huishouden",
           "country": "Land"
         },
         "data_description": {
@@ -15,7 +14,6 @@
       }
     },
     "error": {
-      "invalid_people": "Voer minstens één persoon in",
       "invalid_name": "Voer een profielnaam in",
       "name_in_use": "Een ander huishouden gebruikt deze naam al",
       "name_reserved": "\"Home\" en \"Ready Home\" zijn gereserveerd voor het eerste huishouden. Kies een andere naam."

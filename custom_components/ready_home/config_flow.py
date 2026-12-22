@@ -42,14 +42,12 @@ from .const import (
     CONF_NUMBER_OF_PEOPLE,
     CONF_PET_FOOD_CATEGORIES,
     CONF_PETS,
+    CONF_SETUP_PENDING,
     CONF_TODO_ENTITY_ID,
     CONF_URGENT_DAYS,
     CONF_WATER_CATEGORIES,
     CONF_WATER_LITERS_PER_PERSON_PER_DAY,
-    DEFAULT_AGE_CATEGORY_CALORIES,
-    DEFAULT_AGE_CATEGORY_WATER_LITERS,
     DEFAULT_CATEGORIES,
-    DEFAULT_DURATION_HOURS,
     DEFAULT_EXPIRING_DAYS,
     DEFAULT_FOOD_CATEGORIES,
     DEFAULT_LOCATIONS,
@@ -155,23 +153,6 @@ def _apply_duration(
     updated = dict(options)
     updated[CONF_DURATION_HOURS] = int(user_input[CONF_DURATION_HOURS])
     return updated
-
-
-def _new_entry_target_options(adults: int) -> dict[str, Any]:
-    """Target options for a new profile: adults only, other categories at 0."""
-    options: dict[str, Any] = {}
-    for key in AGE_CATEGORIES:
-        options[conf_count(key)] = adults if key == AGE_CATEGORY_ADULTS else 0
-        options[conf_calories(key)] = DEFAULT_AGE_CATEGORY_CALORIES[key]
-        options[conf_water(key)] = DEFAULT_AGE_CATEGORY_WATER_LITERS[key]
-    options[CONF_NUMBER_OF_PEOPLE] = adults
-    options[CONF_CALORIES_PER_PERSON_PER_DAY] = DEFAULT_AGE_CATEGORY_CALORIES[
-        AGE_CATEGORY_ADULTS
-    ]
-    options[CONF_WATER_LITERS_PER_PERSON_PER_DAY] = DEFAULT_AGE_CATEGORY_WATER_LITERS[
-        AGE_CATEGORY_ADULTS
-    ]
-    return options
 
 
 def _merge_category_lists(
@@ -326,18 +307,18 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Initial setup: household name, country and size.
+        """Initial setup: household name and country only.
 
-        Several households can exist. The first household created before
-        multi-household support keeps the unique id ``ready_home``; every new
-        one gets a random id.
+        Everything else (people, duration, pets, the minimum set) is asked by the
+        wizard in the panel, so the household is created setup pending. Several
+        households can exist. The household created before multi-household
+        support keeps the unique id ``ready_home``; every new one gets a random id.
         """
         from .helpers import household_name_error
 
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            people = user_input.get(CONF_NUMBER_OF_PEOPLE)
             name, name_error = household_name_error(
                 self.hass, user_input.get(CONF_NAME) or DEFAULT_PROFILE_NAME
             )
@@ -346,8 +327,6 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             if name_error:
                 errors["base"] = name_error
-            elif people is None or int(people) < 1:
-                errors["base"] = "invalid_people"
             else:
                 await self.async_set_unique_id(uuid4().hex)
                 return self.async_create_entry(
@@ -355,8 +334,9 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
                     data={CONF_NAME: name},
                     options={
                         CONF_COUNTRY: country,
-                        **_new_entry_target_options(int(people)),
-                        CONF_DURATION_HOURS: DEFAULT_DURATION_HOURS,
+                        CONF_SETUP_PENDING: True,
+                        # No people, duration or target keys: the panel wizard asks
+                        # for them. The lists below keep a skipped household usable.
                         CONF_LOCATIONS: list(DEFAULT_LOCATIONS),
                         CONF_CATEGORIES: _merge_category_lists(
                             list(DEFAULT_CATEGORIES),
@@ -386,11 +366,6 @@ class ReadyHomeConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(
                     CONF_COUNTRY, default=default_country(self.hass.config.country).lower()
                 ): _country_selector(),
-                vol.Required(CONF_NUMBER_OF_PEOPLE, default=2): NumberSelector(
-                    NumberSelectorConfig(
-                        min=1, max=50, mode=NumberSelectorMode.BOX, step=1
-                    )
-                ),
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)

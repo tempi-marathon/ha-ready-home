@@ -4,6 +4,7 @@ import { LitElement, html, nothing } from "lit";
 import { MDI_CLIPBOARD_CHECK, MDI_DOTS_VERTICAL, MDI_FOOD, MDI_PAW, MDI_SHIELD_CHECK, MDI_WATER, STOCK_UNITS, ucfirst } from "./panel_constants";
 import { panelStyles } from "./panel_styles";
 import { property, state } from "lit/decorators.js";
+import { keyed } from "lit/directives/keyed.js";
 import "@tempi-marathon/ha-panel-ui/components/badge/badge.js";
 import "@tempi-marathon/ha-panel-ui/components/button/button.js";
 import "@tempi-marathon/ha-panel-ui/components/checkbox/checkbox.js";
@@ -33,19 +34,15 @@ import type { FilterValue } from "@tempi-marathon/ha-panel-ui/list/types.js";
 import { configureLibrary } from "@tempi-marathon/ha-panel-ui/helpers/i18n-runtime.js";
 import { applyTheme } from "@tempi-marathon/ha-panel-ui/tokens/theme-sync.js";
 import { installTokens } from "@tempi-marathon/ha-panel-ui/tokens/tokens.js";
-import { ignoredItems, missingItems, selectedItems, toggleState } from "./template_selection";
 import {
   type HouseholdDto,
   type InventoryItemDto,
-  type KitTemplateDto,
   type SettingsDto,
   type Snapshot,
   getActiveHousehold,
   getSettings,
   listHouseholds,
-  listKitTemplates,
   setActiveHousehold,
-  setKitTemplateItemsIgnored,
   lookupBarcode,
   subscribeHouseholds,
   subscribeInventory,
@@ -88,7 +85,9 @@ import { readinessTone } from "./readiness_tone";
 import { renderCompletenessDialog, renderReadinessDialog } from "./views/explain_dialogs";
 import { renderHouseholdDialog } from "./views/household_dialog";
 import { renderItemDialog } from "./views/item_dialog";
-import { renderTemplateDialog } from "./views/template_dialog";
+import { renderPendingNotice } from "./views/pending_notice";
+import type { WizardDoneDetail } from "./views/wizard_dialog";
+import "./views/wizard_dialog";
 import type { HomeAssistant } from "./types";
 
 const PANEL_TAG = "ready-home-panel";
@@ -146,11 +145,10 @@ export class ReadyHomePanel extends LitElement {
   @state() private _moreOpen = false;
   @state() private _readinessOpen = false;
   @state() private _householdModal: "water" | "food" | "pet_food" | null = null;
-  @state() private _templateOpen = false;
-  @state() _templates: KitTemplateDto[] = [];
-  @state() _templateBusy = false;
-  @state() _templateShowIgnored: Record<string, boolean> = {};
-  @state() _templateUnchecked: Record<string, Set<string>> = {};
+  /** "Add from template" (the wizard on a household that is already set up) is open. */
+  @state() _wizardOpen = false;
+  /** Bumped on every household switch: a new value means a new wizard with fresh answers. */
+  private _wizardSession = 0;
   @state() private _templateNotice = "";
   private _templateNoticeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -424,9 +422,9 @@ export class ReadyHomePanel extends LitElement {
     this._completenessOpen = false;
     this._readinessOpen = false;
     this._householdModal = null;
-    this._templateOpen = false;
-    this._templates = [];
-    this._templateUnchecked = {};
+    // The wizard keeps its answers only in memory: a new session discards them.
+    this._wizardOpen = false;
+    this._wizardSession++;
     this._setTemplateNotice("");
     this._error = "";
   }
@@ -721,7 +719,7 @@ export class ReadyHomePanel extends LitElement {
         void this._scanFromPanel();
         break;
       case "add_from_template":
-        void this._openTemplates();
+        this._openWizard();
         break;
       case "push_restock":
         void this._pushRestock();
@@ -737,6 +735,8 @@ export class ReadyHomePanel extends LitElement {
   }
 
   private _renderHeaderActions() {
+    // A household that is still being set up has nothing to act on yet.
+    if (this._isPending()) return nothing;
     const { buttons, menu } = headerActions({
       canWrite: this._canWrite(),
       narrow: this.narrow,
@@ -878,6 +878,7 @@ export class ReadyHomePanel extends LitElement {
     const petFoodTarget = a.pet_food_target;
     const hasPetFood = petFoodTarget != null && petFoodTarget > 0;
     const petFoodSupply = a.pet_food_supply_hours;
+    const pending = this._isPending();
     const darkLogo = this.hass?.themes?.darkMode === true;
     const logoSrc = darkLogo ? BRAND_DARK_LOGO_URL : BRAND_LOGO_URL;
     const logoSrcset = darkLogo
@@ -928,6 +929,9 @@ export class ReadyHomePanel extends LitElement {
 
           ${inHeader ? nothing : switcher(false)}
 
+          ${pending
+            ? this._renderPending()
+            : html`
           <hpu-grid class="stats" gap="3">
             <hpu-stat-card
               data-stat="readiness"
@@ -1065,6 +1069,7 @@ export class ReadyHomePanel extends LitElement {
               ${this._renderEmpty()}
             </hpu-data-table>
           </section>
+          `}
         </hpu-page>
       </div>
 
@@ -1075,8 +1080,33 @@ export class ReadyHomePanel extends LitElement {
       ${this._householdModal
         ? renderHouseholdDialog(this, this._householdModal)
         : nothing}
-      ${this._templateOpen ? renderTemplateDialog(this) : nothing}
+      ${this._wizardOpen && !pending
+        ? html`<ready-home-wizard
+            .hass=${this.hass}
+            .configEntryId=${this._activeId}
+            .prefill=${this._settings}
+            mode="rerun"
+            modal
+            data-session=${this._wizardSession}
+            @wizard-done=${this._onWizardDone}
+            @wizard-close=${this._closeWizard}
+          ></ready-home-wizard>`
+        : nothing}
     `;
+  }
+
+  /** A household that is still being set up: the wizard for admins, a notice for everyone else. */
+  private _renderPending() {
+    if (!this._canWrite()) return renderPendingNotice(this);
+    return keyed(
+      `${this._activeId}:${this._wizardSession}`,
+      html`<ready-home-wizard
+        .hass=${this.hass}
+        .configEntryId=${this._activeId}
+        mode="first"
+        @wizard-done=${this._onWizardDone}
+      ></ready-home-wizard>`,
+    );
   }
 
   private _renderEmpty() {
@@ -1292,25 +1322,13 @@ export class ReadyHomePanel extends LitElement {
     };
   }
 
-  private _openTemplates = async () => {
-    if (!this.hass) return;
-    const generation = this._generation;
-    this._templateBusy = true;
+  /** "Add from template": the wizard on a household that is already set up. */
+  private _openWizard() {
+    if (!this.hass || !this._canWrite() || this._isPending()) return;
     this._error = "";
-    try {
-      const templates = await listKitTemplates(this.hass, this._activeId);
-      if (generation !== this._generation) return;
-      this._templates = templates;
-      this._templateUnchecked = {};
-      this._templateShowIgnored = {};
-      this._setTemplateNotice("");
-      this._templateOpen = true;
-    } catch (err) {
-      if (generation === this._generation) this._error = formatHassError(err);
-    } finally {
-      this._templateBusy = false;
-    }
-  };
+    this._setTemplateNotice("");
+    this._wizardOpen = true;
+  }
 
   private _openReadiness = () => {
     this._readinessOpen = true;
@@ -1338,9 +1356,8 @@ export class ReadyHomePanel extends LitElement {
     );
   };
 
-  _closeTemplates = () => {
-    this._templateOpen = false;
-    this._templateUnchecked = {};
+  _closeWizard = () => {
+    this._wizardOpen = false;
   };
 
   private _setTemplateNotice(text: string) {
@@ -1355,99 +1372,44 @@ export class ReadyHomePanel extends LitElement {
     }
   }
 
-  _templateMissing(tpl: KitTemplateDto) {
-    return missingItems(
-      tpl.items,
-      (this._snapshot?.items ?? []).map((i) => i.name),
-    );
-  }
-
-  _templateIgnored(tpl: KitTemplateDto) {
-    return ignoredItems(tpl.items);
-  }
-
-  _toggleTemplateShowIgnored(tpl: KitTemplateDto) {
-    this._templateShowIgnored = {
-      ...this._templateShowIgnored,
-      [tpl.id]: !this._templateShowIgnored[tpl.id],
-    };
-  }
-
-  async _setTemplateIgnored(tpl: KitTemplateDto, key: string, ignored: boolean) {
-    if (!this.hass || this._templateBusy) return;
-    const generation = this._generation;
-    const household = this._activeId;
-    this._templateBusy = true;
-    this._error = "";
-    try {
-      await setKitTemplateItemsIgnored(this.hass, tpl.id, [key], ignored, household);
-      const templates = await listKitTemplates(this.hass, household);
-      if (generation === this._generation) this._templates = templates;
-    } catch (err) {
-      this._error = formatHassError(err);
-      this._toast(this._error, "danger");
-    } finally {
-      this._templateBusy = false;
+  /** The wizard finished: a re-run reports what it added, a first run shows the normal view. */
+  private _onWizardDone = (e: Event) => {
+    const { mode, result } = (e as CustomEvent<WizardDoneDetail>).detail;
+    // The households push can arrive before the apply result and remove the wizard, or the
+    // user may have switched away meanwhile: only report for the household that is shown.
+    const id = (e.target as { configEntryId?: string | null } | null)?.configEntryId ?? null;
+    if (id !== this._activeId) return;
+    if (mode === "rerun") {
+      this._wizardOpen = false;
+      if (result) {
+        this._setTemplateNotice(
+          this._t("template.added_result", {
+            added: result.added_count,
+            skipped: result.skipped_count,
+          }),
+        );
+      }
+      return;
     }
-  }
-
-  private _setTemplateUnchecked(templateId: string, names: Set<string>) {
-    this._templateUnchecked = { ...this._templateUnchecked, [templateId]: names };
-  }
-
-  _toggleTemplateItem(tpl: KitTemplateDto, name: string, checked: boolean) {
-    const next = new Set(this._templateUnchecked[tpl.id] ?? []);
-    if (checked) next.delete(name);
-    else next.add(name);
-    this._setTemplateUnchecked(tpl.id, next);
-  }
-
-  _toggleTemplateAll(tpl: KitTemplateDto) {
-    const missing = this._templateMissing(tpl);
-    const state = toggleState(missing, this._templateUnchecked[tpl.id] ?? new Set());
-    this._setTemplateUnchecked(
-      tpl.id,
-      state === "all" ? new Set(missing.map((i) => i.name)) : new Set(),
+    // The household is set up now; the live list confirms it, this just avoids a flash.
+    this._households = this._households.map((h) =>
+      h.config_entry_id === id ? { ...h, setup_pending: false } : h,
     );
-  }
-
-  async _applyTemplate(tpl: KitTemplateDto) {
-    if (!this.hass || this._templateBusy) return;
-    const chosen = selectedItems(
-      this._templateMissing(tpl),
-      this._templateUnchecked[tpl.id] ?? new Set(),
-    );
-    if (!chosen.length) return;
-    this._templateBusy = true;
-    this._error = "";
-    try {
-      const result = (await this.hass.callService(
-        "ready_home",
-        "apply_kit_template",
-        this._serviceData({
-          template_id: tpl.id,
-          item_names: chosen.map((i) => i.name),
-        }),
-        undefined,
-        undefined,
-        true,
-      )) as { response?: { added_count?: number; skipped_count?: number } } | undefined;
-      const response = result?.response;
+    if (result) {
       this._setTemplateNotice(
-        response
-          ? this._t("template.added_result", {
-              added: response.added_count ?? 0,
-              skipped: response.skipped_count ?? 0,
-            })
-          : "",
+        this._t("template.added_result", {
+          added: result.added_count,
+          skipped: result.skipped_count,
+        }),
       );
-      this._closeTemplates();
-    } catch (err) {
-      this._error = formatHassError(err);
-      this._toast(this._error, "danger");
-    } finally {
-      this._templateBusy = false;
     }
+  };
+
+  /** True while the active household still has to be set up (read from the live households list). */
+  _isPending(): boolean {
+    return this._households.some(
+      (h) => h.config_entry_id === this._activeId && h.setup_pending === true,
+    );
   }
 
   private async _pushRestock() {
