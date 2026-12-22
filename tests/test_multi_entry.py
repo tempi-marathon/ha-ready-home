@@ -676,3 +676,25 @@ async def test_a_pending_household_never_blocks_the_others(
     assert hass.states.get("sensor.ready_home_shed_readiness") is not None
     await _call(hass, "add_item", {"name": "Rice", "quantity": 1, "config_entry_id": home.entry_id})
     assert _names(hass, home) == ["Rice"] and _names(hass, shed) == []
+
+
+async def test_subscriber_sees_a_household_added_through_the_flow(hass: HomeAssistant) -> None:
+    """An open panel (subscribed with one household) must get the new household live."""
+    home = await _setup(hass, "Home", DOMAIN)
+    conn = _conn()
+    ws.ws_households_subscribe(hass, conn, {"id": 7})
+    first = conn.send_message.call_args.args[0]["event"]["households"]
+    assert [h["config_entry_id"] for h in first] == [home.entry_id]
+    conn.send_message.reset_mock()
+
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Cabin", "country": "nl", "number_of_people": 2}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] == "create_entry"
+
+    assert conn.send_message.call_count >= 1
+    last = conn.send_message.call_args.args[0]["event"]["households"]
+    assert [h["name"] for h in last] == ["Home", "Cabin"]
+    assert [h["loaded"] for h in last] == [True, True]

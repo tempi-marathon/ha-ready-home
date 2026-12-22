@@ -1,6 +1,7 @@
 import { render } from "lit";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderHouseholdSwitcher } from "./household_switcher";
+import { PHONE_QUERY, householdPlacement, renderHouseholdSwitcher } from "./household_switcher";
+import { panelStyles } from "./panel_styles";
 import {
   CABIN,
   HOME,
@@ -228,6 +229,69 @@ describe("panel with several households", () => {
     el.remove();
   });
 
+  it("hides the switcher again when the list goes from two households to one", async () => {
+    const fake = createFake({ households: [HOME, CABIN] });
+    const el = await mountWith(fake.hass);
+    expect(switcherOf(el)).not.toBeNull();
+    fake.pushHouseholds([HOME]);
+    await settle(el);
+    expect(switcherOf(el)).toBeNull();
+    expect(el._activeId).toBe("home1");
+    expect(itemNames(el)).toEqual(["Item of home1"]);
+    expect(fake.inventorySubs()).toHaveLength(1);
+    expect(fake.ofType("frontend/set_user_data")).toEqual([]);
+    el.remove();
+  });
+
+  it("refetches the list when the tab becomes visible again", async () => {
+    const fake = createFake({ households: [HOME] });
+    const el = await mountWith(fake.hass);
+    fake.setHouseholdsSilently([HOME, CABIN]); // a push that never arrived
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settle(el);
+    expect(switcherOf(el)!.options.map((o) => o.value)).toEqual(["home1", "cabin1"]);
+    el.remove();
+  });
+
+  it("refetches the list when the websocket reconnects", async () => {
+    const fake = createFake({ households: [HOME] });
+    const el = await mountWith(fake.hass);
+    expect(fake.readyListenerCount()).toBe(1);
+    fake.setHouseholdsSilently([HOME, CABIN]);
+    fake.reconnect();
+    await settle(el);
+    expect(switcherOf(el)!.options).toHaveLength(2);
+    el.remove();
+    expect(fake.readyListenerCount()).toBe(0);
+  });
+
+  it("refetching an unchanged list changes nothing and writes nothing", async () => {
+    const fake = createFake({ households: [HOME, CABIN] });
+    const el = await mountWith(fake.hass);
+    const select = switcherOf(el);
+    const options = select!.options;
+    document.dispatchEvent(new Event("visibilitychange"));
+    fake.reconnect();
+    await settle(el);
+    expect(switcherOf(el)).toBe(select);
+    expect(switcherOf(el)!.options).toBe(options);
+    expect(el._activeId).toBe("home1");
+    expect(fake.inventorySubs()).toHaveLength(1);
+    expect(fake.ofType("frontend/set_user_data")).toEqual([]);
+    el.remove();
+  });
+
+  it("starts the live subscription again after a failed first attempt", async () => {
+    const fake = createFake({ households: [HOME], failHouseholdSubscribes: 1 });
+    const el = await mountWith(fake.hass);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settle(el);
+    fake.pushHouseholds([HOME, CABIN]);
+    await settle(el);
+    expect(switcherOf(el)).not.toBeNull();
+    el.remove();
+  });
+
   it("shows a rename without reloading", async () => {
     const fake = createFake({ households: [HOME, CABIN] });
     const el = await mountWith(fake.hass);
@@ -338,6 +402,122 @@ describe("view state per household", () => {
     const fake = createFake({ households: [HOME], failGetUserData: true });
     const el = await mountWith(fake.hass);
     expect(panelViewState.load("home1").search).toBe("legacy");
+    el.remove();
+  });
+});
+
+describe("household picker placement", () => {
+  const stubPhone = (matches: boolean) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: matches && query === PHONE_QUERY,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uses the same phone breakpoint as the styles", () => {
+    expect(panelStyles.cssText).toContain(`@media ${PHONE_QUERY}`);
+  });
+
+  it("decides header or row from phone, button count and width", () => {
+    expect(householdPlacement({ phone: true, buttons: 1, width: 2000 })).toBe("row");
+    expect(householdPlacement({ phone: false, buttons: 3, width: 0 })).toBe("header");
+    // Tablet: the narrow header has only "Add item" and the menu.
+    expect(householdPlacement({ phone: false, buttons: 1, width: 721 })).toBe("header");
+    // Desktop with Scan, Add from template, Add item.
+    expect(householdPlacement({ phone: false, buttons: 3, width: 900 })).toBe("header");
+    expect(householdPlacement({ phone: false, buttons: 3, width: 700 })).toBe("row");
+    // The extra restock button needs more room.
+    expect(householdPlacement({ phone: false, buttons: 4, width: 800 })).toBe("row");
+    expect(householdPlacement({ phone: false, buttons: 4, width: 900 })).toBe("header");
+  });
+
+  it("sits in the header after the logo on a wide screen, in a compact size", async () => {
+    stubPhone(false);
+    const fake = createFake({ households: [HOME, { ...CABIN, name: "A very long cabin name by the lake" }] });
+    const el = await mountWith(fake.hass);
+    const brand = el.shadowRoot!.querySelector('[slot="brand"].brand')!;
+    expect(brand.firstElementChild!.tagName).toBe("IMG");
+    const select = brand.querySelector("hpu-select")!;
+    expect(select).toBe(switcherOf(el));
+    expect(select.getAttribute("size")).toBe("sm");
+    expect(brand.querySelector(".household-switcher.compact")).not.toBeNull();
+    expect(el.shadowRoot!.querySelector("hpu-page > .household-switcher")).toBeNull();
+    // The full name of the household in use is the tooltip.
+    expect(select.getAttribute("title")).toBe("Home · Netherlands");
+    pickHousehold(el, "cabin1");
+    await settle(el);
+    expect(switcherOf(el)!.getAttribute("title")).toBe(
+      "A very long cabin name by the lake · Germany",
+    );
+    el.remove();
+  });
+
+  it("stays under the header, full width, on a phone", async () => {
+    stubPhone(true);
+    const fake = createFake({ households: [HOME, CABIN] });
+    const el = await mountWith(fake.hass);
+    expect(el.shadowRoot!.querySelector(".brand")).toBeNull();
+    expect(el.shadowRoot!.querySelector('img[slot="brand"]')).not.toBeNull();
+    const row = el.shadowRoot!.querySelector("hpu-page > .household-switcher")!;
+    expect(row.classList.contains("compact")).toBe(false);
+    expect(row.querySelector("hpu-select")!.getAttribute("size")).toBe("md");
+    el.remove();
+  });
+
+  it("moves under the header when the header would be too crowded, and back", async () => {
+    stubPhone(false);
+    let notify: (width: number) => void = () => undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private cb: (e: { contentRect: { width: number } }[]) => void;
+        constructor(cb: (e: { contentRect: { width: number } }[]) => void) {
+          this.cb = cb;
+        }
+        observe(target: Element) {
+          // Other components observe too; only the panel's own width matters here.
+          if (target.localName === "ready-home-panel") {
+            notify = (width) => this.cb([{ contentRect: { width } }]);
+          }
+        }
+        disconnect() {}
+      },
+    );
+    const fake = createFake({ households: [HOME, CABIN] });
+    const el = await mountWith(fake.hass);
+    notify(600);
+    await settle(el);
+    expect(el.shadowRoot!.querySelector(".brand .household-switcher")).toBeNull();
+    expect(el.shadowRoot!.querySelector("hpu-page > .household-switcher")).not.toBeNull();
+    notify(1200);
+    await settle(el);
+    expect(el.shadowRoot!.querySelector(".brand .household-switcher")).not.toBeNull();
+    // Moving it never switches household or writes anything.
+    expect(el._activeId).toBe("home1");
+    expect(fake.ofType("frontend/set_user_data")).toEqual([]);
+    el.remove();
+  });
+
+  it("is not shown with one household, in any placement", async () => {
+    stubPhone(false);
+    const fake = createFake({ households: [HOME] });
+    const el = await mountWith(fake.hass);
+    expect(el.shadowRoot!.querySelector(".household-switcher")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".brand")).toBeNull();
+    el.remove();
+  });
+
+  it("stays usable in the header when a household is pending or not loaded", async () => {
+    stubPhone(false);
+    const fake = createFake({
+      households: [{ ...HOME, setup_pending: true }, { ...CABIN, loaded: false }],
+    });
+    const el = await mountWith(fake.hass);
+    expect(el.shadowRoot!.querySelector(".brand .household-switcher")).not.toBeNull();
+    expect(switcherOf(el)!.options).toHaveLength(2);
     el.remove();
   });
 });

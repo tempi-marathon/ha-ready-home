@@ -65,6 +65,8 @@ export interface FakeOptions {
   failSetUserData?: boolean;
   /** Households whose data requests fail with this message. */
   failData?: Record<string, string>;
+  /** The first N households/subscribe calls fail. */
+  failHouseholdSubscribes?: number;
 }
 
 type Sub = { message: Record<string, unknown>; cb: (m: unknown) => void; closed: boolean };
@@ -74,6 +76,8 @@ export function createFake(opts: FakeOptions) {
   const subs: Sub[] = [];
   const userData = opts.userData ?? {};
   let households = [...opts.households];
+  let failSubscribes = opts.failHouseholdSubscribes ?? 0;
+  const readyListeners = new Set<() => void>();
 
   const hass = {
     states: {},
@@ -83,6 +87,12 @@ export function createFake(opts: FakeOptions) {
     callService: vi.fn(async () => undefined),
     localize: (key: string) => key,
     connection: {
+      addEventListener: (type: string, cb: () => void) => {
+        if (type === "ready") readyListeners.add(cb);
+      },
+      removeEventListener: (type: string, cb: () => void) => {
+        if (type === "ready") readyListeners.delete(cb);
+      },
       sendMessagePromise: async (msg: Record<string, unknown>) => {
         sent.push(msg);
         const entry = msg.config_entry_id as string | undefined;
@@ -109,6 +119,10 @@ export function createFake(opts: FakeOptions) {
         sent.push(message);
         const entry = message.config_entry_id as string | undefined;
         if (entry && opts.failData?.[entry]) throw new Error(opts.failData[entry]);
+        if (message.type === "ready_home/households/subscribe" && failSubscribes > 0) {
+          failSubscribes--;
+          throw new Error("not now");
+        }
         const sub: Sub = { message, cb, closed: false };
         subs.push(sub);
         if (message.type === "ready_home/households/subscribe") cb({ households });
@@ -127,6 +141,15 @@ export function createFake(opts: FakeOptions) {
     userData,
     ofType: (type: string) => sent.filter((m) => m.type === type),
     inventorySubs: () => subs.filter((s) => s.message.type === "ready_home/subscribe"),
+    /** The server list changes but nothing is pushed (a missed push). */
+    setHouseholdsSilently(next: HouseholdDto[]) {
+      households = [...next];
+    },
+    /** The websocket reconnected. */
+    reconnect() {
+      readyListeners.forEach((cb) => cb());
+    },
+    readyListenerCount: () => readyListeners.size,
     /** Households change on the server: everyone subscribed gets the new list. */
     pushHouseholds(next: HouseholdDto[]) {
       households = [...next];

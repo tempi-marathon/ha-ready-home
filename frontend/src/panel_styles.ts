@@ -39,6 +39,31 @@ export const panelStyles = css`
       flex: 0 1 20rem;
       min-width: 0;
     }
+    /* In the header, right after the logo: small, never taller than the header, and it is
+       the first thing to shrink (the long name is cut with an ellipsis, the full name is in
+       its tooltip) so the buttons on the right stay where they are. */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand .brand-logo {
+      flex: 0 1 auto;
+      min-width: 3rem;
+    }
+    .household-switcher.compact {
+      display: flex;
+      flex: 1 4 14rem;
+      min-width: 6rem;
+      max-width: 16rem;
+      margin: 0;
+      font-weight: normal;
+      white-space: normal;
+    }
+    .household-switcher.compact .household-select {
+      flex: 1 1 auto;
+    }
     .more {
       position: relative;
       flex-shrink: 0;
