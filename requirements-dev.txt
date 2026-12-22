@@ -6,3 +6,6 @@ aiohttp>=3.9
 # Real Home Assistant for config entry, migration and upgrade tests (dev only).
 # Pulls in homeassistant itself; it needs Python 3.14 (the minimum HA 2026.8.0 requires).
 pytest-homeassistant-custom-component>=0.13
+# habluetooth 10 dropped util.recover_adapter, which pytest-homeassistant-custom-component
+# still patches (every test errors at setup). 7.3.0 was the last known-good version.
+habluetooth<8
