@@ -14,6 +14,8 @@ from custom_components.ready_home.kit_templates import (
     list_kit_templates,
 )
 from custom_components.ready_home.models import (
+    ContentsUnit,
+    InventoryItem,
     InventoryUnit,
     ReadinessSettings,
 )
@@ -449,3 +451,92 @@ def test_template_listing_rows_gain_basis_sources_and_hint_only() -> None:
     assert row["hint"] is None
     assert {"key", "ignored", "name", "category", "desired_quantity", "quantity",
             "priority", "unit"} <= set(row)
+
+
+# --- existing stock covers part of the water/food/pet food targets -----------------------
+
+
+def _stock(name: str, quantity: float, category: str, **kw: Any) -> InventoryItem:
+    return InventoryItem(name=name, quantity=quantity, category=category, **kw)
+
+
+def test_empty_household_keeps_full_quantities() -> None:
+    a = answers(2, 1, pets=[DOG])
+    assert qty(plan_wizard(ReadinessSettings(), a, items=[]), "water_food", "drinking_water") == 19
+    assert qty(plan_wizard(ReadinessSettings(), a), "water_food", "drinking_water") == 19
+
+
+def test_existing_water_in_the_water_category_reduces_the_suggestion() -> None:
+    a = answers(2, 1, pets=[DOG])  # water target 28.5 L
+    bottled = _stock(
+        "Bottled water", 6, "Water", contents_per_unit=1.5, contents_unit=ContentsUnit.LITER
+    )
+    plan = plan_wizard(ReadinessSettings(), a, items=[bottled])
+    assert plan.on_hand.water_liters == 9.0
+    assert qty(plan, "water_food", "drinking_water") == math.ceil((28.5 - 9) / 1.5)  # 13
+    assert plan.targets.water_liters == pytest.approx(28.5)  # targets stay the full targets
+
+
+def test_fully_covered_water_and_food_rows_are_not_suggested() -> None:
+    a = answers(2)  # 18 L, 13,200 kcal
+    water = _stock("Water crates", 20, "Water", liters_per_unit=1.0)
+    food = _stock("Pasta and tins", 1, "Food", calories_per_unit=20000)
+    plan = plan_wizard(ReadinessSettings(), a, items=[water, food])
+    assert plan.row("water_food", "drinking_water") is None
+    assert plan.row("water_food", "food_ready_to_eat") is None
+    assert plan.row("go_bag", "whistle") is not None  # other rows unaffected
+
+
+def test_existing_food_and_pet_food_reduce_their_rows() -> None:
+    a = answers(2, pets=[DOG])  # food 13,200 kcal, pet food 600 g
+    food = _stock("Rice", 2, "Food", calories_per_unit=3000)
+    pet = _stock(
+        "Kibble", 1, "Pet food", contents_per_unit=1, contents_unit=ContentsUnit.KILOGRAM
+    )
+    plan = plan_wizard(ReadinessSettings(), a, items=[food, pet])
+    assert plan.on_hand.pet_food_g == 1000
+    assert qty(plan, "water_food", "food_ready_to_eat") == math.ceil((13200 - 6000) / 2000)
+    assert plan.row("pet_care", "pet_food") is None  # 1 kg covers 600 g
+
+
+def test_expired_and_zero_stock_do_not_count() -> None:
+    a = answers(2)
+    expired = _stock("Old water", 50, "Water", liters_per_unit=1.0, expiry_date="2001-01-01")
+    empty = _stock("Bottled water", 0, "Water", liters_per_unit=1.5)
+    plan = plan_wizard(ReadinessSettings(), a, items=[expired, empty])
+    assert qty(plan, "water_food", "drinking_water") == 12  # full 18 L
+    assert plan.on_hand.water_liters == 0
+
+
+def test_items_in_other_categories_do_not_cover_water() -> None:
+    a = answers(2)
+    other = _stock("Water filter", 5, "Tools", liters_per_unit=1.0)
+    plan = plan_wizard(ReadinessSettings(), a, items=[other])
+    assert qty(plan, "water_food", "drinking_water") == 12
+
+
+def test_legacy_items_without_optional_fields_do_not_crash() -> None:
+    legacy = InventoryItem.from_dict({"name": "Bottled water", "quantity": 3, "resource": "water"})
+    unmeasurable = InventoryItem.from_dict({"name": "Soup", "quantity": 4, "category": "Food"})
+    plan = plan_wizard(ReadinessSettings(), answers(2), items=[legacy, unmeasurable])
+    assert qty(plan, "water_food", "drinking_water") == 12  # unmeasurable stock adds nothing
+    assert qty(plan, "water_food", "food_ready_to_eat") == 7  # 13,200 kcal / 2,000
+
+
+def test_existing_name_is_still_skipped_by_name() -> None:
+    row_name = get_kit_template("water_food").items[0].name
+    plan = plan_wizard(
+        ReadinessSettings(), answers(2), items=[_stock(row_name, 1, "Water", liters_per_unit=1.5)]
+    )
+    assert plan.row("water_food", "drinking_water").exists is True
+    plan = plan_wizard(ReadinessSettings(), answers(2), existing_names=[row_name.upper()])
+    assert plan.row("water_food", "drinking_water").exists is True
+
+
+def test_preview_payload_reports_on_hand_and_new_hint_text() -> None:
+    water = _stock("Bottled water", 6, "Water", liters_per_unit=1.5)
+    payload = preview_payload(plan_wizard(ReadinessSettings(), answers(2), items=[water]))
+    assert payload["on_hand"] == {"water_liters": 9.0, "food_kcal": 0.0, "pet_food_g": 0.0}
+    meds = payload["texts"]["hint_meds"]
+    assert "duration" not in meds["en"].lower() and "duur" not in meds["nl"].lower()
+    assert "per household" in meds["en"].lower() and "per huishouden" in meds["nl"].lower()

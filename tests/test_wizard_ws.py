@@ -493,3 +493,36 @@ async def test_with_several_households_the_id_is_required_and_only_that_one_chan
     await _apply(hass, pending)
     assert _state(hass, done) == other_before
     assert len(_names(hass, pending)) == 5
+
+
+# --- existing stock and re-runs -------------------------------------------------------------------
+
+
+async def test_preview_scales_water_down_for_existing_stock_and_rerun_skips_names(
+    hass: HomeAssistant, done: MockConfigEntry
+) -> None:
+    store = _coordinator(hass, done).store
+    await store.async_add(
+        InventoryItem(
+            name="Bottled water", quantity=6, category="Water", liters_per_unit=1.5
+        )
+    )
+    answers_2 = {"counts": {"adults": 2}, "duration_hours": 72}
+    conn, _ = await _call(hass, ws.ws_wizard_preview, {"answers": answers_2})
+    payload = _result(conn)
+    rows = {r["key"]: r for t in payload["templates"] for r in t["items"]}
+    assert payload["on_hand"]["water_liters"] == 9.0
+    assert rows["drinking_water"]["desired_quantity"] == 6  # (18 - 9 L) / 1.5
+
+    msg = {
+        "config_entry_id": done.entry_id,
+        "answers": answers_2,
+        "selected": {"water_food": ["drinking_water"], "go_bag": ["whistle"]},
+        "ignored": {},
+    }
+    conn, _ = await _call(hass, ws.ws_wizard_apply, msg)
+    assert _result(conn)["added_count"] == 2
+    # run again: the names exist now, nothing is added
+    conn, _ = await _call(hass, ws.ws_wizard_apply, msg)
+    assert _result(conn)["added_count"] == 0 and _result(conn)["skipped_count"] == 2
+    assert len(store.items) == 3

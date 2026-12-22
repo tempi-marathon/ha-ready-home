@@ -9,7 +9,7 @@ the template rows from the household composition. Rules per row live on
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 from uuid import uuid4
@@ -70,6 +70,7 @@ from .models import (
     ReadinessSettings,
 )
 from .profiles import CountryProfile, profile_for
+from .readiness import assess
 
 COUNT_MIN = 0
 COUNT_MAX = 50
@@ -123,11 +124,8 @@ WIZARD_TEXTS: dict[str, dict[str, str]] = {
         ),
     },
     "hint_meds": {
-        "en": (
-            "Keep at least a supply for the chosen duration; adjust the number to your "
-            "household."
-        ),
-        "nl": "Houd minstens een voorraad voor de gekozen duur; pas het aantal aan.",
+        "en": "One set per household; adjust the number yourself.",
+        "nl": "Eén set per huishouden; pas het aantal zelf aan.",
     },
     "hint_bandages": {
         "en": "Usually already part of the first aid kit.",
@@ -307,8 +305,16 @@ def settings_for_answers(
         )
         for k in AGE_CATEGORIES
     )
+    pet_food_categories = base.pet_food_categories
+    if answers.pets and not pet_food_categories:
+        # Same seeding as ``first_run_options``, so stock already in "Pet food" counts.
+        taken = {c.strip().lower() for c in (*base.food_categories, *base.water_categories)}
+        pet_food_categories = tuple(
+            c for c in DEFAULT_PET_FOOD_CATEGORIES if c.strip().lower() not in taken
+        )
     return replace(
         base,
+        pet_food_categories=pet_food_categories,
         number_of_people=answers.people,
         duration_hours=answers.duration_hours,
         age_categories=categories,
@@ -398,6 +404,7 @@ class _Household:
     pets: int
     days: float
     targets: Targets
+    on_hand: Targets
     cash: Cash
     profile: CountryProfile
 
@@ -425,8 +432,23 @@ def targets_for(settings: ReadinessSettings) -> Targets:
     )
 
 
+def _on_hand(settings: ReadinessSettings, items: Sequence[InventoryItem]) -> Targets:
+    """What existing, non-expired stock already contributes, via the readiness code."""
+    if not items:
+        return Targets(0.0, 0.0, 0.0)
+    a = assess(list(items), settings)
+    return Targets(
+        water_liters=a.water_on_hand,
+        food_kcal=a.food_on_hand,
+        pet_food_g=a.pet_food_on_hand,
+    )
+
+
 def _household(
-    base: ReadinessSettings, answers: WizardAnswers, profile: CountryProfile
+    base: ReadinessSettings,
+    answers: WizardAnswers,
+    profile: CountryProfile,
+    items: Sequence[InventoryItem] = (),
 ) -> _Household:
     settings = settings_for_answers(base, answers)
     c = answers.counts
@@ -438,13 +460,17 @@ def _household(
         pets=len(answers.pets),
         days=answers.duration_hours / 24.0,
         targets=targets_for(settings),
+        on_hand=_on_hand(settings, items),
         cash=cash_for(c, profile),
         profile=profile,
     )
 
 
-def _pack_count(target: float, item: KitTemplateItem) -> int:
-    return _ceil(target / item.pack_size) if item.pack_size else 0
+def _pack_count(target: float, on_hand: float, item: KitTemplateItem) -> int:
+    """Packs still needed: the target minus what existing stock already covers."""
+    if not item.pack_size:
+        return 0
+    return _ceil(max(0.0, target - on_hand) / item.pack_size)
 
 
 def scaled_quantity(item: KitTemplateItem, h: _Household) -> int:
@@ -469,11 +495,11 @@ def scaled_quantity(item: KitTemplateItem, h: _Household) -> int:
     if scale == SCALE_PER_PET:
         return h.pets
     if scale == SCALE_TARGET_WATER:
-        return _pack_count(h.targets.water_liters, item)
+        return _pack_count(h.targets.water_liters, h.on_hand.water_liters, item)
     if scale == SCALE_TARGET_FOOD:
-        return _pack_count(h.targets.food_kcal, item)
+        return _pack_count(h.targets.food_kcal, h.on_hand.food_kcal, item)
     if scale == SCALE_TARGET_PET_FOOD:
-        return _pack_count(h.targets.pet_food_g, item)
+        return _pack_count(h.targets.pet_food_g, h.on_hand.pet_food_g, item)
     if scale == SCALE_CASH:
         return h.cash.amount
     raise ValueError(f"Unknown scale: {scale}")
@@ -511,6 +537,7 @@ class WizardPlan:
     cash: Cash
     rows: tuple[PlanRow, ...]
     default_duration_hours: int = 72
+    on_hand: Targets = Targets(0.0, 0.0, 0.0)
 
     def templates(self) -> list[tuple[KitTemplate, list[PlanRow]]]:
         """Rows grouped by template in template order; templates without rows left out."""
@@ -535,17 +562,20 @@ def plan_wizard(
     country: str | None = None,
     ignored: Mapping[str, Iterable[str]] | None = None,
     existing_names: Iterable[str] = (),
+    items: Sequence[InventoryItem] = (),
 ) -> WizardPlan:
     """Scale every wizard row to the answers (read-only).
 
     Superseded rows (``cash_small_bills``), rows that do not apply (baby or pet rows
     without babies or pets) and rows that would be 0 are left out. ``ignored`` are the
     household's stored ignores by key; ``existing_names`` the current item names.
+    ``items`` (the household's inventory) also lets water, food and pet food rows shrink
+    to the part of the target that existing stock does not cover yet (0 = left out).
     """
     profile = profile_for(country)
-    h = _household(base, answers, profile)
+    h = _household(base, answers, profile, items)
     ignored_keys = {tid: set(keys) for tid, keys in (ignored or {}).items()}
-    names = {normalize_item_name(n) for n in existing_names}
+    names = {normalize_item_name(n) for n in (*existing_names, *(i.name for i in items))}
     rows: list[PlanRow] = []
     for template in KIT_TEMPLATES:
         for item in template.items:
@@ -568,6 +598,7 @@ def plan_wizard(
         cash=h.cash,
         rows=tuple(rows),
         default_duration_hours=profile.default_duration_hours,
+        on_hand=h.on_hand,
     )
 
 
@@ -599,6 +630,11 @@ def preview_payload(plan: WizardPlan) -> dict[str, Any]:
             "water_liters": plan.targets.water_liters,
             "food_kcal": plan.targets.food_kcal,
             "pet_food_g": plan.targets.pet_food_g,
+        },
+        "on_hand": {
+            "water_liters": plan.on_hand.water_liters,
+            "food_kcal": plan.on_hand.food_kcal,
+            "pet_food_g": plan.on_hand.pet_food_g,
         },
         "templates": [
             {"id": t.id, "name": t.name, "items": [row_to_dict(r) for r in rows]}

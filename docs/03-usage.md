@@ -39,7 +39,7 @@ With one household the panel looks exactly as it always did. Once you add a seco
 
 Every template row is marked with where its quantity comes from: **Official advice** (a public source gives that quantity: 72 hours as the minimum, 3 litres of water per person per day, EUR 70 cash per adult and EUR 30 per child) or **Our suggestion** (ours, change it freely), plus the sources that list the item. See [9. Preparedness sources](09-preparedness-sources.md); this is generic guidance, not medical advice. Check your kit every 6 months.
 
-- **Water and food** rows follow your readiness targets: the water row is the water target in 1.5 litre bottles, the food row is the food target in packs of about 2,000 kcal.
+- **Water and food** rows follow your readiness targets: the water row is the water target in 1.5 litre bottles, the food row is the food target in packs of about 2,000 kcal. Water, food and pet food you already have (in the water, food or pet food categories, not expired) is subtracted, so a household that already has enough gets no such row, and one that has some gets a smaller quantity.
 - **Emergency cash** is counted in euros, per household (adults and seniors, babies and toddlers count as children). It replaces the older **Cash (small bills)** row in suggestions; that row still exists in the go-bag template and in inventories that already have it.
 - **Baby care** and **Pet care** rows are only suggested when the household has babies or toddlers, or pets.
 - The setup wizard scales quantities to the household. Added items start at quantity 0, and items that already exist (same name) or that you ignored are skipped.

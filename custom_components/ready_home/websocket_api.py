@@ -440,7 +440,7 @@ def _wizard_plan(
         parsed,
         country=base.country,
         ignored=store.ignored_template_items,
-        existing_names=[i.name for i in store.items],
+        items=store.items,
     )
     return parsed, plan
 
