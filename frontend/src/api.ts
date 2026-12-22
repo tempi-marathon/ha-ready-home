@@ -83,6 +83,16 @@ export interface SettingsDto {
   country?: string;
 }
 
+/** One household (config entry), as sent by `ready_home/households/list`. */
+export interface HouseholdDto {
+  config_entry_id: string;
+  name: string;
+  /** ISO code from the supported list or "OTHER". */
+  country?: string;
+  setup_pending?: boolean;
+  loaded?: boolean;
+}
+
 export interface PetDto {
   id: string;
   name: string;
@@ -124,27 +134,44 @@ export interface KitTemplateDto {
   }>;
 }
 
-export async function listItems(hass: HomeAssistant): Promise<Snapshot> {
-  return hass.connection.sendMessagePromise<Snapshot>({
-    type: "ready_home/items/list",
-  });
+/** Websocket command with the household added when one is known. */
+function forHousehold<T extends Record<string, unknown>>(
+  message: T,
+  configEntryId?: string | null,
+): T & { config_entry_id?: string } {
+  return configEntryId ? { ...message, config_entry_id: configEntryId } : message;
 }
 
-export async function getSettings(hass: HomeAssistant): Promise<SettingsDto> {
-  return hass.connection.sendMessagePromise<SettingsDto>({
-    type: "ready_home/settings",
-  });
+export async function listItems(
+  hass: HomeAssistant,
+  configEntryId?: string | null,
+): Promise<Snapshot> {
+  return hass.connection.sendMessagePromise<Snapshot>(
+    forHousehold({ type: "ready_home/items/list" }, configEntryId),
+  );
+}
+
+export async function getSettings(
+  hass: HomeAssistant,
+  configEntryId?: string | null,
+): Promise<SettingsDto> {
+  return hass.connection.sendMessagePromise<SettingsDto>(
+    forHousehold({ type: "ready_home/settings" }, configEntryId),
+  );
 }
 
 export async function subscribeInventory(
   hass: HomeAssistant,
   callback: (snapshot: Snapshot) => void,
+  configEntryId?: string | null,
 ): Promise<() => void> {
-  return hass.connection.subscribeMessage<Snapshot>(callback, {
-    type: "ready_home/subscribe",
-  });
+  return hass.connection.subscribeMessage<Snapshot>(
+    callback,
+    forHousehold({ type: "ready_home/subscribe" }, configEntryId),
+  );
 }
 
+/** The barcode lookup does not depend on a household and takes no household id. */
 export async function lookupBarcode(
   hass: HomeAssistant,
   barcode: string,
@@ -169,22 +196,101 @@ export async function setKitTemplateItemsIgnored(
   templateId: string,
   itemKeys: string[],
   ignored: boolean,
+  configEntryId?: string | null,
 ): Promise<void> {
-  await hass.connection.sendMessagePromise({
-    type: "ready_home/kit_templates/set_ignored",
-    template_id: templateId,
-    item_keys: itemKeys,
-    ignored,
-  });
+  await hass.connection.sendMessagePromise(
+    forHousehold(
+      {
+        type: "ready_home/kit_templates/set_ignored",
+        template_id: templateId,
+        item_keys: itemKeys,
+        ignored,
+      },
+      configEntryId,
+    ),
+  );
 }
 
 export async function listKitTemplates(
   hass: HomeAssistant,
+  configEntryId?: string | null,
 ): Promise<KitTemplateDto[]> {
   const result = await hass.connection.sendMessagePromise<{
     templates: KitTemplateDto[];
-  }>({
-    type: "ready_home/kit_templates/list",
-  });
+  }>(forHousehold({ type: "ready_home/kit_templates/list" }, configEntryId));
   return result.templates;
+}
+
+/** Households that are valid in a pushed or returned payload; anything else is dropped. */
+export function parseHouseholds(raw: unknown): HouseholdDto[] | null {
+  const list = (raw as { households?: unknown } | null | undefined)?.households;
+  if (!Array.isArray(list)) return null;
+  return list.filter(
+    (h): h is HouseholdDto =>
+      !!h &&
+      typeof (h as HouseholdDto).config_entry_id === "string" &&
+      typeof (h as HouseholdDto).name === "string",
+  );
+}
+
+/** All households, default first. `null` when the backend does not answer with a list. */
+export async function listHouseholds(
+  hass: HomeAssistant,
+): Promise<HouseholdDto[] | null> {
+  return parseHouseholds(
+    await hass.connection.sendMessagePromise({ type: "ready_home/households/list" }),
+  );
+}
+
+/** Live list of households; the callback also gets the current list right away. */
+export async function subscribeHouseholds(
+  hass: HomeAssistant,
+  callback: (households: HouseholdDto[]) => void,
+): Promise<() => void> {
+  return hass.connection.subscribeMessage<unknown>(
+    (message) => {
+      const list = parseHouseholds(message);
+      if (list) callback(list);
+    },
+    { type: "ready_home/households/subscribe" },
+  );
+}
+
+/** Home Assistant frontend user data key holding the active household. */
+export const USER_DATA_KEY = "ready_home";
+
+/**
+ * The household this user last chose, stored on the server per Home Assistant user.
+ * Returns `null` when nothing valid is stored; never throws.
+ */
+export async function getActiveHousehold(
+  hass: HomeAssistant,
+): Promise<string | null> {
+  try {
+    const result = await hass.connection.sendMessagePromise<{ value?: unknown } | null>({
+      type: "frontend/get_user_data",
+      key: USER_DATA_KEY,
+    });
+    const id = (result?.value as { household?: unknown } | null | undefined)?.household;
+    return typeof id === "string" && id ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remember the user's choice on the server; a failure only means it is not remembered. */
+export async function setActiveHousehold(
+  hass: HomeAssistant,
+  configEntryId: string,
+): Promise<boolean> {
+  try {
+    await hass.connection.sendMessagePromise({
+      type: "frontend/set_user_data",
+      key: USER_DATA_KEY,
+      value: { household: configEntryId },
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }

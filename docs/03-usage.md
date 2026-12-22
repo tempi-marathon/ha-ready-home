@@ -15,13 +15,25 @@ The panel shows:
   - The Readiness, Water, Food, Pet food and Completeness dialogs end with a short note on where the underlying settings are changed (the integration's **Configure** menu: **Readiness targets**, **Pets**, **Locations and categories**). Administrators also get a link to the Ready Home integration page; other users are told to ask an administrator
 - Search, sort, and filters: type in the search field, or open **Filters** to pick one or more statuses (expired, expiring, low stock, each with a count; items matching any of them are shown), a location, category or readiness, then press **Apply**. The location and category lists can be searched by typing. Escape, the close button or a click outside discards the choices, and **Reset** clears them. The filter button shows how many filters are active.
 - Full inventory list with edit / remove. Removing an item asks for confirmation in a dialog that follows your Home Assistant theme, and saving, removing or sending the restock list shows a short message at the bottom of the screen. Dialogs close with Escape or their close button; the item form ignores clicks outside it so typed values are not lost. Select a row to open the item. In a narrow window, or on a phone, each row becomes a card that shows the same details with labels. The expiry date is plain text; the status badge shows whether an item is expired, expiring or low
-- **Add from template** (admins) for first-aid / go-bag / tools checklists. Each template shows how many items are missing and an expandable list of them with checkboxes (all checked by default, plus select all). Only checked items are added. **Ignore** (next to an item) hides a template item you do not want: it is no longer suggested or pre-selected, now or later. Each template then shows **Show ignored (n)**, where **Restore** brings an item back. Ignoring is saved per Ready Home profile, never changes items already in your inventory, and is remembered by a stable item key, so it keeps working in English and Dutch and if an item is ever reworded. Only admins can ignore or restore
+- **Add from template** (admins) for first-aid / go-bag / tools checklists. Each template shows how many items are missing and an expandable list of them with checkboxes (all checked by default, plus select all). Only checked items are added. **Ignore** (next to an item) hides a template item you do not want: it is no longer suggested or pre-selected, now or later. Each template then shows **Show ignored (n)**, where **Restore** brings an item back. Ignoring is saved per household, never changes items already in your inventory, and is remembered by a stable item key, so it keeps working in English and Dutch and if an item is ever reworded. Only admins can ignore or restore
 
 On a phone, the header shows **Add item** and a **⋮** (More actions) button. **Scan**, **Add from template** and **Push restock list** (when a restock list is set up) are in that menu. On wider screens they are separate buttons.
 
 ![Desktop panel](images/panel-desktop.png)
 
 ![Mobile panel](images/panel-mobile.png)
+
+## Several households
+
+With one household the panel looks exactly as it always did. Once you add a second Ready Home (**Settings → Devices & services → Add integration**, see [Configuration](02-configuration.md)), a **Household** picker appears at the top of the panel, above the readiness cards. Each entry shows the household's name and country. On a phone it spans the full width.
+
+- Everything below the picker belongs to the household you picked: readiness, the item list, templates, ignored template items, the restock list and every action (add, edit, remove, apply a template, push the restock list). Switching closes any open dialog, clears the old figures at once and shows the other household's data; nothing from the previous household stays on screen.
+- **Your choice is remembered per Home Assistant user, on the server.** You see the same household on every phone, tablet and computer you use, and other people keep their own choice. It is stored in Home Assistant's own per-user data and only written when you switch.
+- Before you have ever switched you see the default household: the one that existed before several households were possible (or, if that one was deleted, the oldest remaining household).
+- If the household you last used is deleted, the panel shows the default household and does not change your saved choice. If a household is added, renamed or removed while the panel is open, the picker updates without a reload.
+- Filters, search and sort are remembered separately for each household. The filters you had before this feature stay with your original household.
+- The picker is always available, also when a household cannot be loaded: choose another one to carry on. If remembering your choice fails (for example Home Assistant cannot save it), the switch still works and you see the default household next time.
+- Everyone can view and switch households. Adding, editing, removing, templates and importing are still limited to administrators.
 
 ## Add and edit items
 
