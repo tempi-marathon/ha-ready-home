@@ -51,7 +51,7 @@
       },
       "targets": {
         "title": "Readiness targets",
-        "description": "People per age category and their daily needs. Defaults follow Voedingscentrum.nl (light activity) and can be changed. Totals are the sum over all categories.\n\nAdults {adults}, Children {children}, Babies and toddlers {babies_toddlers}, Seniors {seniors} · {hours} h",
+        "description": "People per age category and their daily needs. Editable defaults per age category, based on average needs at a light activity level. Totals are the sum over all categories.\n\nAdults {adults}, Children {children}, Babies and toddlers {babies_toddlers}, Seniors {seniors} · {hours} h",
         "menu_options": {
           "targets_adults": "Adults (18–69)",
           "targets_children": "Children (4–17)",

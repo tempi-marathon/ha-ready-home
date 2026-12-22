@@ -38,6 +38,10 @@ Diagnostic attributes (people, duration, targets, totals) are also available on 
 
 ![Diagnostics](images/ha-diagnostics.png)
 
+### Households waiting for setup
+
+A household that is still set up pending (waiting for the panel's setup wizard) already has all its entities from the moment it is created. Until the wizard is applied or skipped it has no people configured, so there are no targets: the readiness sensors (`readiness`, `water_readiness`, `food_readiness`) report `unknown` with the attribute `needs_people_count: true` (the overall readiness is 0 %), and the inventory sensors show an empty inventory. They fill in as soon as the household has people. Households that existed before this release are never pending.
+
 ### Needs-attention (problem) attributes
 
 | Attribute | Meaning |

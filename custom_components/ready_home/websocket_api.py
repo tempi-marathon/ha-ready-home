@@ -16,7 +16,12 @@ from .auth import async_require_admin_or_automation
 from .barcode import BarcodeLookupError, BarcodeRateLimitError, lookup_product
 from .clock import local_today
 from .completeness import completeness_ws_dict
-from .const import ATTR_CONFIG_ENTRY_ID, DOMAIN, SIGNAL_HOUSEHOLDS_CHANGED
+from .const import (
+    ATTR_CONFIG_ENTRY_ID,
+    CONF_SETUP_PENDING,
+    DOMAIN,
+    SIGNAL_HOUSEHOLDS_CHANGED,
+)
 from .coordinator import ReadyHomeCoordinator, ReadyHomeData
 from .helpers import (
     HouseholdError,
@@ -33,6 +38,15 @@ from .kit_templates import (
 from .models import ReadinessAssessment, ReadinessSettings
 from .readiness import assess
 from .services import required_barcode
+from .wizard import (
+    WizardError,
+    first_run_options,
+    parse_answers,
+    parse_key_mapping,
+    plan_apply,
+    plan_wizard,
+    preview_payload,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -414,6 +428,175 @@ async def ws_kit_templates_set_ignored(
     )
 
 
+def _wizard_plan(
+    coordinator: ReadyHomeCoordinator, answers: Any, options: dict[str, Any]
+):
+    """Validated answers and the plan for a household (raises ``WizardError``)."""
+    parsed = parse_answers(answers)
+    base = ReadinessSettings.from_options(options)
+    store = coordinator.store
+    plan = plan_wizard(
+        base,
+        parsed,
+        country=base.country,
+        ignored=store.ignored_template_items,
+        items=store.items,
+    )
+    return parsed, plan
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/wizard/preview",
+        vol.Required("answers"): dict,
+        **_OPTIONAL_ENTRY,
+    }
+)
+@websocket_api.async_response
+async def ws_wizard_preview(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Scaled suggestions for the answers; read-only, any user."""
+    coordinator = _coordinator(hass, connection, msg)
+    if coordinator is None:
+        return
+    entry = coordinator.config_entry
+    options = dict(entry.options) if entry is not None else {}
+    try:
+        _, plan = _wizard_plan(coordinator, msg["answers"], options)
+    except WizardError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"], preview_payload(plan))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/wizard/apply",
+        vol.Required("answers"): dict,
+        vol.Optional("selected", default=dict): dict,
+        vol.Optional("ignored", default=dict): dict,
+        **_OPTIONAL_ENTRY,
+    }
+)
+@websocket_api.async_response
+async def ws_wizard_apply(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Add the chosen rows and ignores in one atomic step (admin or automation).
+
+    Validation (including the inventory cap) happens before anything changes. A
+    pending household also saves composition, duration and pets and leaves setup
+    pending in one options update; a household that is already set up never gets its
+    settings changed. On any failure the store is restored and nothing changes.
+    """
+    try:
+        await async_require_admin_or_automation(hass, connection.user.id)
+    except Unauthorized:
+        connection.send_error(msg["id"], "unauthorized", "Unauthorized")
+        return
+    try:
+        selected = parse_key_mapping(msg["selected"], "selected")
+        ignored = parse_key_mapping(msg["ignored"], "ignored")
+        parse_answers(msg["answers"])
+    except WizardError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    coordinator = _coordinator(hass, connection, msg)
+    if coordinator is None:
+        return
+    entry = coordinator.config_entry
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "Household is not loaded")
+        return
+    async with coordinator.wizard_lock:
+        original_options = dict(entry.options)
+        pending = original_options.get(CONF_SETUP_PENDING) is True
+        store = coordinator.store
+        try:
+            answers, plan = _wizard_plan(coordinator, msg["answers"], original_options)
+            apply = plan_apply(
+                plan,
+                selected,
+                ignored,
+                stored_ignored=store.ignored_template_items,
+                item_count=len(store.items),
+            )
+        except WizardError as err:
+            connection.send_error(msg["id"], err.code, str(err))
+            return
+        snapshot: dict[str, Any] | None = None
+        try:
+            snapshot = await store.async_apply_wizard(
+                apply.items, apply.ignore_add, apply.ignore_remove
+            )
+            if pending:
+                hass.config_entries.async_update_entry(
+                    entry, options=first_run_options(original_options, answers)
+                )
+        except Exception:  # noqa: BLE001 - roll back, whatever went wrong
+            _LOGGER.exception("Wizard apply failed for entry %s", entry.entry_id)
+            await _rollback_wizard(hass, entry, store, snapshot, original_options)
+            connection.send_error(
+                msg["id"], "apply_failed", "Could not apply; nothing was changed"
+            )
+            return
+    connection.send_result(
+        msg["id"],
+        {
+            "added_count": len(apply.items),
+            "skipped_count": apply.skipped_count,
+            "ignored_count": apply.ignored_count,
+            "setup_pending": False,
+        },
+    )
+
+
+async def _rollback_wizard(
+    hass: HomeAssistant,
+    entry: Any,
+    store: Any,
+    snapshot: dict[str, Any] | None,
+    original_options: dict[str, Any],
+) -> None:
+    """Undo a failed apply: options first (if touched), then the store."""
+    try:
+        if dict(entry.options) != original_options:
+            hass.config_entries.async_update_entry(entry, options=original_options)
+        if snapshot is not None:
+            await store.async_restore(snapshot)
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Could not roll back the wizard for entry %s", entry.entry_id)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/wizard/complete", **_OPTIONAL_ENTRY}
+)
+@websocket_api.async_response
+async def ws_wizard_complete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Mark setup done without creating anything (Skip); idempotent."""
+    try:
+        await async_require_admin_or_automation(hass, connection.user.id)
+    except Unauthorized:
+        connection.send_error(msg["id"], "unauthorized", "Unauthorized")
+        return
+    coordinator = _coordinator(hass, connection, msg)
+    if coordinator is None:
+        return
+    entry = coordinator.config_entry
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "Household is not loaded")
+        return
+    async with coordinator.wizard_lock:
+        if entry.options.get(CONF_SETUP_PENDING) is True:
+            options = dict(entry.options)
+            options.pop(CONF_SETUP_PENDING, None)
+            hass.config_entries.async_update_entry(entry, options=options)
+    connection.send_result(msg["id"], {"setup_pending": False})
+
+
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
     """Register websocket commands once."""
@@ -428,4 +611,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_barcode_lookup)
     websocket_api.async_register_command(hass, ws_kit_templates_list)
     websocket_api.async_register_command(hass, ws_kit_templates_set_ignored)
+    websocket_api.async_register_command(hass, ws_wizard_preview)
+    websocket_api.async_register_command(hass, ws_wizard_apply)
+    websocket_api.async_register_command(hass, ws_wizard_complete)
     hass.data[key] = True

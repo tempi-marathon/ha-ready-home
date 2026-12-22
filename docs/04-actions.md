@@ -122,7 +122,7 @@ data:
 
 ## Apply a kit template
 
-Adds checklist items from a built-in template (`first_aid`, `go_bag`, `basic_tools`). Existing names (case-insensitive) are skipped; new items start at quantity `0` with a `desired_quantity`.
+Adds checklist items from a built-in template (`first_aid`, `go_bag`, `basic_tools`, `water_food`, `hygiene_warmth`, `baby_care`, `pet_care`; see [Kit templates](#kit-templates)). Existing names (case-insensitive) are skipped; new items start at quantity `0` with a `desired_quantity`.
 
 ```yaml
 action: ready_home.apply_kit_template
@@ -181,9 +181,37 @@ Every imported item is checked like an `add_item` call: `name` is required (up t
 
 The panel uses two websocket commands (admin only for writes): `ready_home/kit_templates/list` (optional `config_entry_id`; each item has a stable `key` and an `ignored` flag) and `ready_home/kit_templates/set_ignored` with `template_id`, `item_keys` (at most 100 keys of up to 100 characters, each belonging to the template), `ignored` (`true` to ignore, `false` to restore) and optional `config_entry_id`. Unknown templates or names are rejected and nothing changes.
 
+## Kit templates
+
+Built-in templates (keys never change; new templates and rows are only ever added):
+
+| Template | Items | Notes |
+|----------|-------|-------|
+| `first_aid` | 6 | unchanged keys and names |
+| `go_bag` | 12 | adds `emergency_cash`, `spare_keys`, `phone_list_paper`, `go_bag_backpack`, `foldable_jerrycan` |
+| `basic_tools` | 7 | adds `basic_hand_tools`, `camping_stove` |
+| `water_food` | 2 | `drinking_water` (1.5 L bottles), `food_ready_to_eat` (packs of about 2,000 kcal) |
+| `hygiene_warmth` | 11 | toilet paper, wet wipes, hygiene, blankets, power bank, light |
+| `baby_care` | 5 | formula, diapers, wipes, cream, pain reliever |
+| `pet_care` | 5 | pet food, carrier/leash, waste bags, medication, records |
+
+`emergency_cash` is counted in euros (the quantity is the amount, the unit stays `piece`). The old `cash_small_bills` row stays in `go_bag`, in this action and in existing inventories, but the setup wizard no longer suggests it. Priorities of a few existing rows were adjusted; this only affects items you add afterwards, never what is already stored.
+
+`apply_kit_template` adds each row with its fixed starting quantity; the wizard below scales the quantities to your household. Each row also carries `basis` (`official` or `suggestion`), `sources` (ids listed in [9. Preparedness sources](09-preparedness-sources.md)) and an optional `hint` key in the `ready_home/kit_templates/list` result.
+
+## Setup wizard (websocket)
+
+Three commands serve the panel's setup wizard. All take an optional `config_entry_id` (required with several households) and use the household's own targets; the wizard has no formulas of its own.
+
+**`ready_home/wizard/preview`** (any user, read-only). In: `answers` = `{ counts: { adults, children, babies_toddlers, seniors }, duration_hours, pets: [{ name, type, food_grams_per_day, water_liters_per_day }] }`. Each count is 0 to 50 with at least one person in total; `duration_hours` is 24 to 720 (presets 72, 168, 336, 720). Out: `targets` (`water_liters`, `food_kcal`, `pet_food_g`), `on_hand` (the part of those targets that existing, non-expired stock already covers, counted with the household's category mapping), `templates` (each with `id`, `name` and `items`: `key`, `name`, `category`, `desired_quantity`, `priority`, `unit`, `ignored`, `exists`, `basis`, `sources`, `hint`), `cash` (`amount`, `currency`), `default_duration_hours`, `duration_note` and `texts` (the en/nl text of every hint key and note in the result). Baby rows only appear with babies or toddlers, pet rows only with pets, and `cash_small_bills` never appears. The water, food and pet food rows are sized to what is still missing (target minus `on_hand`) and are left out when existing stock already covers the target. Ignored rows are included with `ignored: true`; rows whose name already exists have `exists: true`.
+
+**`ready_home/wizard/apply`** (admin or automation). In: `answers`, `selected` = `{ template_id: [item key] }` and `ignored` = `{ template_id: [item key] }`. Selected rows are added with the scaled quantity and zero stock (an existing name is skipped; a selected row that was ignored is added and its ignore is lifted). Ignored keys are added to the household's ignores. Out: `added_count`, `skipped_count`, `ignored_count` (keys newly ignored) and `setup_pending: false`. Apply is atomic: everything is checked first (including the 2000 item limit), items, ignores and, on the first run, settings change together, or nothing changes at all. Errors: `unauthorized`, `invalid_format`, `inventory_full`, `apply_failed` (nothing changed; a pending household stays pending). On the **first run** of a household that is still set up pending, apply also saves the composition, duration and pets as the household's settings and ends the pending state. On every later run it **never** saves settings: the answers only scale the suggestions.
+
+**`ready_home/wizard/complete`** (admin or automation). Marks a pending household as set up without creating anything (Skip). Repeating it is harmless. Out: `{ setup_pending: false }`.
+
 ## Settings (websocket)
 
-The panel reads the household's settings with the `ready_home/settings` websocket command (`config_entry_id` is optional with one household and required with several); the same object is the `settings` part of every `ready_home/subscribe` snapshot. Besides the readiness targets and lists it carries `country`: the household's country code from the supported list (two-letter ISO code, or `OTHER`). Households that existed before countries report `NL`. It also carries `config_entry_id`, `household_name` and `setup_pending` (always `false` for households created before this release). The fields are additive; older panels ignore them.
+The panel reads the household's settings with the `ready_home/settings` websocket command (`config_entry_id` is optional with one household and required with several); the same object is the `settings` part of every `ready_home/subscribe` snapshot. Besides the readiness targets and lists it carries `country`: the household's country code from the supported list (two-letter ISO code, or `OTHER`). Households that existed before countries report `NL`. It also carries `config_entry_id`, `household_name` and `setup_pending` (always `false` for households created before this release). The fields are additive; older panels ignore them. `ready_home/households/list` reports `setup_pending` per household too.
 
 ---
 

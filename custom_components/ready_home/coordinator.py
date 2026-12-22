@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime
 from typing import Any
@@ -81,6 +82,8 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
         self.entry_id: str | None = None
         self.config_entry: Any | None = None
         self.update_context: Context | None = None
+        # Serializes wizard apply/complete so two tabs cannot interleave.
+        self.wizard_lock = asyncio.Lock()
         self._unsub_daily: CALLBACK_TYPE | None = None
         self._unsub_store: CALLBACK_TYPE | None = None
 

@@ -51,7 +51,7 @@
       },
       "targets": {
         "title": "Paraatheidsdoelen",
-        "description": "Personen per leeftijdscategorie en hun dagelijkse behoefte. Standaardwaarden volgen Voedingscentrum.nl (lichte activiteit) en zijn aanpasbaar. Totalen zijn de som over alle categorieën.\n\nVolwassenen {adults}, Kinderen {children}, Baby’s en peuters {babies_toddlers}, Ouderen {seniors} · {hours} u",
+        "description": "Personen per leeftijdscategorie en hun dagelijkse behoefte. Aanpasbare standaardwaarden per leeftijdscategorie, gebaseerd op gemiddelde behoeften bij een licht activiteitsniveau. Totalen zijn de som over alle categorieën.\n\nVolwassenen {adults}, Kinderen {children}, Baby’s en peuters {babies_toddlers}, Ouderen {seniors} · {hours} u",
         "menu_options": {
           "targets_adults": "Volwassenen (18–69)",
           "targets_children": "Kinderen (4–17)",

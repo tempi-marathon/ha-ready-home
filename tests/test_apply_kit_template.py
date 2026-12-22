@@ -94,3 +94,50 @@ async def test_all_items_are_added_with_a_single_store_call() -> None:
     await async_apply_kit_template(coordinator, template, None)
     coordinator.store.async_add_many.assert_awaited_once()
     coordinator.store.async_add.assert_not_awaited()
+
+
+# --- backward compatibility with the wizard templates (slice D) ---------------------------
+
+
+async def test_service_still_adds_cash_small_bills_with_its_old_quantity() -> None:
+    template = get_kit_template("go_bag")
+    coordinator = _coordinator()
+    result = await async_apply_kit_template(coordinator, template, ["Cash (small bills)"])
+    assert result["added_count"] == 1
+    item = coordinator.store.items[0]
+    assert (item.name, item.desired_quantity, item.quantity) == ("Cash (small bills)", 1, 0)
+    assert item.category == "Other"
+
+
+async def test_service_adds_every_row_of_the_new_templates_with_zero_stock() -> None:
+    for template_id in ("water_food", "hygiene_warmth", "baby_care", "pet_care"):
+        template = get_kit_template(template_id)
+        coordinator = _coordinator()
+        result = await async_apply_kit_template(coordinator, template, None)
+        assert result["added_count"] == len(template.items)
+        assert all(i.quantity == 0 and i.desired_quantity >= 1 for i in coordinator.store.items)
+
+
+async def test_service_respects_ignored_keys_of_new_rows_and_explicit_keys_win() -> None:
+    template = get_kit_template("go_bag")
+    coordinator = _coordinator()
+    coordinator.store.ignored_template_items = {"go_bag": ["spare_keys", "emergency_cash"]}
+    result = await async_apply_kit_template(coordinator, template, None)
+    names = {i["name"] for i in result["added"]}
+    assert "Spare keys" not in names and "Emergency cash (EUR, small notes)" not in names
+    assert result["ignored_count"] == 2
+    explicit = _coordinator()
+    explicit.store.ignored_template_items = {"go_bag": ["spare_keys"]}
+    result = await async_apply_kit_template(
+        explicit, template, None, item_keys=["spare_keys"]
+    )
+    assert [i["name"] for i in result["added"]] == ["Spare keys"]
+
+
+async def test_existing_priorities_changed_only_for_items_added_afterwards() -> None:
+    template = get_kit_template("first_aid")
+    stored = InventoryItem(name="Pain relievers", quantity=1, priority="essential")
+    coordinator = _coordinator([stored])
+    result = await async_apply_kit_template(coordinator, template, ["Pain relievers"])
+    assert result["skipped"] == ["Pain relievers"]
+    assert coordinator.store.items == [stored]  # stored inventory is never changed
