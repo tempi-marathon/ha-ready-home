@@ -6,9 +6,10 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from .const import DOMAIN, PLATFORMS
+from .const import DOMAIN, PLATFORMS, SIGNAL_HOUSEHOLDS_CHANGED
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -149,17 +150,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
-    async_register_services(hass)
+    try:
+        async_register_services(hass)
 
-    from .panel import async_setup_panel
-    from .websocket_api import async_register_websocket
+        from .panel import async_setup_panel
+        from .websocket_api import async_register_websocket
 
-    async_register_websocket(hass)
-    await async_setup_panel(hass)
+        async_register_websocket(hass)
+        await async_setup_panel(hass)
 
-    await hass.config_entries.async_forward_entry_setups(
-        entry, [Platform(p) for p in PLATFORMS]
-    )
+        await hass.config_entries.async_forward_entry_setups(
+            entry, [Platform(p) for p in PLATFORMS]
+        )
+    except BaseException:
+        # A household that fails to load must not stay registered: it would
+        # count as "loaded" and change how calls without a household resolve.
+        hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+        await coordinator.async_shutdown()
+        await store.async_flush()
+        _async_notify_households_changed(hass)
+        raise
 
     # Persist option migration after platforms are up, before registering the
     # update listener, so we do not reload or notify mid-setup.
@@ -167,7 +177,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(entry, options=migrated)
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
+    _async_notify_households_changed(hass)
     return True
+
+
+@callback
+def _async_notify_households_changed(
+    hass: HomeAssistant, *, exclude_entry_id: str | None = None
+) -> None:
+    """Tell households/subscribe listeners that the list changed."""
+    async_dispatcher_send(hass, SIGNAL_HOUSEHOLDS_CHANGED, exclude_entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -190,6 +209,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             async_unregister_services(hass)
             async_unregister_panel(hass)
             hass.data.pop(DOMAIN, None)
+        _async_notify_households_changed(hass)
     return unload_ok
 
 
@@ -202,6 +222,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await Store(
         hass, STORAGE_VERSION, storage_key_for_entry(entry.entry_id)
     ).async_remove()
+    # HA drops the entry from its list right after this hook returns.
+    _async_notify_households_changed(hass, exclude_entry_id=entry.entry_id)
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -211,3 +233,5 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
     coordinator: ReadyHomeCoordinator = hass.data[DOMAIN][entry.entry_id]
     coordinator.update_settings(ReadinessSettings.from_options(dict(entry.options)))
+    # Rename, country and pending changes show up in the households list.
+    _async_notify_households_changed(hass)

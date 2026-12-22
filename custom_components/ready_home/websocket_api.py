@@ -8,16 +8,22 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import Unauthorized
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .attention import item_summary
 from .auth import async_require_admin_or_automation
 from .barcode import BarcodeLookupError, BarcodeRateLimitError, lookup_product
 from .clock import local_today
 from .completeness import completeness_ws_dict
-from .const import ATTR_CONFIG_ENTRY_ID, DOMAIN
+from .const import ATTR_CONFIG_ENTRY_ID, DOMAIN, SIGNAL_HOUSEHOLDS_CHANGED
 from .coordinator import ReadyHomeCoordinator, ReadyHomeData
-from .helpers import get_coordinator
+from .helpers import (
+    HouseholdError,
+    get_coordinator,
+    households_payload,
+    profile_name,
+)
 from .kit_templates import (
     get_kit_template,
     list_kit_templates,
@@ -33,10 +39,25 @@ _LOGGER = logging.getLogger(__name__)
 _OPTIONAL_ENTRY = {vol.Optional(ATTR_CONFIG_ENTRY_ID): str}
 
 
-def _coordinator(hass: HomeAssistant, msg: dict[str, Any]) -> ReadyHomeCoordinator:
-    return get_coordinator(
-        hass, config_entry_id=msg.get(ATTR_CONFIG_ENTRY_ID) or None
-    )
+def _coordinator(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> ReadyHomeCoordinator | None:
+    """Resolve the household of a command, or send the error and return None.
+
+    With several households a missing id is ``config_entry_required`` and an
+    unknown one ``unknown_household``; there is no fallback.
+    """
+    try:
+        return get_coordinator(
+            hass, config_entry_id=msg.get(ATTR_CONFIG_ENTRY_ID) or None
+        )
+    except HouseholdError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "not_loaded", str(err))
+    return None
 
 
 def _assessment_dict(data: ReadyHomeData) -> dict[str, Any]:
@@ -171,6 +192,13 @@ def _settings_dict(coordinator: ReadyHomeCoordinator) -> dict[str, Any]:
         "daily_pet_water_liters": s.daily_pet_water_liters(),
         "target_breakdown": s.target_breakdown(),
         "country": s.country,
+        "config_entry_id": getattr(coordinator, "entry_id", None),
+        "household_name": (
+            profile_name(entry)
+            if (entry := getattr(coordinator, "config_entry", None)) is not None
+            else ""
+        ),
+        "setup_pending": s.setup_pending,
     }
 
 
@@ -182,8 +210,43 @@ async def ws_items_list(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
 ) -> None:
     """Return full inventory snapshot."""
-    coordinator = _coordinator(hass, msg)
+    coordinator = _coordinator(hass, connection, msg)
+    if coordinator is None:
+        return
     connection.send_result(msg["id"], _snapshot(coordinator))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/households/list"})
+@callback
+def ws_households_list(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """List the households (default first). Any user may read it."""
+    connection.send_result(msg["id"], {"households": households_payload(hass)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/households/subscribe"})
+@callback
+def ws_households_subscribe(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Send the households list now and again whenever it changes."""
+    subscription_id = msg["id"]
+
+    @callback
+    def _push(exclude_entry_id: str | None = None) -> None:
+        connection.send_message(
+            websocket_api.event_message(
+                subscription_id,
+                {"households": households_payload(hass, exclude_entry_id=exclude_entry_id)},
+            )
+        )
+
+    connection.subscriptions[subscription_id] = async_dispatcher_connect(
+        hass, SIGNAL_HOUSEHOLDS_CHANGED, _push
+    )
+    connection.send_result(subscription_id)
+    _push()
 
 
 @websocket_api.websocket_command(
@@ -194,7 +257,9 @@ async def ws_settings(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
 ) -> None:
     """Return readiness settings and reference lists."""
-    coordinator = _coordinator(hass, msg)
+    coordinator = _coordinator(hass, connection, msg)
+    if coordinator is None:
+        return
     connection.send_result(msg["id"], _settings_dict(coordinator))
 
 
@@ -206,7 +271,9 @@ async def ws_subscribe(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
 ) -> None:
     """Subscribe to inventory changes; push after store mutations and refreshes."""
-    coordinator = _coordinator(hass, msg)
+    coordinator = _coordinator(hass, connection, msg)
+    if coordinator is None:
+        return
     subscription_id = msg["id"]
 
     @callback
@@ -283,7 +350,9 @@ async def ws_kit_templates_list(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
 ) -> None:
     """Return built-in kit templates (metadata + item rows)."""
-    coordinator = _coordinator(hass, msg)
+    coordinator = _coordinator(hass, connection, msg)
+    if coordinator is None:
+        return
     ignored = coordinator.store.ignored_template_items
     templates = []
     for meta in list_kit_templates():
@@ -334,7 +403,9 @@ async def ws_kit_templates_set_ignored(
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_format", str(err))
         return
-    coordinator = _coordinator(hass, msg)
+    coordinator = _coordinator(hass, connection, msg)
+    if coordinator is None:
+        return
     current = await coordinator.store.async_set_template_ignored(
         template.id, [r.key for r in rows], msg["ignored"]
     )
@@ -351,6 +422,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         return
     websocket_api.async_register_command(hass, ws_items_list)
     websocket_api.async_register_command(hass, ws_settings)
+    websocket_api.async_register_command(hass, ws_households_list)
+    websocket_api.async_register_command(hass, ws_households_subscribe)
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_barcode_lookup)
     websocket_api.async_register_command(hass, ws_kit_templates_list)

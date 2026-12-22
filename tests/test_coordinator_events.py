@@ -166,3 +166,18 @@ async def test_refresh_after_rapid_edits_reflects_the_final_items(
 
     assert [i.quantity for i in data.items] == [3]
     assert [i.name for i in data.buckets.low_stock] == ["Beans"]
+
+
+@pytest.mark.asyncio
+async def test_events_carry_the_household(coordinator: ReadyHomeCoordinator) -> None:
+    coordinator.entry_id = "entry-1"
+    coordinator.config_entry = MagicMock(
+        data={"name": "Cabin"}, title="Cabin", entry_id="entry-1"
+    )
+    await coordinator.store.async_load()
+    await coordinator.store.async_add(InventoryItem(name="Low", quantity=1, desired_quantity=5))
+    await coordinator._async_update_data()
+    payload = coordinator.hass.bus.async_fire.call_args_list[0].args[1]
+    assert payload["config_entry_id"] == "entry-1"
+    assert payload["household"] == "Cabin"
+    assert payload["item"]["name"] == "Low"  # existing fields unchanged

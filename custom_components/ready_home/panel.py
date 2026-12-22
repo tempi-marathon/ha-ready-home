@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 _PANEL_KEY = f"{DOMAIN}_panel_registered"
+_PANEL_LOCK_KEY = f"{DOMAIN}_panel_lock"
 DIST_DIR = Path(__file__).parent / "dist"
 BRAND_DIR = Path(__file__).parent / "brand"
 
@@ -50,6 +52,15 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     Nabu Casa service-worker fetches of the panel route). Brand assets are
     served from ``/api/ready_home/brand``.
     """
+    # setdefault has no await, so every concurrent entry setup shares one lock;
+    # the second caller waits for the first registration and then returns.
+    lock: asyncio.Lock = hass.data.setdefault(_PANEL_LOCK_KEY, asyncio.Lock())
+    async with lock:
+        await _async_register_panel_once(hass)
+
+
+async def _async_register_panel_once(hass: HomeAssistant) -> None:
+    """Register the panel unless it already is (call with the panel lock held)."""
     if hass.data.get(_PANEL_KEY):
         return
 

@@ -19,6 +19,19 @@ Category completeness only scores items with `desired_quantity > 0` in categorie
 
 Suggested entity ids depend on your device name, e.g. `sensor.ready_home_expired_items`, `binary_sensor.ready_home_needs_attention`.
 
+### Several households
+
+Each household has its own device and its own set of entities, and they never share ids:
+
+| Household | Device name | Example entity ids |
+|-----------|-------------|--------------------|
+| The first one (named *Home* or *Ready Home*) | Ready Home | `sensor.ready_home_readiness`, `binary_sensor.ready_home_needs_attention` (unchanged from before) |
+| Another one named *Cabin* | Ready Home (Cabin) | `sensor.ready_home_cabin_readiness`, `binary_sensor.ready_home_cabin_needs_attention` |
+
+A household's entities exist from the moment it is created, even before it has any items. Renaming a household changes the device name but never an entity id that already exists.
+
+**Household names** must be unique, ignoring capital letters and spaces around the name (`cabin` and ` Cabin ` are the same). *Home* and *Ready Home* are reserved for the first household, the one that existed before several households were possible; they count as the same name. If that household is deleted the names are free again. The setup and rename forms show "Another household already uses this name" or a message that the name is reserved.
+
 ![Home Assistant sensors](images/ha-sensors.png)
 
 Diagnostic attributes (people, duration, targets, totals) are also available on the device. The people sensor additionally has `age_categories` (people per category), `daily_calories`, `daily_water_liters` (people and pets) and `pet_count`. The readiness, food and pet food readiness sensors carry `pet_food_on_hand`, `pet_food_target`, `pet_food_percent` and `pet_food_supply_hours` with `pet_food_*_unit` companions (`g`, `h`):
@@ -73,6 +86,8 @@ These fire **once when an item newly enters or leaves** an attention bucket (ded
 There is **no** dedicated “problem” event — use `binary_sensor.ready_home_needs_attention` (or the list sensors) for state-based automations.
 
 ### Event payloads
+
+Every event also carries `config_entry_id` (the household's id) and `household` (its name), so an automation can tell households apart. Both fields are additive; automations that ignore them keep working.
 
 Event `item` objects use a **lean** summary: same stock / readiness fields as list attributes, but **without** `notes` or `barcode` (those stay on the panel, websocket snapshot, and sensor attributes only).
 
