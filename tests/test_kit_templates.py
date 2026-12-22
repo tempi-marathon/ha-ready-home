@@ -14,7 +14,15 @@ from custom_components.ready_home.kit_templates import (
 def test_templates_listed() -> None:
     listed = list_kit_templates()
     ids = {t["id"] for t in listed}
-    assert ids == {"first_aid", "go_bag", "basic_tools"}
+    assert ids == {
+        "first_aid",
+        "go_bag",
+        "basic_tools",
+        "water_food",
+        "hygiene_warmth",
+        "baby_care",
+        "pet_care",
+    }
     for row in listed:
         assert row["item_count"] > 0
         assert row["name"]

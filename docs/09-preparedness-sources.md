@@ -1,0 +1,48 @@
+# 9. Preparedness sources
+
+Ready Home's built-in kit templates and the setup wizard's suggestions are based on public preparedness guidance. This page lists the sources, which numbers are official advice and which are our own suggestions. Access date for all links: **2026-12-12**.
+
+**This is generic guidance, not medical advice.** Quantities are starting points for an average household. Adjust them to your situation, and ask your GP, pharmacist or child-health professional about medicines, baby food and doses.
+
+## Sources
+
+| Id | Source | Link |
+|----|--------|------|
+| S1 | Rijksoverheid / Denk Vooruit: put together an emergency kit | https://www.denkvooruit.nl/bereid-je-voor/stel-je-noodpakket-samen |
+| S2 | Rijksoverheid / Denk Vooruit: emergency kit FAQ | https://www.denkvooruit.nl/veelgestelde-vragen/noodpakket |
+| S3 | Rijksoverheid: what is in an emergency kit | https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/vraag-en-antwoord/wat-zit-er-in-een-noodpakket |
+| S4 | Red Cross (NL): what is in an emergency kit | https://www.rodekruis.nl/wat-doen-wij/hulp-in-nederland/goed-voorbereid/wat-zit-er-in-een-noodpakket/ |
+| S8 | IFAW: emergency plan for your pet | https://www.ifaw.org/nl/journal/voorbereid-op-rampen-noodplan-huisdier |
+| S9 | ready.gov: build a kit (also /pets, /water, /food) | https://www.ready.gov/kit |
+| S11 | European Commission: preparedness | https://commission.europa.eu/topics/preparedness_en |
+| S12 | Swedish Civil Contingencies Agency (MCF): home preparedness | https://www.mcf.se/en/advice-for-individuals/home-preparedness--prepping-for-at-least-a-week/basics-of-home-emergency-preparedness/ |
+| S13 | Norwegian Directorate for Civil Protection (DSB): self-preparedness FAQ | https://www.dsb.no/en/Safe-everyday-life/Self-preparedness/Frequently-asked-questions-about-self-preparedness/ |
+
+## Official advice and our suggestions
+
+Every template row has two markers. **Item sources** are the sources above that list the item (no source means the item is ours). The **quantity basis** is one of:
+
+- **Official advice**: a public source states that quantity.
+- **Our suggestion**: the quantity is ours and you can change it freely.
+
+Only these quantities are official advice:
+
+| Quantity | Value | Sources |
+|----------|-------|---------|
+| Minimum duration | 72 hours | S1–S4, S11 |
+| Drinking water | 3 litres per person per day (the 1.5 litre bottle size is ours) | S1, S3, S4 |
+| Emergency cash | EUR 70 per adult and EUR 30 per child (we count babies and toddlers as children) | S1–S4 |
+| Check your kit | every 6 months | S1–S3 |
+| Pet water | about 50 ml per kg body weight per day (shown as a hint only) | S2 |
+
+Everything else is our suggestion: for example how many rolls of toilet paper per person per day, the size of a food pack (about 2,000 kcal), 8 diapers per day, or how many flashlights per person. The kilocalorie defaults per age category (2200 adults, 1800 children, 1000 babies and toddlers, 1900 seniors) are editable defaults based on average needs at a light activity level.
+
+Notes:
+
+- **72 hours** is the official Dutch and EU minimum. Longer is optional. The presets 1 week, 2 weeks and 1 month (and any custom value from 24 to 720 hours) are ours; **1 month has no official Dutch backing**. Some animal welfare organisations suggest 2 weeks of pet food (S8).
+- The **baby formula** row has no figure: follow the amount on the pack for your baby's weight, and ask your child-health professional if unsure.
+- Items we left out on purpose: iodine and water-purification tablets, dust masks, books and games, home heating alternatives, baby bottles and sterilising, long-life drinks, pet bowls, blankets and toys.
+
+---
+
+**Previous:** [7. Readiness math](07-readiness.md)

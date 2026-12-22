@@ -247,6 +247,62 @@ class InventoryStore:
         await self._notify_listeners()
         return item
 
+    def snapshot(self) -> dict[str, Any]:
+        """Copy of everything the wizard can change, for ``async_restore``."""
+        return {
+            "items": dict(self._items),
+            "bucket_state": dict(self._bucket_state),
+            "ignored": {t: list(k) for t, k in self._ignored_template_items.items()},
+        }
+
+    async def async_restore(self, snapshot: dict[str, Any]) -> None:
+        """Put back a ``snapshot`` (memory first, then persist and notify once)."""
+        self._items = dict(snapshot["items"])
+        self._bucket_state = dict(snapshot["bucket_state"])
+        self._ignored_template_items = {
+            t: list(k) for t, k in snapshot["ignored"].items()
+        }
+        self._schedule_save()
+        await self._notify_listeners()
+
+    async def async_apply_wizard(
+        self,
+        items: Iterable[InventoryItem],
+        ignore_add: dict[str, list[str]],
+        ignore_remove: dict[str, list[str]],
+    ) -> dict[str, Any]:
+        """Add items and change ignores in one step; returns the snapshot taken before.
+
+        If anything fails while changing, the previous state is restored and the error
+        is raised again, so the caller never sees a half-applied wizard. The caller
+        keeps the snapshot to undo the change when a later step fails.
+        """
+        snapshot = self.snapshot()
+        try:
+            for item in items:
+                self._items[item.id] = item
+            ignored = {t: list(k) for t, k in self._ignored_template_items.items()}
+            for tid, keys in ignore_add.items():
+                have = ignored.setdefault(tid, [])
+                have.extend(k for k in keys if k not in have)
+            for tid, keys in ignore_remove.items():
+                left = [k for k in ignored.get(tid, []) if k not in keys]
+                if left:
+                    ignored[tid] = left
+                else:
+                    ignored.pop(tid, None)
+            self._ignored_template_items = ignored
+            self._schedule_save()
+        except BaseException:
+            self._items = dict(snapshot["items"])
+            self._bucket_state = dict(snapshot["bucket_state"])
+            self._ignored_template_items = {
+                t: list(k) for t, k in snapshot["ignored"].items()
+            }
+            raise
+        await self._notify_listeners()
+        return snapshot
+
     @property
     def ignored_template_items(self) -> dict[str, list[str]]:
         """Return a copy of the ignored kit template items (template id -> names)."""

@@ -6,7 +6,79 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from .models import InventoryPriority, InventoryUnit
+from .models import ContentsUnit, InventoryPriority, InventoryUnit
+
+# Quantity basis of a row: ``official`` only when a public source states that quantity.
+BASIS_OFFICIAL = "official"
+BASIS_SUGGESTION = "suggestion"
+
+# How the wizard scales a row (``fixed``: the row's desired_quantity as written).
+# P people, B babies/toddlers, N pets, D = duration hours / 24, factor/divisor per row.
+SCALE_FIXED = "fixed"
+SCALE_PER_HOUSEHOLD = "per_household"  # factor
+SCALE_HOUSEHOLD_LONG = "household_long"  # factor, +1 when D >= 7
+SCALE_PER_PERSON = "per_person"  # ceil(P * factor / divisor)
+SCALE_PER_PERSON_DAY = "per_person_day"  # ceil(P * D * factor / divisor)
+SCALE_PER_BABY = "per_baby"  # ceil(B * factor / divisor)
+SCALE_PER_BABY_DAY = "per_baby_day"  # ceil(B * D * factor / divisor)
+SCALE_PER_BABY_PERIOD = "per_baby_period"  # B * ceil(D / divisor)
+SCALE_PER_PET = "per_pet"  # N
+SCALE_TARGET_WATER = "target_water"  # ceil(water target L / pack_size)
+SCALE_TARGET_FOOD = "target_food"  # ceil(food target kcal / pack_size)
+SCALE_TARGET_PET_FOOD = "target_pet_food"  # ceil(pet food target g / pack_size)
+SCALE_CASH = "cash"  # cash from the country profile, in currency units
+
+REQUIRES_BABIES = "babies_toddlers"
+REQUIRES_PETS = "pets"
+
+# Public sources (access date 2026-12-12); see docs/09-preparedness-sources.md.
+SOURCES: dict[str, dict[str, str]] = {
+    "S1": {
+        "label": "Denk Vooruit: put together an emergency kit",
+        "url": "https://www.denkvooruit.nl/bereid-je-voor/stel-je-noodpakket-samen",
+    },
+    "S2": {
+        "label": "Denk Vooruit: emergency kit FAQ",
+        "url": "https://www.denkvooruit.nl/veelgestelde-vragen/noodpakket",
+    },
+    "S3": {
+        "label": "Rijksoverheid: what is in an emergency kit",
+        "url": (
+            "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing"
+            "/vraag-en-antwoord/wat-zit-er-in-een-noodpakket"
+        ),
+    },
+    "S4": {
+        "label": "Red Cross (NL): what is in an emergency kit",
+        "url": (
+            "https://www.rodekruis.nl/wat-doen-wij/hulp-in-nederland/goed-voorbereid"
+            "/wat-zit-er-in-een-noodpakket/"
+        ),
+    },
+    "S8": {
+        "label": "IFAW: emergency plan for your pet",
+        "url": "https://www.ifaw.org/nl/journal/voorbereid-op-rampen-noodplan-huisdier",
+    },
+    "S9": {"label": "ready.gov: build a kit", "url": "https://www.ready.gov/kit"},
+    "S11": {
+        "label": "European Commission: preparedness",
+        "url": "https://commission.europa.eu/topics/preparedness_en",
+    },
+    "S12": {
+        "label": "Swedish MCF: home preparedness",
+        "url": (
+            "https://www.mcf.se/en/advice-for-individuals/home-preparedness--prepping-for-at-"
+            "least-a-week/basics-of-home-emergency-preparedness/"
+        ),
+    },
+    "S13": {
+        "label": "Norwegian DSB: self-preparedness FAQ",
+        "url": (
+            "https://www.dsb.no/en/Safe-everyday-life/Self-preparedness/"
+            "Frequently-asked-questions-about-self-preparedness/"
+        ),
+    },
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,6 +87,9 @@ class KitTemplateItem:
 
     ``key`` is the stable identity (ignores are stored by it): never change it,
     even when ``name`` is reworded or translated.
+
+    Everything after ``quantity`` is optional wizard metadata; the defaults keep every
+    existing row and the ``apply_kit_template`` service exactly as before.
     """
 
     key: str
@@ -24,6 +99,18 @@ class KitTemplateItem:
     priority: InventoryPriority = InventoryPriority.IMPORTANT
     unit: InventoryUnit = InventoryUnit.PIECE
     quantity: float = 0.0
+    scale: str = SCALE_FIXED
+    factor: float = 1.0
+    divisor: float = 1.0
+    requires: str | None = None
+    pack_size: float | None = None
+    contents_per_unit: float | None = None
+    contents_unit: ContentsUnit | None = None
+    calories_per_unit: float | None = None
+    basis: str = BASIS_SUGGESTION
+    sources: tuple[str, ...] = ()
+    hint: str | None = None
+    superseded_by: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +123,12 @@ class KitTemplate:
     items: tuple[KitTemplateItem, ...]
 
 
+_ESS = InventoryPriority.ESSENTIAL
+_IMP = InventoryPriority.IMPORTANT
+_OPT = InventoryPriority.OPTIONAL
+_PACK = InventoryUnit.PACK
+_S1_S4 = ("S1", "S3", "S4")  # S2 is cited per row where it applies
+
 KIT_TEMPLATES: tuple[KitTemplate, ...] = (
     KitTemplate(
         id="first_aid",
@@ -47,40 +140,54 @@ KIT_TEMPLATES: tuple[KitTemplate, ...] = (
                 name="First aid kit",
                 category="Medical",
                 desired_quantity=1,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_ESS,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=("S1", "S3", "S4", "S9"),
             ),
             KitTemplateItem(
                 key="pain_relievers",
                 name="Pain relievers",
                 category="Medical",
                 desired_quantity=1,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_IMP,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=("S9",),
             ),
             KitTemplateItem(
                 key="bandages_gauze",
                 name="Bandages / gauze",
                 category="Medical",
                 desired_quantity=2,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
+                factor=2,
+                hint="hint_bandages",
             ),
             KitTemplateItem(
                 key="antiseptic",
                 name="Antiseptic",
                 category="Medical",
                 desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
             ),
             KitTemplateItem(
                 key="thermometer",
                 name="Thermometer",
                 category="Medical",
                 desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
             ),
             KitTemplateItem(
                 key="prescription_meds",
                 name="Prescription meds (3+ days)",
                 category="Medical",
                 desired_quantity=1,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_ESS,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=("S1", "S3", "S4", "S9", "S13"),
+                hint="hint_meds",
             ),
         ),
     ),
@@ -94,46 +201,108 @@ KIT_TEMPLATES: tuple[KitTemplate, ...] = (
                 name="Flashlight / headlamp",
                 category="Tools",
                 desired_quantity=2,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_IMP,
+                scale=SCALE_PER_PERSON,
+                divisor=2,
+                sources=_S1_S4,
             ),
             KitTemplateItem(
                 key="spare_batteries",
                 name="Batteries (spare)",
                 category="Tools",
                 desired_quantity=1,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_IMP,
+                scale=SCALE_PER_HOUSEHOLD,
+                factor=2,
+                sources=_S1_S4,
             ),
             KitTemplateItem(
                 key="multi_tool_knife",
                 name="Multi-tool / knife",
                 category="Tools",
                 desired_quantity=1,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
             ),
             KitTemplateItem(
                 key="emergency_radio",
                 name="Emergency radio",
                 category="Tools",
                 desired_quantity=1,
+                priority=_ESS,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=("S1", "S2", "S3", "S4"),
             ),
             KitTemplateItem(
                 key="whistle",
                 name="Whistle",
                 category="Tools",
                 desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_PERSON,
+                sources=_S1_S4,
             ),
             KitTemplateItem(
                 key="id_document_copies",
                 name="Copies of IDs / documents",
                 category="Other",
                 desired_quantity=1,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_IMP,
+                scale=SCALE_PER_PERSON,
+                sources=_S1_S4,
             ),
             KitTemplateItem(
                 key="cash_small_bills",
                 name="Cash (small bills)",
                 category="Other",
                 desired_quantity=1,
+                sources=("S1", "S2", "S3", "S4"),
+                superseded_by="emergency_cash",
+            ),
+            KitTemplateItem(
+                key="emergency_cash",
+                name="Emergency cash (EUR, small notes)",
+                category="Other",
+                # One adult at the NL profile; the wizard scales it to the household.
+                desired_quantity=70,
+                priority=_ESS,
+                scale=SCALE_CASH,
+                basis=BASIS_OFFICIAL,
+                sources=("S1", "S2", "S3", "S4"),
+                hint="hint_cash",
+            ),
+            KitTemplateItem(
+                key="spare_keys",
+                name="Spare keys",
+                category="Other",
+                desired_quantity=1,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=_S1_S4,
+            ),
+            KitTemplateItem(
+                key="phone_list_paper",
+                name="Phone numbers on paper",
+                category="Other",
+                desired_quantity=1,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=("S1", "S3", "S4", "S12"),
+            ),
+            KitTemplateItem(
+                key="go_bag_backpack",
+                name="Go-bag backpack",
+                category="Other",
+                desired_quantity=1,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=("S1", "S2"),
+            ),
+            KitTemplateItem(
+                key="foldable_jerrycan",
+                name="Foldable jerrycan",
+                category="Tools",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=("S4",),
             ),
         ),
     ),
@@ -147,33 +316,317 @@ KIT_TEMPLATES: tuple[KitTemplate, ...] = (
                 name="Duct tape",
                 category="Tools",
                 desired_quantity=1,
+                priority=_OPT,
             ),
             KitTemplateItem(
                 key="work_gloves",
                 name="Work gloves",
                 category="Tools",
                 desired_quantity=2,
+                priority=_OPT,
             ),
             KitTemplateItem(
                 key="manual_can_opener",
                 name="Manual can opener",
                 category="Tools",
                 desired_quantity=1,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_IMP,
             ),
             KitTemplateItem(
                 key="fire_extinguisher",
                 name="Fire extinguisher",
                 category="Tools",
                 desired_quantity=1,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_OPT,
             ),
             KitTemplateItem(
                 key="matches_lighter",
                 name="Matches / lighter",
                 category="Tools",
                 desired_quantity=1,
-                priority=InventoryPriority.ESSENTIAL,
+                priority=_IMP,
+                sources=("S1", "S3", "S4", "S12"),
+            ),
+            KitTemplateItem(
+                key="basic_hand_tools",
+                name="Basic hand tools (hammer, saw, pliers)",
+                category="Tools",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=_S1_S4,
+            ),
+            KitTemplateItem(
+                key="camping_stove",
+                name="Camping stove",
+                category="Tools",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=("S2", "S12"),
+                hint="hint_stove",
+            ),
+        ),
+    ),
+    KitTemplate(
+        id="water_food",
+        name="Water and food",
+        description="Drinking water and ready-to-eat food, sized to your household targets.",
+        items=(
+            KitTemplateItem(
+                key="drinking_water",
+                name="Drinking water (1.5 L bottles)",
+                category="Water",
+                # 1 adult for 72 h at 3 L per day: 9 L.
+                desired_quantity=6,
+                priority=_ESS,
+                scale=SCALE_TARGET_WATER,
+                pack_size=1.5,
+                contents_per_unit=1.5,
+                contents_unit=ContentsUnit.LITER,
+                basis=BASIS_OFFICIAL,
+                sources=_S1_S4,
+                hint="hint_water",
+            ),
+            KitTemplateItem(
+                key="food_ready_to_eat",
+                name="Ready-to-eat food (packs of about 2,000 kcal)",
+                category="Food",
+                # 1 adult for 72 h at 2200 kcal per day: 6,600 kcal.
+                desired_quantity=4,
+                priority=_ESS,
+                scale=SCALE_TARGET_FOOD,
+                pack_size=2000,
+                calories_per_unit=2000,
+                sources=("S1", "S12"),
+                hint="hint_food",
+            ),
+        ),
+    ),
+    KitTemplate(
+        id="hygiene_warmth",
+        name="Hygiene and warmth",
+        description="Hygiene supplies, warmth and power for a few days without services.",
+        items=(
+            KitTemplateItem(
+                key="toilet_paper",
+                name="Toilet paper",
+                category="Other",
+                desired_quantity=1,
+                scale=SCALE_PER_PERSON_DAY,
+                divisor=3,
+                sources=_S1_S4,
+            ),
+            KitTemplateItem(
+                key="wet_wipes",
+                name="Wet wipes",
+                category="Other",
+                desired_quantity=1,
+                unit=_PACK,
+                scale=SCALE_HOUSEHOLD_LONG,
+                sources=_S1_S4,
+            ),
+            KitTemplateItem(
+                key="hand_sanitizer",
+                name="Hand sanitizer",
+                category="Other",
+                desired_quantity=1,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=_S1_S4,
+            ),
+            KitTemplateItem(
+                key="soap",
+                name="Soap",
+                category="Other",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
+            ),
+            KitTemplateItem(
+                key="toothbrush_paste",
+                name="Toothbrush and toothpaste",
+                category="Other",
+                desired_quantity=1,
+                scale=SCALE_PER_PERSON,
+                sources=_S1_S4,
+            ),
+            KitTemplateItem(
+                key="sanitary_products",
+                name="Sanitary products",
+                category="Other",
+                desired_quantity=1,
+                unit=_PACK,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=_S1_S4,
+            ),
+            KitTemplateItem(
+                key="garbage_bags",
+                name="Garbage bags",
+                category="Other",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=("S9", "S12"),
+            ),
+            KitTemplateItem(
+                key="blankets",
+                name="Blankets",
+                category="Other",
+                desired_quantity=1,
+                scale=SCALE_PER_PERSON,
+                sources=_S1_S4,
+            ),
+            KitTemplateItem(
+                key="warm_layers",
+                name="Warm clothing layers",
+                category="Other",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_PERSON,
+                sources=("S12",),
+            ),
+            KitTemplateItem(
+                key="power_bank",
+                name="Power bank",
+                category="Tools",
+                desired_quantity=1,
+                scale=SCALE_PER_PERSON,
+                divisor=2,
+                sources=("S1", "S3", "S4", "S9"),
+            ),
+            KitTemplateItem(
+                key="candles_light",
+                name="Candles / lanterns",
+                category="Tools",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
+                sources=_S1_S4,
+            ),
+        ),
+    ),
+    KitTemplate(
+        id="baby_care",
+        name="Baby care",
+        description="Supplies for babies and toddlers (0-3 years).",
+        items=(
+            KitTemplateItem(
+                key="baby_food_formula",
+                name="Baby food / formula",
+                category="Food",
+                desired_quantity=1,
+                priority=_ESS,
+                unit=_PACK,
+                scale=SCALE_PER_BABY_PERIOD,
+                divisor=3,
+                requires=REQUIRES_BABIES,
+                sources=("S1", "S3"),
+                hint="hint_formula",
+            ),
+            KitTemplateItem(
+                key="diapers",
+                name="Diapers (packs of 30)",
+                category="Other",
+                desired_quantity=1,
+                unit=_PACK,
+                scale=SCALE_PER_BABY_DAY,
+                factor=8,
+                divisor=30,
+                requires=REQUIRES_BABIES,
+                sources=("S2", "S9", "S12"),
+                hint="hint_diapers",
+            ),
+            KitTemplateItem(
+                key="baby_wipes",
+                name="Baby wipes",
+                category="Other",
+                desired_quantity=1,
+                unit=_PACK,
+                scale=SCALE_PER_BABY,
+                requires=REQUIRES_BABIES,
+                sources=("S9",),
+            ),
+            KitTemplateItem(
+                key="diaper_rash_cream",
+                name="Diaper rash cream",
+                category="Medical",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_BABY,
+                requires=REQUIRES_BABIES,
+                sources=("S9",),
+            ),
+            KitTemplateItem(
+                key="baby_pain_reliever",
+                name="Baby pain reliever",
+                category="Medical",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_BABY,
+                requires=REQUIRES_BABIES,
+                hint="hint_baby_pain",
+            ),
+        ),
+    ),
+    KitTemplate(
+        id="pet_care",
+        name="Pet care",
+        description="Food and supplies for your pets.",
+        items=(
+            KitTemplateItem(
+                key="pet_food",
+                name="Pet food (1 kg packs)",
+                category="Pet food",
+                desired_quantity=1,
+                priority=_ESS,
+                scale=SCALE_TARGET_PET_FOOD,
+                pack_size=1000,
+                contents_per_unit=1,
+                contents_unit=ContentsUnit.KILOGRAM,
+                requires=REQUIRES_PETS,
+                sources=("S1", "S3", "S4", "S8"),
+                hint="hint_pet_food",
+            ),
+            KitTemplateItem(
+                key="pet_carrier_leash",
+                name="Pet carrier / leash",
+                category="Other",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_PET,
+                requires=REQUIRES_PETS,
+                sources=("S8", "S9"),
+            ),
+            KitTemplateItem(
+                key="pet_waste",
+                name="Pet waste bags / litter",
+                category="Other",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_PET,
+                requires=REQUIRES_PETS,
+                sources=("S8", "S9"),
+            ),
+            KitTemplateItem(
+                key="pet_medication",
+                name="Pet medication",
+                category="Medical",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_HOUSEHOLD,
+                requires=REQUIRES_PETS,
+                sources=("S2", "S8", "S9"),
+                hint="hint_pet_meds",
+            ),
+            KitTemplateItem(
+                key="pet_records",
+                name="Pet ID and vaccination records",
+                category="Other",
+                desired_quantity=1,
+                priority=_OPT,
+                scale=SCALE_PER_PET,
+                requires=REQUIRES_PETS,
+                sources=("S8",),
             ),
         ),
     ),
@@ -330,6 +783,9 @@ def template_items_dicts(
             "quantity": i.quantity,
             "priority": i.priority.value,
             "unit": i.unit.value,
+            "basis": i.basis,
+            "sources": list(i.sources),
+            "hint": i.hint,
         }
         for i in template.items
     ]

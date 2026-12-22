@@ -63,7 +63,8 @@ DEFAULT_PROFILE_NAME: Final = "Ready Home"
 DEFAULT_DURATION_HOURS: Final = 72
 DEFAULT_WATER_LITERS_PER_PERSON_PER_DAY: Final = 3.0
 DEFAULT_CALORIES_PER_PERSON_PER_DAY: Final = 2000
-# Age categories (Voedingscentrum.nl, light activity): key -> (kcal/day, water L/day)
+# Age categories: editable defaults per category, based on average needs at a light
+# activity level: key -> (kcal/day, water L/day)
 AGE_CATEGORY_ADULTS: Final = "adults"
 AGE_CATEGORY_CHILDREN: Final = "children"
 AGE_CATEGORY_BABIES_TODDLERS: Final = "babies_toddlers"
