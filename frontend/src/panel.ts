@@ -55,7 +55,7 @@ import {
   hasHousehold,
   resolveActiveHousehold,
 } from "./household_state";
-import { renderHouseholdSwitcher } from "./household_switcher";
+import { PHONE_QUERY, householdPlacement, renderHouseholdSwitcher } from "./household_switcher";
 import {
   applyBarcodeLookupToForm,
   hasCompanionBarcodeScanner,
@@ -109,6 +109,12 @@ function installTokensOnce(): void {
   installTokens(document);
 }
 
+/** The part of Home Assistant's websocket connection that announces a reconnect. */
+interface ConnectionEvents {
+  addEventListener?: (type: "ready", listener: () => void) => void;
+  removeEventListener?: (type: "ready", listener: () => void) => void;
+}
+
 export class ReadyHomePanel extends LitElement {
   @property({ attribute: false }) public hass!: HomeAssistant;
   @property({ type: Boolean }) public narrow = false;
@@ -151,6 +157,8 @@ export class ReadyHomePanel extends LitElement {
   private _unsub: (() => void) | null = null;
   private _unsubHouseholds: (() => void) | null = null;
   private _householdsStarted = false;
+  /** The connection whose "ready" (reconnect) event we listen to, to remove it again. */
+  private _readyConnection: ConnectionEvents | null = null;
   private _connecting = false;
   /** Bumped whenever the inventory subscription is replaced; late answers are dropped. */
   private _generation = 0;
@@ -159,6 +167,11 @@ export class ReadyHomePanel extends LitElement {
   /** The choice saved on the server for this user (null: none, or unreadable). */
   private _savedHousehold: string | null = null;
   private _connected = false;
+  /** Phone layout (the picker leaves the header) and the panel's own width. */
+  @state() private _phone = false;
+  @state() private _width = 0;
+  private _phoneQuery: MediaQueryList | null = null;
+  private _resize: ResizeObserver | null = null;
   private _scanHandle: ScanHandle | null = null;
   private _viewHydrated = false;
   private _localize = createPanelLocalize(() => this.hass);
@@ -168,6 +181,8 @@ export class ReadyHomePanel extends LitElement {
     this._connected = true;
     installTokensOnce();
     window.addEventListener("keydown", this._onWindowKeyDown);
+    document.addEventListener("visibilitychange", this._onVisibilityChange);
+    this._watchLayout();
     void this._connect();
   }
 
@@ -175,6 +190,9 @@ export class ReadyHomePanel extends LitElement {
     super.disconnectedCallback();
     this._connected = false;
     window.removeEventListener("keydown", this._onWindowKeyDown);
+    document.removeEventListener("visibilitychange", this._onVisibilityChange);
+    this._stopWatchingReconnect();
+    this._stopWatchingLayout();
     document.removeEventListener("click", this._onDocumentClick);
     this._abortScan();
     this._setTemplateNotice("");
@@ -228,22 +246,106 @@ export class ReadyHomePanel extends LitElement {
       this._activeId = resolveActiveHousehold(list, this._savedHousehold, this._activeId);
       migrateLegacyViewState(defaultHouseholdId(list) as string);
       this._householdsStarted = true;
-      try {
-        this._unsubHouseholds = await subscribeHouseholds(this.hass, this._onHouseholds);
-        if (!this._connected) {
-          this._unsubHouseholds();
-          this._unsubHouseholds = null;
-        }
-      } catch {
-        // The list is still right; it just will not update live.
-      }
+      this._watchReconnect();
+      await this._subscribeHouseholds();
     }
     this._restoreViewState();
   }
 
+  /** Follow the live list. A failure is not fatal: the list is refetched later (see below). */
+  private async _subscribeHouseholds() {
+    if (this._unsubHouseholds || !this._connected) return;
+    try {
+      const unsub = await subscribeHouseholds(this.hass, this._onHouseholds);
+      if (!this._connected || this._unsubHouseholds) {
+        unsub();
+        return;
+      }
+      this._unsubHouseholds = unsub;
+    } catch {
+      // The list is still right; it just will not update live until the next refetch.
+    }
+  }
+
+  /**
+   * Safety net next to the live subscription: fetch the list again when the tab becomes
+   * visible and when the connection comes back, and restart a subscription that never
+   * got going. An unchanged list changes nothing (no flicker, no writes).
+   */
+  private _refreshHouseholds = async () => {
+    if (!this._connected || !this.hass) return;
+    if (!this._householdsStarted) {
+      if (this._connecting) return;
+      this._connecting = true;
+      const before = this._activeId;
+      try {
+        await this._startHouseholds();
+      } finally {
+        this._connecting = false;
+      }
+      if (this._connected && before === null && this._activeId !== null) {
+        this._showHousehold(this._activeId);
+      }
+      return;
+    }
+    let list: HouseholdDto[] | null = null;
+    try {
+      list = await listHouseholds(this.hass);
+    } catch {
+      return;
+    }
+    if (!this._connected || !list) return;
+    this._applyHouseholds(list);
+    await this._subscribeHouseholds();
+  };
+
+  private _onVisibilityChange = () => {
+    if (document.visibilityState === "visible") void this._refreshHouseholds();
+  };
+
+  private _onPhoneChange = (e: { matches: boolean }) => {
+    this._phone = e.matches;
+  };
+
+  private _watchLayout() {
+    this._phoneQuery = window.matchMedia?.(PHONE_QUERY) ?? null;
+    this._phone = this._phoneQuery?.matches ?? false;
+    this._phoneQuery?.addEventListener?.("change", this._onPhoneChange);
+    if (typeof ResizeObserver !== "undefined") {
+      this._resize = new ResizeObserver((entries) => {
+        this._width = Math.round(entries[entries.length - 1]?.contentRect.width ?? 0);
+      });
+      this._resize.observe(this);
+    }
+  }
+
+  private _stopWatchingLayout() {
+    this._phoneQuery?.removeEventListener?.("change", this._onPhoneChange);
+    this._phoneQuery = null;
+    this._resize?.disconnect();
+    this._resize = null;
+  }
+
+  private _watchReconnect() {
+    this._stopWatchingReconnect();
+    const connection = this.hass?.connection as unknown as ConnectionEvents | undefined;
+    if (!connection?.addEventListener) return;
+    connection.addEventListener("ready", this._refreshHouseholds);
+    this._readyConnection = connection;
+  }
+
+  private _stopWatchingReconnect() {
+    this._readyConnection?.removeEventListener?.("ready", this._refreshHouseholds);
+    this._readyConnection = null;
+  }
+
   /** Households were added, removed, renamed or reloaded while the panel is open. */
   private _onHouseholds = (list: HouseholdDto[]) => {
-    if (!this._connected || !list.length) return;
+    if (this._connected) this._applyHouseholds(list);
+  };
+
+  private _applyHouseholds(list: HouseholdDto[]) {
+    if (!list.length || JSON.stringify(list) === JSON.stringify(this._households)) return;
     const wasLoaded = this._households.find(
       (h) => h.config_entry_id === this._activeId,
     )?.loaded;
@@ -259,7 +361,7 @@ export class ReadyHomePanel extends LitElement {
       this._stopInventory();
       void this._startInventory();
     }
-  };
+  }
 
   /** Subscribe to the active household's inventory, replacing any earlier subscription. */
   private async _startInventory() {
@@ -782,6 +884,34 @@ export class ReadyHomePanel extends LitElement {
       ? `${BRAND_DARK_LOGO_URL} 1x, ${BRAND_DARK_LOGO_2X_URL} 2x`
       : `${BRAND_LOGO_URL} 1x, ${BRAND_LOGO_2X_URL} 2x`;
 
+    const logo = (slotted: boolean) => html`<img
+      slot=${slotted ? "brand" : nothing}
+      class="brand-logo"
+      src=${logoSrc}
+      srcset=${logoSrcset}
+      alt="Ready Home"
+    />`;
+    const switcher = (compact: boolean) =>
+      renderHouseholdSwitcher({
+        households: this._households,
+        activeId: this._activeId,
+        language: this.hass?.language ?? "en",
+        t: (key, vars) => this._t(key, vars),
+        onChange: this._switchHousehold,
+        compact,
+      });
+    const inHeader =
+      this._households.length >= 2 &&
+      householdPlacement({
+        phone: this._phone,
+        buttons: headerActions({
+          canWrite: this._canWrite(),
+          narrow: this.narrow,
+          hasRestockList: Boolean(this._settings?.todo_entity_id),
+        }).buttons.length,
+        width: this._width,
+      }) === "header";
+
     return html`
       <div class="page">
         <hpu-page
@@ -789,24 +919,14 @@ export class ReadyHomePanel extends LitElement {
           width="full"
           ?narrow=${this.narrow}
         >
-          <img
-            slot="brand"
-            class="brand-logo"
-            src=${logoSrc}
-            srcset=${logoSrcset}
-            alt="Ready Home"
-          />
+          ${inHeader
+            ? html`<span slot="brand" class="brand">${logo(false)}${switcher(true)}</span>`
+            : logo(true)}
           <div slot="toolbar" class="header-actions">
             ${this._renderHeaderActions()}
           </div>
 
-          ${renderHouseholdSwitcher({
-            households: this._households,
-            activeId: this._activeId,
-            language: this.hass?.language ?? "en",
-            t: (key, vars) => this._t(key, vars),
-            onChange: this._switchHousehold,
-          })}
+          ${inHeader ? nothing : switcher(false)}
 
           <hpu-grid class="stats" gap="3">
             <hpu-stat-card
