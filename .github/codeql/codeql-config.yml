@@ -1,0 +1,10 @@
+name: Ready Home CodeQL config
+
+# The committed panel bundle is generated (minified) from frontend/src plus
+# node_modules. Scanning it only reports findings in vendored library code
+# (e.g. lit's template parser, js/bad-tag-filter) whose location changes on
+# every rebuild, so each bundle PR gets a "new" alert. Our own TypeScript in
+# frontend/src is still scanned. The "frontend" CI job checks that the
+# committed bundle matches a fresh build.
+paths-ignore:
+  - custom_components/ready_home/dist
