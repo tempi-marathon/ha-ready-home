@@ -14,12 +14,9 @@
       }
     },
     "error": {
-      "invalid_name": "Enter a profile name",
+      "invalid_name": "Enter a household name",
       "name_in_use": "Another household already uses this name",
       "name_reserved": "\"Home\" and \"Ready Home\" are reserved for the first household. Choose another name."
-    },
-    "abort": {
-      "already_configured": "Ready Home is already configured"
     }
   },
   "options": {
@@ -28,7 +25,7 @@
         "title": "Ready Home options",
         "description": "Submit saves and returns here. Close when finished.",
         "menu_options": {
-          "profile": "Profile",
+          "profile": "Household",
           "targets": "Readiness targets",
           "pets": "Pets",
           "lists": "Locations and categories",
@@ -37,10 +34,10 @@
         }
       },
       "profile": {
-        "title": "Profile",
-        "description": "Rename this readiness profile (default Ready Home). Generic names appear as Ready Home; other names become a suffix, e.g. Ready Home (Cabin). The profile also sets the entity id prefix.",
+        "title": "Household",
+        "description": "Rename this household (default Ready Home) or change its country. Generic names appear as Ready Home; other names become a suffix, e.g. Ready Home (Cabin). The name also sets the entity id prefix.",
         "data": {
-          "name": "Profile name",
+          "name": "Household name",
           "country": "Country"
         },
         "data_description": {
@@ -172,7 +169,7 @@
       }
     },
     "error": {
-      "invalid_name": "Enter a profile name",
+      "invalid_name": "Enter a household name",
       "category_overlap": "A category can only be food, water or pet food",
       "invalid_people": "Enter at least one person",
       "invalid_pet_name": "Enter a pet name",

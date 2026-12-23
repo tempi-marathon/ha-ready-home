@@ -14,6 +14,8 @@ overall        = min(water_percent, food_percent)           (and pet_food_percen
 
 Age categories are adults (18–69), children (4–17), babies and toddlers (0–3) and seniors (70+). The defaults are editable per category and based on average needs at a light activity level (kcal/day 2200, 1800, 1000, 1900; water 3 L/day each). Installs that predate age categories are read as all adults: the old headcount is the adult count and the old per-person values are the adult values, so their targets do not change. Nothing is rewritten until you save **Readiness targets**.
 
+The setup wizard uses these same targets: the water and food rows it suggests are sized from the household's own water and calorie targets (see [Usage](03-usage.md#setting-up-a-new-household)), and the review shows the same numbers. A household still waiting for the wizard has no people yet, so its readiness reads `unknown` until the wizard is finished or you enter people under **Readiness targets**.
+
 ## Pets
 
 Add any number of pets under **Pets** in the options (name, food in grams per day, water in liters per day, optional type). There are no built-in pet types or amounts. Pet water is added to the shared water target and counts against the same water stock; there is no separate pet water category. Pet food is a separate target in grams and is never mixed with the human food total in kcal.

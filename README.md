@@ -15,9 +15,11 @@ Track household emergency supplies, measure readiness against water and calorie 
 
 ## Features
 
+- **Several households** — Add Ready Home more than once (home, cabin, parents' house). Each household is separate: its own inventory, targets, pets, sensors and country. One sidebar panel with a **Household** picker, remembered per user
+- **Setup wizard** — A new household opens with a short wizard in the panel that suggests a minimum set of supplies scaled to the people, days and pets. Items are marked **Official advice** or **Our suggestion**; you can ignore items you never want suggested
 - **Inventory** — Items with quantity, desired quantity, expiry, priority, location, and category
 - **Readiness** — Water (liters) and food (calories) on-hand vs per-person targets over a configurable duration (default 72 hours). Optionally add **pets**: their water joins the water target and their food is a separate target in grams
-- **Category completeness** — Checklist scoring for non–food/water categories; kit templates seed first-aid / go-bag / tools
+- **Category completeness** — Checklist scoring for non–food/water categories; kit templates (first aid, go bag, tools, water and food, hygiene and warmth, baby care, pet care) seed checklist items
 - **Sensors** — Overall / water / food readiness %, category completeness, expired / expiring / low-stock counts, needs-attention binary sensor
 - **Actions** — Inventory CRUD, barcode lookup, kit templates, restock → todo list, import/export
 - **Events** — Enter and clear transitions for expired / expiring / low stock
@@ -50,7 +52,7 @@ Track household emergency supplies, measure readiness against water and calorie 
 1. Settings → **Marketplace** → search for **Ready Home**, or use the button above (custom repository if needed)
 2. Download **Ready Home** (restart if Home Assistant asks)
 3. Settings → Devices & Services → Add Integration → **Ready Home**, or use the setup button below
-4. Enter the number of adults in the household (add other age groups later under **Configure → Readiness targets**)
+4. Enter a name for the household and check its country. Then open **Ready Home** in the sidebar: a short setup wizard asks who lives there, for how long you want to be prepared and about pets, and suggests a minimum set of supplies (you can skip it)
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ready_home)
 
@@ -62,11 +64,13 @@ Track household emergency supplies, measure readiness against water and calorie 
 1. Open HACS → search for **Ready Home**, or use the button above (custom repository if needed)
 2. Download **Ready Home**, restart Home Assistant
 3. Settings → Devices & Services → Add Integration → **Ready Home**, or use the setup button above
-4. Enter the number of adults in the household (add other age groups later under **Configure → Readiness targets**)
+4. Enter a name for the household and check its country. Then open **Ready Home** in the sidebar: a short setup wizard asks who lives there, for how long you want to be prepared and about pets, and suggests a minimum set of supplies (you can skip it)
 
 <!-- ha-marketplace:exclude-end -->
 
 Full guide: [1. Installation](docs/01-installation.md) · [2. Configuration](docs/02-configuration.md) · [3. Usage](docs/03-usage.md)
+
+Upgrading from an older version? Everything you have stays as it is; see [Upgrading and downgrading](docs/01-installation.md#upgrading-and-downgrading).
 
 ## Documentation
 
@@ -77,6 +81,7 @@ Full guide: [1. Installation](docs/01-installation.md) · [2. Configuration](doc
 5. [Sensors and events](docs/05-sensors-and-events.md)
 6. [Automations](docs/06-automations.md)
 7. [Readiness math](docs/07-readiness.md)
+9. [Preparedness sources](docs/09-preparedness-sources.md) — where the template quantities come from, and what is official advice
 
 ## Donate
 
