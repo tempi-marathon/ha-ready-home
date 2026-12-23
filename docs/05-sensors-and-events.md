@@ -17,7 +17,7 @@ Ready Home exposes entities such as:
 
 Category completeness only scores items with `desired_quantity > 0` in categories that are **not** mapped to food or water. An item counts as complete when it is not expired and `quantity >= desired_quantity`.
 
-Suggested entity ids depend on your device name, e.g. `sensor.ready_home_expired_items`, `binary_sensor.ready_home_needs_attention`.
+Entity ids depend on the household's name. The examples on this page and in [6. Automations](06-automations.md) use the first household (`sensor.ready_home_expired_items`, `binary_sensor.ready_home_needs_attention`). Every other household gets its own ids with its name in them (see [Several households](#several-households) below): replace `ready_home_` with `ready_home_<name>_`, and check the real ids under **Settings → Devices & services → Entities**.
 
 ### Several households
 
@@ -87,7 +87,7 @@ These fire **once when an item newly enters or leaves** an attention bucket (ded
 | `ready_home_item_expiring_cleared` | Item leaves the urgent/expiring window |
 | `ready_home_item_low_stock_cleared` | Item is no longer low stock |
 
-There is **no** dedicated “problem” event — use `binary_sensor.ready_home_needs_attention` (or the list sensors) for state-based automations.
+There is **no** dedicated “problem” event — use the household's needs-attention binary sensor, for example `binary_sensor.ready_home_needs_attention` (or the list sensors) for state-based automations.
 
 ### Event payloads
 

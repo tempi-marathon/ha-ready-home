@@ -100,7 +100,7 @@ actions:
 
 ## When anything needs attention (problem sensor)
 
-Use the binary sensor for a single “something is wrong” trigger. Entity id may vary with your device name.
+Use the binary sensor for a single “something is wrong” trigger. The entity ids in these examples belong to the first household; every other household has its own, with its name in the id (for the cabin: `binary_sensor.ready_home_cabin_needs_attention`). Look up the real ids under **Settings → Devices & services → Entities**, and repeat the automation per household you want to follow.
 
 ```yaml
 alias: Ready Home needs attention
@@ -117,6 +117,8 @@ actions:
 ```
 
 ## Notify with the expired list from the sensor
+
+Again the first household's sensor; use the cabin's own sensor (for example `sensor.ready_home_cabin_expired_items`) for another household.
 
 ```yaml
 alias: Ready Home daily expired digest

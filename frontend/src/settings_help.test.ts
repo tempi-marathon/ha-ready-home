@@ -80,12 +80,12 @@ describe("settings help in the stat dialogs", () => {
     const en = await mount("en", true);
     const helpEn = (await open(en, "water")).querySelector(".settings-help-country")!;
     expect(helpEn.textContent).toContain("Netherlands");
-    expect(helpEn.textContent).toContain("Profile");
+    expect(helpEn.textContent).toContain("Configure → Household");
     document.body.innerHTML = "";
     const nl = await mount("nl", true);
     const helpNl = (await open(nl, "water")).querySelector(".settings-help-country")!;
     expect(helpNl.textContent).toContain("Nederland");
-    expect(helpNl.textContent).toContain("Profiel");
+    expect(helpNl.textContent).toContain("Configureren → Huishouden");
   });
 
   it("shows no link to read-only users, but says an administrator is needed", async () => {

@@ -32,9 +32,11 @@ After setup, a **Ready Home** item appears in the sidebar for inventory manageme
 
 ## Upgrading and downgrading
 
-Upgrading keeps everything: items, ignored template items, targets, pets, lists, thresholds and restock settings stay exactly as they were, and entity ids, unique ids and the device do not change. The only addition is a **country** on the existing profile, set to the Netherlands (**NL**); change it under **Configure → Profile**. The inventory file is not touched by the upgrade. Existing households are never shown the setup wizard; it only appears for households you add afterwards.
+Upgrading keeps everything: items, ignored template items, targets, pets, lists, thresholds and restock settings stay exactly as they were, and entity ids, unique ids and the device do not change. The only addition is a **country** on your existing household, set to the Netherlands (**NL**); change it under **Configure → Household**. The inventory file is not touched by the upgrade. Your existing household keeps its name and entity ids (for example `sensor.ready_home_readiness`), is the default household, and is never shown the setup wizard; the wizard only appears for households you add afterwards. Automations, dashboards and actions written for one household keep working until you add a second household (then actions need a household, see [Actions](04-actions.md#several-households)).
 
-If you go back to an older Ready Home release, Home Assistant keeps loading the entry; the older release simply ignores the country. Nothing is lost and no manual step is needed.
+If you go back to an older Ready Home release, Home Assistant keeps loading the entry; the older release simply ignores the country. Nothing is lost and no manual step is needed. An older release only supports one household, though: before going back, delete any extra households you added (Settings → Devices & services → Ready Home → ⋮ → Delete); only the original household is supported there.
+
+**Beta releases** (versions with `-beta` in the name) are for trying new things. They are meant to be safe, but as with any update, make a Home Assistant **backup** before installing one, so you can go back if something is not as you want.
 
 ## Lovelace resource cleanup
 
