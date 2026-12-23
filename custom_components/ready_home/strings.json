@@ -3,10 +3,9 @@
     "step": {
       "user": {
         "title": "Ready Home",
-        "description": "Track emergency supplies and measure readiness. Name this profile (default Ready Home). Generic names appear as Ready Home in the UI; other names become a suffix, e.g. Ready Home (Cabin). The profile also sets the entity id prefix.",
+        "description": "Track emergency supplies and measure readiness. Name this household (default Ready Home) and pick its country. Generic names appear as Ready Home in the UI; other names become a suffix, e.g. Ready Home (Cabin). The name also sets the entity id prefix. After setup, open the Ready Home panel to enter the people, duration and pets and to add a minimum set of items.",
         "data": {
-          "name": "Profile name",
-          "number_of_people": "Number of adults in the household (children, seniors and toddlers can be added later in options)",
+          "name": "Household name",
           "country": "Country"
         },
         "data_description": {
@@ -15,7 +14,6 @@
       }
     },
     "error": {
-      "invalid_people": "Enter at least one person",
       "invalid_name": "Enter a profile name",
       "name_in_use": "Another household already uses this name",
       "name_reserved": "\"Home\" and \"Ready Home\" are reserved for the first household. Choose another name."

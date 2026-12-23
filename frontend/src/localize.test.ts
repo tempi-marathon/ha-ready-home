@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPanelLocalize, statusLabel } from "./localize";
+import { PANEL_STRINGS, createPanelLocalize, statusLabel } from "./localize";
 import type { HomeAssistant } from "./types";
 
 function hass(language: string): HomeAssistant {
@@ -56,6 +56,27 @@ describe("localize", () => {
       "completeness.explain",
       "completeness.example",
     ];
+    for (const key of keys) {
+      const en = t(hass("en"), key);
+      const nl = t(hass("nl"), key);
+      expect(en, key).not.toBe(key);
+      expect(nl, key).not.toBe(key);
+      expect(nl, key).not.toBe(en);
+    }
+  });
+});
+
+describe("wizard strings", () => {
+  const keys = Object.keys(PANEL_STRINGS.en).filter((k) => k.startsWith("wizard."));
+
+  it("have the same wizard keys in both languages", () => {
+    expect(Object.keys(PANEL_STRINGS.nl).filter((k) => k.startsWith("wizard.")).sort()).toEqual(
+      [...keys].sort(),
+    );
+  });
+
+  it("exist in English and Dutch for every wizard key", () => {
+    expect(keys.length).toBeGreaterThan(50);
     for (const key of keys) {
       const en = t(hass("en"), key);
       const nl = t(hass("nl"), key);

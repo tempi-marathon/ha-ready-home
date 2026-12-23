@@ -43,13 +43,13 @@ async def test_setup_saves_the_chosen_country(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"name": "Cabin", "number_of_people": 2, "country": "de"},
+        {"name": "Cabin", "country": "de"},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry = result["result"]
     assert entry.options["country"] == "DE"
     assert entry.minor_version == 2
-    assert "setup_pending" not in entry.options
+    assert entry.options["setup_pending"] is True
     await hass.async_block_till_done()
 
 
@@ -58,7 +58,7 @@ async def test_setup_rejects_a_country_outside_the_list(hass: HomeAssistant) -> 
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     with pytest.raises(InvalidData):  # the selector refuses values outside the list
         await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"name": "X", "number_of_people": 1, "country": "zz"}
+            result["flow_id"], {"name": "X", "country": "zz"}
         )
 
 

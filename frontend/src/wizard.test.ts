@@ -1,0 +1,185 @@
+import { describe, expect, it } from "vitest";
+import type { SettingsDto, WizardPreviewDto } from "./api";
+import { PREVIEW } from "./household_test_utils";
+import {
+  CUSTOM,
+  buildAnswers,
+  buildSelection,
+  compositionError,
+  decimal,
+  defaultForm,
+  durationError,
+  durationHours,
+  emptyChoice,
+  errorCode,
+  applyErrorKey,
+  formFromSettings,
+  petErrors,
+  previewText,
+  rowState,
+  sourceLabels,
+  toggleableIds,
+} from "./wizard";
+
+describe("composition", () => {
+  it("starts with two adults", () => {
+    expect(buildAnswers(defaultForm()).counts).toEqual({
+      adults: 2,
+      children: 0,
+      babies_toddlers: 0,
+      seniors: 0,
+    });
+  });
+
+  it("needs at least one person and whole numbers up to 50", () => {
+    const f = defaultForm();
+    expect(compositionError(f)).toBeNull();
+    expect(compositionError({ ...f, counts: { ...f.counts, adults: "0" } })).toBe("wizard.error_people");
+    expect(compositionError({ ...f, counts: { ...f.counts, adults: "51" } })).toBe("wizard.error_count");
+    expect(compositionError({ ...f, counts: { ...f.counts, adults: "2.5" } })).toBe("wizard.error_count");
+    expect(compositionError({ ...f, counts: { ...f.counts, children: "" } })).toBe("wizard.error_count");
+    expect(compositionError({ ...f, counts: { ...f.counts, adults: "50" } })).toBeNull();
+  });
+});
+
+describe("duration", () => {
+  it("accepts the presets", () => {
+    for (const p of ["72", "168", "336", "720"]) {
+      expect(durationHours({ ...defaultForm(), durationChoice: p })).toBe(Number(p));
+    }
+  });
+
+  it("checks the custom range 24 to 720 at the edges", () => {
+    const check = (v: string) => durationError({ ...defaultForm(), durationChoice: CUSTOM, customDuration: v });
+    expect(check("23")).toBe("wizard.error_duration");
+    expect(check("24")).toBeNull();
+    expect(check("720")).toBeNull();
+    expect(check("721")).toBe("wizard.error_duration");
+    expect(check("")).toBe("wizard.error_duration");
+    expect(check("48.5")).toBe("wizard.error_duration");
+  });
+});
+
+describe("pets", () => {
+  it("needs a name and non-negative numbers (comma or dot)", () => {
+    const f = { ...defaultForm(), pets: [{ name: " ", type: "", food: "x", water: "" }] };
+    expect(petErrors(f)).toEqual([
+      { name: "wizard.error_pet_name", food: "wizard.error_amount", water: "wizard.error_amount" },
+    ]);
+    const ok = { ...f, pets: [{ name: " Rex ", type: " dog ", food: "200", water: "0,5" }] };
+    expect(petErrors(ok)).toEqual([{}]);
+    expect(buildAnswers(ok).pets).toEqual([
+      { name: "Rex", type: "dog", food_grams_per_day: 200, water_liters_per_day: 0.5 },
+    ]);
+    expect(decimal("-1")).toBeNull();
+    expect(decimal("1e3")).toBeNull();
+  });
+});
+
+describe("prefill from saved settings", () => {
+  const base = { number_of_people: 4, duration_hours: 168 } as SettingsDto;
+
+  it("reads age groups, a preset duration and pets", () => {
+    const form = formFromSettings({
+      ...base,
+      age_categories: [
+        { key: "adults", count: 2, calories_per_day: 2200, water_liters_per_day: 3 },
+        { key: "children", count: 1, calories_per_day: 1800, water_liters_per_day: 3 },
+      ],
+      pets: [{ id: "p", name: "Rex", type: "dog", food_grams_per_day: 200, water_liters_per_day: 0.5 }],
+    });
+    expect(form.counts).toMatchObject({ adults: "2", children: "1", babies_toddlers: "0" });
+    expect(form.durationChoice).toBe("168");
+    expect(form.pets).toEqual([{ name: "Rex", type: "dog", food: "200", water: "0.5" }]);
+  });
+
+  it("reads a legacy headcount as adults and an odd duration as custom", () => {
+    const form = formFromSettings({ ...base, duration_hours: 100 });
+    expect(form.counts.adults).toBe("4");
+    expect(form.durationChoice).toBe(CUSTOM);
+    expect(form.customDuration).toBe("100");
+  });
+
+  it("falls back to two adults for a household without composition", () => {
+    expect(formFromSettings({ ...base, number_of_people: null }).counts.adults).toBe("2");
+    expect(formFromSettings(null).counts.adults).toBe("2");
+  });
+});
+
+describe("selection", () => {
+  it("selects suggested rows, never owned or stored-ignored ones", () => {
+    const s = buildSelection(PREVIEW, emptyChoice());
+    expect(s.selected).toEqual({
+      water_food: ["drinking_water", "food_ready_to_eat"],
+      go_bag: ["emergency_cash"],
+    });
+    expect(s.ignored).toEqual({});
+    expect(s.selectedCount).toBe(3);
+    expect(s.existingCount).toBe(1);
+  });
+
+  it("moves an ignored row from selected to ignored, and an unchecked one to neither", () => {
+    const choice = {
+      ...emptyChoice(),
+      ignoredNow: new Set(["water_food/food_ready_to_eat"]),
+      unchecked: new Set(["go_bag/emergency_cash"]),
+    };
+    const s = buildSelection(PREVIEW, choice);
+    expect(s.selected).toEqual({ water_food: ["drinking_water"] });
+    expect(s.ignored).toEqual({ water_food: ["food_ready_to_eat"] });
+  });
+
+  it("selects a restored row, and never lists a key in both", () => {
+    const choice = { ...emptyChoice(), restored: new Set(["water_food/can_opener"]) };
+    const s = buildSelection(PREVIEW, choice);
+    expect(s.selected.water_food).toContain("can_opener");
+    for (const [tid, keys] of Object.entries(s.ignored)) {
+      expect(keys.filter((k) => s.selected[tid]?.includes(k))).toEqual([]);
+    }
+  });
+
+  it("only sends rows the latest preview shows", () => {
+    const smaller: WizardPreviewDto = {
+      ...PREVIEW,
+      templates: PREVIEW.templates.map((t) => ({ ...t, items: t.items.filter((r) => r.key !== "drinking_water") })),
+    };
+    const choice = { ...emptyChoice(), ignoredNow: new Set(["water_food/drinking_water"]) };
+    expect(buildSelection(smaller, choice).ignored).toEqual({});
+  });
+
+  it("names row states and the rows a template toggle controls", () => {
+    const items = PREVIEW.templates[0]!.items;
+    expect(items.map((r) => rowState("water_food", r, emptyChoice()))).toEqual([
+      "selected",
+      "selected",
+      "ignored",
+    ]);
+    expect(toggleableIds("water_food", items, emptyChoice())).toEqual([
+      "water_food/drinking_water",
+      "water_food/food_ready_to_eat",
+    ]);
+  });
+});
+
+describe("texts and errors", () => {
+  it("picks Dutch for nl and English otherwise", () => {
+    expect(previewText(PREVIEW, "review_reminder", "nl-NL")).toBe("Controleer je pakket elke 6 maanden.");
+    expect(previewText(PREVIEW, "review_reminder", "en")).toBe("Check your kit every 6 months.");
+    expect(previewText(PREVIEW, "unknown", "en")).toBe("");
+    expect(previewText(null, "review_reminder", "en")).toBe("");
+  });
+
+  it("labels known sources and drops unknown ids", () => {
+    expect(sourceLabels(["S4", "S99", "S9"])).toEqual(["Red Cross (NL)", "ready.gov"]);
+  });
+
+  it("maps websocket error codes to messages", () => {
+    expect(errorCode({ code: "inventory_full" })).toBe("inventory_full");
+    expect(errorCode("x")).toBeUndefined();
+    expect(applyErrorKey("inventory_full")).toBe("wizard.error_full");
+    expect(applyErrorKey("apply_failed")).toBe("wizard.error_apply");
+    expect(applyErrorKey("invalid_format")).toBe("wizard.error_invalid");
+    expect(applyErrorKey("unauthorized")).toBe("wizard.error_unauthorized");
+    expect(applyErrorKey("boom")).toBe("wizard.error_generic");
+  });
+});

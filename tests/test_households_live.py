@@ -55,7 +55,7 @@ async def test_open_connection_gets_every_household_change(
     # A second household added through the config flow, as in Settings.
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Cabin", "country": "nl", "number_of_people": 2}
+        result["flow_id"], {"name": "Cabin", "country": "nl"}
     )
     await hass.async_block_till_done()
     assert result["type"] == "create_entry"
