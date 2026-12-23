@@ -7,6 +7,7 @@ import pytest
 from custom_components.ready_home.config_flow import (
     _apply_category,
     _apply_duration,
+    _days_from_hours,
     _merge_category_lists,
     _overlap_error,
     _targets_form_values,
@@ -211,10 +212,17 @@ def test_legacy_save_without_changes_keeps_totals() -> None:
 
 def test_apply_duration_changes_only_duration() -> None:
     options = {"count_adults": 2, "duration_hours": 72}
-    assert _apply_duration(options, {"duration_hours": 96.0}) == {
+    assert _apply_duration(options, {"duration_days": 4.0}) == {
         "count_adults": 2,
         "duration_hours": 96,
     }
+
+
+@pytest.mark.parametrize("hours", [24, 36, 72, 100, 500, 720, 8760])
+def test_duration_days_round_trip_keeps_stored_hours(hours: int) -> None:
+    """A value left unchanged in the form saves back to the same hours."""
+    shown = _days_from_hours(hours)
+    assert _apply_duration({}, {"duration_days": shown})["duration_hours"] == hours
 
 
 def test_targets_summary_placeholders() -> None:
@@ -225,14 +233,14 @@ def test_targets_summary_placeholders() -> None:
         "children": "2",
         "babies_toddlers": "0",
         "seniors": "0",
-        "hours": "72",
+        "days": "3",
     }
 
 
 def test_targets_summary_placeholders_legacy_fallback() -> None:
     assert _targets_summary_placeholders(
         {"number_of_people": 3, "duration_hours": 48}
-    ) == {"adults": "3", "children": "0", "babies_toddlers": "0", "seniors": "0", "hours": "48"}
+    ) == {"adults": "3", "children": "0", "babies_toddlers": "0", "seniors": "0", "days": "2"}
 
 
 def _make_flow(options: dict):
@@ -298,7 +306,7 @@ async def test_targets_menu_lists_categories_duration_and_back() -> None:
         "children": "0",
         "babies_toddlers": "0",
         "seniors": "0",
-        "hours": "72",
+        "days": "3",
     }
 
 
@@ -352,11 +360,22 @@ async def test_duration_form_and_save() -> None:
     flow, saved = _make_flow({"number_of_people": 2, "duration_hours": 48})
     form = await flow.async_step_targets_duration()
     bounds = _bounds(form)
-    assert set(bounds) == {"duration_hours"}
-    assert (bounds["duration_hours"]["min"], bounds["duration_hours"]["max"]) == (24, 720)
-    assert next(iter(form["data_schema"].schema)).default() == 48
+    assert set(bounds) == {"duration_days"}
+    assert (bounds["duration_days"]["min"], bounds["duration_days"]["max"]) == (1, 365)
+    assert next(iter(form["data_schema"].schema)).default() == 2
 
-    result = await flow.async_step_targets_duration({"duration_hours": 96})
+    result = await flow.async_step_targets_duration({"duration_days": 4})
     assert result["type"] == "menu"
     assert saved[-1]["duration_hours"] == 96
-    assert result["description_placeholders"]["hours"] == "96"
+    assert result["description_placeholders"]["days"] == "4"
+
+
+@pytest.mark.asyncio
+async def test_duration_form_shows_existing_values_in_days() -> None:
+    """Existing entries hold 24 to 720 hours; none of them is rejected or altered."""
+    for hours, shown in ((24, 1), (720, 30), (100, 4.17)):
+        flow, saved = _make_flow({"number_of_people": 2, "duration_hours": hours})
+        form = await flow.async_step_targets_duration()
+        assert next(iter(form["data_schema"].schema)).default() == shown
+        await flow.async_step_targets_duration({"duration_days": shown})
+        assert saved[-1]["duration_hours"] == hours

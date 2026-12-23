@@ -110,7 +110,7 @@ async def test_entity_ids_do_not_collide_and_original_keeps_its_ids(
     dev = dr.async_get(hass)
     d_home = dev.async_get_device_by_identifier((DOMAIN, home.entry_id), home.entry_id)
     d_cabin = dev.async_get_device_by_identifier((DOMAIN, cabin.entry_id), cabin.entry_id)
-    assert d_home.name == "Ready Home" and d_cabin.name == "Ready Home (Cabin)"
+    assert d_home.name == "Ready Home" and d_cabin.name == "Ready Home Cabin"
 
 
 # --- inventory / services -----------------------------------------------------------
@@ -721,3 +721,59 @@ async def test_subscriber_sees_a_household_added_through_the_flow(hass: HomeAssi
     last = conn.send_message.call_args.args[0]["event"]["households"]
     assert [h["name"] for h in last] == ["Home", "Cabin"]
     assert [h["loaded"] for h in last] == [True, True]
+
+
+# --- device name (no parentheses) ------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ["Cabin", "Dogs & Cats", "Boat (old)", "Café", "Mum's place"])
+def test_entity_id_slug_is_the_same_for_old_and_new_device_name(name: str) -> None:
+    """Entity ids come from the device name; dropping the parentheses changes nothing."""
+    from homeassistant.util import slugify
+
+    assert slugify(f"Ready Home {name}") == slugify(f"Ready Home ({name})")
+
+
+async def test_existing_device_is_renamed_without_duplicates(hass: HomeAssistant) -> None:
+    """A device registered under the old name takes the new one on setup; ids stay."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Cabin",
+        unique_id="uuid-cabin",
+        version=1,
+        minor_version=2,
+        data={"name": "Cabin"},
+        options={"number_of_people": 2, "country": "NL"},
+    )
+    entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    old = devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name="Ready Home (Cabin)",
+    )
+    reg = er.async_get(hass)
+    old_entity = reg.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}_readiness",
+        config_entry=entry,
+        device_id=old.id,
+        suggested_object_id="ready_home_cabin_readiness",
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    found = [
+        d
+        for d in dr.async_entries_for_config_entry(devices, entry.entry_id)
+        if (DOMAIN, entry.entry_id) in d.identifiers
+    ]
+    assert [d.id for d in found] == [old.id]
+    assert found[0].name == "Ready Home Cabin"
+    assert found[0].name_by_user is None
+    assert reg.async_get(old_entity.entity_id) is not None
+    assert reg.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_readiness") == (
+        old_entity.entity_id
+    )
+    assert hass.states.get(old_entity.entity_id) is not None

@@ -2,21 +2,22 @@
   "config": {
     "step": {
       "user": {
-        "title": "Ready Home",
-        "description": "Houd noodvoorraden bij en meet paraatheid. Geef dit huishouden een naam (standaard Ready Home) en kies het land. Generieke namen verschijnen als Ready Home; andere namen worden een achtervoegsel, bijv. Ready Home (Chalet). De naam bepaalt ook het voorvoegsel van de entity-id. Open na het instellen het Ready Home-paneel om het aantal personen, de duur en huisdieren in te vullen en een minimale set items toe te voegen.",
+        "title": "Huishouden toevoegen",
+        "description": "Geef dit huishouden een naam en kies het land. Open daarna Ready Home in de zijbalk om het instellen af te ronden.",
         "data": {
           "name": "Naam van het huishouden",
           "country": "Land"
         },
         "data_description": {
-          "country": "Land van dit huishouden. Wordt nu alleen opgeslagen; het verandert geen doelen."
+          "country": "Het land van dit huishouden.",
+          "name": "Wordt getoond in het paneel en in de apparaatnaam."
         }
       }
     },
     "error": {
       "invalid_name": "Voer een naam voor het huishouden in",
       "name_in_use": "Een ander huishouden gebruikt deze naam al",
-      "name_reserved": "\"Home\" en \"Ready Home\" zijn gereserveerd voor het eerste huishouden. Kies een andere naam."
+      "name_reserved": "“Home” en “Ready Home” zijn van het eerste huishouden. Kies een andere naam."
     }
   },
   "options": {
@@ -35,18 +36,19 @@
       },
       "profile": {
         "title": "Huishouden",
-        "description": "Hernoem dit huishouden (standaard Ready Home) of wijzig het land. Generieke namen verschijnen als Ready Home; andere namen worden een achtervoegsel, bijv. Ready Home (Chalet). De naam bepaalt ook het voorvoegsel van de entity-id.",
+        "description": "Wijzig de naam of het land van dit huishouden.",
         "data": {
           "name": "Naam van het huishouden",
           "country": "Land"
         },
         "data_description": {
-          "country": "Land van dit huishouden. Wordt nu alleen opgeslagen; het verandert geen doelen."
+          "country": "Het land van dit huishouden.",
+          "name": "Wordt getoond in het paneel en in de apparaatnaam."
         }
       },
       "targets": {
         "title": "Paraatheidsdoelen",
-        "description": "Personen per leeftijdscategorie en hun dagelijkse behoefte. Aanpasbare standaardwaarden per leeftijdscategorie, gebaseerd op gemiddelde behoeften bij een licht activiteitsniveau. Totalen zijn de som over alle categorieën.\n\nVolwassenen {adults}, Kinderen {children}, Baby’s en peuters {babies_toddlers}, Ouderen {seniors} · {hours} u",
+        "description": "Personen per leeftijdsgroep en wat ieder per dag nodig heeft. De waarden zijn aanpasbare standaarden op basis van gemiddelde behoeften.\n\nVolwassenen {adults}, Kinderen {children}, Baby’s en peuters {babies_toddlers}, Ouderen {seniors} · {days} dagen",
         "menu_options": {
           "targets_adults": "Volwassenen (18–69)",
           "targets_children": "Kinderen (4–17)",
@@ -91,12 +93,12 @@
       "targets_duration": {
         "title": "Duur",
         "data": {
-          "duration_hours": "Duur (uren)"
+          "duration_days": "Duur (dagen)"
         }
       },
       "pets": {
         "title": "Huisdieren",
-        "description": "Huisdieren tellen hun dagelijkse water mee in het watertarget van het huishouden en hun dagelijkse voer in een apart huisdiervoertarget (gram). Voeg er zoveel toe als je wilt.",
+        "description": "Een huisdier telt zijn dagelijkse water mee in het waterdoel en zijn dagelijkse voer in het huisdiervoerdoel.",
         "menu_options": {
           "pet_add": "Huisdier toevoegen",
           "pet_edit": "Huisdier bewerken",
@@ -138,7 +140,7 @@
       },
       "lists": {
         "title": "Locaties en categorieën",
-        "description": "Categorieën labelen items. Voedsel-, water- en huisdiervoercategorieën bepalen welke categorieën meetellen voor paraatheid. Een categorie kan maar één van voedsel, water of huisdiervoer zijn.",
+        "description": "Kies welke categorieën als voedsel, water of huisdiervoer tellen. Een categorie kan er maar één zijn.",
         "data": {
           "locations": "Opslaglocaties",
           "categories": "Categorieën",
@@ -161,7 +163,7 @@
       },
       "restock": {
         "title": "Aanvullen",
-        "description": "Zet items met lage voorraad op een Home Assistant taken-/boodschappenlijst. Optioneel automatisch bij nieuw lage voorraad.",
+        "description": "Zet items met lage voorraad op een Home Assistant-takenlijst of boodschappenlijst. Optioneel automatisch zodra een item bijna op is.",
         "data": {
           "todo_entity_id": "Takenlijst",
           "auto_push_restock": "Nieuwe lage-voorraaditems automatisch toevoegen"
@@ -176,7 +178,7 @@
       "invalid_pet_amount": "Vul voer en water in als 0 of meer",
       "unknown_pet": "Dit huisdier bestaat niet meer",
       "name_in_use": "Een ander huishouden gebruikt deze naam al",
-      "name_reserved": "\"Home\" en \"Ready Home\" zijn gereserveerd voor het eerste huishouden. Kies een andere naam."
+      "name_reserved": "“Home” en “Ready Home” zijn van het eerste huishouden. Kies een andere naam."
     }
   },
   "entity": {

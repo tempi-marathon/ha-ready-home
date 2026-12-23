@@ -259,35 +259,71 @@ export async function subscribeHouseholds(
 /** Home Assistant frontend user data key holding the active household. */
 export const USER_DATA_KEY = "ready_home";
 
+/** What is stored per user under {@link USER_DATA_KEY}. */
+export interface HouseholdPrefs {
+  /** The household this user last chose, or null. */
+  household: string | null;
+  /** Pending households this user has already opened once (see `firstOpenHousehold`). */
+  seen: string[];
+}
+
+/** Cap on stored ids: far above any real number of households, so the value cannot grow without bound. */
+const MAX_SEEN = 50;
+
 /**
- * The household this user last chose, stored on the server per Home Assistant user.
- * Returns `null` when nothing valid is stored; never throws.
+ * Read the stored value. Old installs stored `{ household }` only, which stays valid
+ * (`seen` is then empty); anything unusable is ignored.
  */
-export async function getActiveHousehold(
-  hass: HomeAssistant,
-): Promise<string | null> {
+export function parseHouseholdPrefs(value: unknown): HouseholdPrefs {
+  const raw = (value ?? {}) as { household?: unknown; seen?: unknown };
+  const household = typeof raw.household === "string" && raw.household ? raw.household : null;
+  const seen = Array.isArray(raw.seen)
+    ? [...new Set(raw.seen.filter((id): id is string => typeof id === "string" && !!id))].slice(
+        0,
+        MAX_SEEN,
+      )
+    : [];
+  return { household, seen };
+}
+
+/** The user's stored household choice and seen list; never throws. */
+export async function getHouseholdPrefs(hass: HomeAssistant): Promise<HouseholdPrefs> {
   try {
     const result = await hass.connection.sendMessagePromise<{ value?: unknown } | null>({
       type: "frontend/get_user_data",
       key: USER_DATA_KEY,
     });
-    const id = (result?.value as { household?: unknown } | null | undefined)?.household;
-    return typeof id === "string" && id ? id : null;
+    return parseHouseholdPrefs(result?.value);
   } catch {
-    return null;
+    return { household: null, seen: [] };
   }
 }
 
-/** Remember the user's choice on the server; a failure only means it is not remembered. */
+/**
+ * The household this user last chose, stored on the server per Home Assistant user.
+ * Returns `null` when nothing valid is stored; never throws.
+ */
+export async function getActiveHousehold(hass: HomeAssistant): Promise<string | null> {
+  return (await getHouseholdPrefs(hass)).household;
+}
+
+/**
+ * Remember the user's choice (and which pending households they have opened) on the
+ * server; a failure only means it is not remembered.
+ */
 export async function setActiveHousehold(
   hass: HomeAssistant,
-  configEntryId: string,
+  configEntryId: string | null,
+  seen: readonly string[] = [],
 ): Promise<boolean> {
   try {
     await hass.connection.sendMessagePromise({
       type: "frontend/set_user_data",
       key: USER_DATA_KEY,
-      value: { household: configEntryId },
+      value: {
+        ...(configEntryId ? { household: configEntryId } : {}),
+        seen: seen.slice(0, MAX_SEEN),
+      },
     });
     return true;
   } catch {

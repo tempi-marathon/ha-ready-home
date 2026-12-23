@@ -13,7 +13,7 @@ import {
   emptyChoice,
   errorCode,
   applyErrorKey,
-  formFromSettings,
+  answersFromSettings,
   petErrors,
   previewText,
   rowState,
@@ -49,14 +49,19 @@ describe("duration", () => {
     }
   });
 
-  it("checks the custom range 24 to 720 at the edges", () => {
-    const check = (v: string) => durationError({ ...defaultForm(), durationChoice: CUSTOM, customDuration: v });
-    expect(check("23")).toBe("wizard.error_duration");
-    expect(check("24")).toBeNull();
-    expect(check("720")).toBeNull();
-    expect(check("721")).toBe("wizard.error_duration");
+  it("types the custom duration in days, 1 to 365, and stores hours", () => {
+    const form = (v: string) => ({ ...defaultForm(), durationChoice: CUSTOM, customDuration: v });
+    const check = (v: string) => durationError(form(v));
+    expect(check("0")).toBe("wizard.error_duration");
+    expect(check("1")).toBeNull();
+    expect(check("365")).toBeNull();
+    expect(check("366")).toBe("wizard.error_duration");
     expect(check("")).toBe("wizard.error_duration");
-    expect(check("48.5")).toBe("wizard.error_duration");
+    expect(check("2.5")).toBe("wizard.error_duration");
+    expect(durationHours(form("1"))).toBe(24);
+    expect(durationHours(form("10"))).toBe(240);
+    expect(durationHours(form("365"))).toBe(8760);
+    expect(buildAnswers(form("45")).duration_hours).toBe(1080);
   });
 });
 
@@ -76,11 +81,11 @@ describe("pets", () => {
   });
 });
 
-describe("prefill from saved settings", () => {
+describe("answers from saved settings (item-only dialog)", () => {
   const base = { number_of_people: 4, duration_hours: 168 } as SettingsDto;
 
-  it("reads age groups, a preset duration and pets", () => {
-    const form = formFromSettings({
+  it("reads age groups, the duration in hours and pets", () => {
+    const { answers, context } = answersFromSettings({
       ...base,
       age_categories: [
         { key: "adults", count: 2, calories_per_day: 2200, water_liters_per_day: 3 },
@@ -88,21 +93,41 @@ describe("prefill from saved settings", () => {
       ],
       pets: [{ id: "p", name: "Rex", type: "dog", food_grams_per_day: 200, water_liters_per_day: 0.5 }],
     });
-    expect(form.counts).toMatchObject({ adults: "2", children: "1", babies_toddlers: "0" });
-    expect(form.durationChoice).toBe("168");
-    expect(form.pets).toEqual([{ name: "Rex", type: "dog", food: "200", water: "0.5" }]);
+    expect(answers.counts).toEqual({ adults: 2, children: 1, babies_toddlers: 0, seniors: 0 });
+    expect(answers.duration_hours).toBe(168);
+    expect(answers.pets).toEqual([
+      { name: "Rex", type: "dog", food_grams_per_day: 200, water_liters_per_day: 0.5 },
+    ]);
+    expect(context).toMatchObject({ assumed: false, days: 7, pets: 1 });
   });
 
-  it("reads a legacy headcount as adults and an odd duration as custom", () => {
-    const form = formFromSettings({ ...base, duration_hours: 100 });
-    expect(form.counts.adults).toBe("4");
-    expect(form.durationChoice).toBe(CUSTOM);
-    expect(form.customDuration).toBe("100");
+  it("reads a legacy headcount as adults and keeps an odd duration", () => {
+    const { answers, context } = answersFromSettings({ ...base, duration_hours: 100 });
+    expect(answers.counts.adults).toBe(4);
+    expect(answers.duration_hours).toBe(100);
+    expect(context.days).toBe(4.2);
   });
 
-  it("falls back to two adults for a household without composition", () => {
-    expect(formFromSettings({ ...base, number_of_people: null }).counts.adults).toBe("2");
-    expect(formFromSettings(null).counts.adults).toBe("2");
+  it("assumes two adults for a household without people and says so", () => {
+    for (const settings of [{ ...base, number_of_people: null } as SettingsDto, null]) {
+      const { answers, context } = answersFromSettings(settings);
+      expect(answers.counts.adults).toBe(2);
+      expect(context.assumed).toBe(true);
+    }
+  });
+
+  it("keeps every value inside what the server accepts", () => {
+    const high = answersFromSettings({ ...base, duration_hours: 99999 } as SettingsDto);
+    expect(high.answers.duration_hours).toBe(8760);
+    const low = answersFromSettings({ ...base, duration_hours: 3 } as SettingsDto);
+    expect(low.answers.duration_hours).toBe(24);
+    const odd = answersFromSettings({
+      ...base,
+      pets: [{ id: "p", name: "", food_grams_per_day: -1, water_liters_per_day: NaN }],
+    } as SettingsDto);
+    expect(odd.answers.pets).toEqual([
+      { name: "Pet", type: "", food_grams_per_day: 0, water_liters_per_day: 0 },
+    ]);
   });
 });
 

@@ -2,21 +2,22 @@
   "config": {
     "step": {
       "user": {
-        "title": "Ready Home",
-        "description": "Track emergency supplies and measure readiness. Name this household (default Ready Home) and pick its country. Generic names appear as Ready Home in the UI; other names become a suffix, e.g. Ready Home (Cabin). The name also sets the entity id prefix. After setup, open the Ready Home panel to enter the people, duration and pets and to add a minimum set of items.",
+        "title": "Add household",
+        "description": "Give this household a name and pick its country. Next, open Ready Home in the sidebar to finish setting up.",
         "data": {
           "name": "Household name",
           "country": "Country"
         },
         "data_description": {
-          "country": "Country of this household. Only stored for now; it does not change any targets."
+          "country": "The country of this household.",
+          "name": "Shown in the panel and in the device name."
         }
       }
     },
     "error": {
       "invalid_name": "Enter a household name",
       "name_in_use": "Another household already uses this name",
-      "name_reserved": "\"Home\" and \"Ready Home\" are reserved for the first household. Choose another name."
+      "name_reserved": "“Home” and “Ready Home” belong to the first household. Choose another name."
     }
   },
   "options": {
@@ -35,18 +36,19 @@
       },
       "profile": {
         "title": "Household",
-        "description": "Rename this household (default Ready Home) or change its country. Generic names appear as Ready Home; other names become a suffix, e.g. Ready Home (Cabin). The name also sets the entity id prefix.",
+        "description": "Change the name or country of this household.",
         "data": {
           "name": "Household name",
           "country": "Country"
         },
         "data_description": {
-          "country": "Country of this household. Only stored for now; it does not change any targets."
+          "country": "The country of this household.",
+          "name": "Shown in the panel and in the device name."
         }
       },
       "targets": {
         "title": "Readiness targets",
-        "description": "People per age category and their daily needs. Editable defaults per age category, based on average needs at a light activity level. Totals are the sum over all categories.\n\nAdults {adults}, Children {children}, Babies and toddlers {babies_toddlers}, Seniors {seniors} · {hours} h",
+        "description": "People per age group and what each needs per day. The values are editable defaults based on average needs.\n\nAdults {adults}, Children {children}, Babies and toddlers {babies_toddlers}, Seniors {seniors} · {days} days",
         "menu_options": {
           "targets_adults": "Adults (18–69)",
           "targets_children": "Children (4–17)",
@@ -91,12 +93,12 @@
       "targets_duration": {
         "title": "Duration",
         "data": {
-          "duration_hours": "Duration (hours)"
+          "duration_days": "Duration (days)"
         }
       },
       "pets": {
         "title": "Pets",
-        "description": "Pets add their daily water to the household water target and their daily food to a separate pet food target (grams). Add as many as you like.",
+        "description": "A pet adds its daily water to the water target and its daily food to the pet food target.",
         "menu_options": {
           "pet_add": "Add a pet",
           "pet_edit": "Edit a pet",
@@ -138,7 +140,7 @@
       },
       "lists": {
         "title": "Locations and categories",
-        "description": "Categories label items. Food, water and pet food category lists decide which categories count toward readiness. A category can only be one of food, water or pet food.",
+        "description": "Choose which categories count as food, water or pet food. A category can only be one of them.",
         "data": {
           "locations": "Storage locations",
           "categories": "Categories",
@@ -161,7 +163,7 @@
       },
       "restock": {
         "title": "Restock",
-        "description": "Push low-stock items to a Home Assistant todo / shopping list. Optional auto-push runs when an item newly becomes low stock.",
+        "description": "Send low-stock items to a Home Assistant to-do or shopping list. Optionally do this automatically when an item runs low.",
         "data": {
           "todo_entity_id": "Todo list",
           "auto_push_restock": "Automatically push new low-stock items"
@@ -176,7 +178,7 @@
       "invalid_pet_amount": "Enter food and water amounts of 0 or more",
       "unknown_pet": "That pet no longer exists",
       "name_in_use": "Another household already uses this name",
-      "name_reserved": "\"Home\" and \"Ready Home\" are reserved for the first household. Choose another name."
+      "name_reserved": "“Home” and “Ready Home” belong to the first household. Choose another name."
     }
   },
   "entity": {

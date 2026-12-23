@@ -6,8 +6,12 @@ export const AGE_KEYS = ["adults", "children", "babies_toddlers", "seniors"] as 
 export type AgeKey = (typeof AGE_KEYS)[number];
 
 export const DURATION_PRESETS = [72, 168, 336, 720] as const;
-export const DURATION_MIN = 24;
-export const DURATION_MAX = 720;
+/** The custom duration is typed in days; it is stored and sent in hours. */
+export const DAYS_MIN = 1;
+export const DAYS_MAX = 365;
+/** Longest saved duration the server accepts, in hours (365 days). */
+const HOURS_MAX = DAYS_MAX * 24;
+const HOURS_MIN = DAYS_MIN * 24;
 export const COUNT_MAX = 50;
 export const CUSTOM = "custom";
 
@@ -24,6 +28,7 @@ export interface WizardForm {
   counts: Record<AgeKey, string>;
   /** A preset in hours as text, or `custom`. */
   durationChoice: string;
+  /** The custom duration in days, as typed. */
   customDuration: string;
   pets: PetForm[];
 }
@@ -37,38 +42,67 @@ export function defaultForm(): WizardForm {
   };
 }
 
-/** Prefill from a household's saved settings (the re-run); falls back to the defaults. */
-export function formFromSettings(settings: SettingsDto | null | undefined): WizardForm {
-  const form = defaultForm();
-  if (!settings) return form;
-  const byKey = new Map((settings.age_categories ?? []).map((c) => [c.key, c.count]));
+/** The saved household in words: what "Add from template" tells the user it is based on. */
+export interface SavedContext {
+  counts: Record<AgeKey, number>;
+  /** Nothing usable was saved for people, so 2 adults are assumed. */
+  assumed: boolean;
+  days: number;
+  pets: number;
+}
+
+/**
+ * Answers for the item-only dialog, taken from the household's saved settings. They only
+ * scale the suggestions: that dialog never saves settings.
+ */
+export function answersFromSettings(settings: SettingsDto | null | undefined): {
+  answers: WizardAnswersDto;
+  context: SavedContext;
+} {
+  const counts: Record<AgeKey, number> = { adults: 0, children: 0, babies_toddlers: 0, seniors: 0 };
+  const byKey = new Map((settings?.age_categories ?? []).map((c) => [c.key, c.count]));
   let total = 0;
   for (const key of AGE_KEYS) {
-    const count = byKey.get(key) ?? 0;
-    form.counts[key] = String(count);
-    total += count;
+    const raw = Number(byKey.get(key) ?? 0);
+    const n = Number.isFinite(raw) ? Math.min(COUNT_MAX, Math.max(0, Math.floor(raw))) : 0;
+    counts[key] = n;
+    total += n;
   }
+  let assumed = false;
   if (total < 1) {
     // Legacy households only know a headcount; read them as adults.
-    const people = settings.number_of_people ?? 0;
-    form.counts.adults = String(people >= 1 ? people : 2);
-  }
-  const hours = Number(settings.duration_hours);
-  if (Number.isFinite(hours) && hours >= DURATION_MIN) {
-    if ((DURATION_PRESETS as readonly number[]).includes(hours)) {
-      form.durationChoice = String(hours);
+    const people = Math.floor(Number(settings?.number_of_people ?? 0));
+    if (people >= 1) {
+      counts.adults = Math.min(COUNT_MAX, people);
     } else {
-      form.durationChoice = CUSTOM;
-      form.customDuration = String(hours);
+      counts.adults = 2;
+      assumed = true;
     }
   }
-  form.pets = (settings.pets ?? []).map((p) => ({
-    name: p.name,
-    type: p.type ?? "",
-    food: String(p.food_grams_per_day),
-    water: String(p.water_liters_per_day),
+  const saved = Number(settings?.duration_hours);
+  const hours = Number.isFinite(saved)
+    ? Math.min(HOURS_MAX, Math.max(HOURS_MIN, Math.round(saved)))
+    : 72;
+  const pets = (settings?.pets ?? []).map((p) => ({
+    name: (p.name || "Pet").slice(0, 100),
+    type: (p.type ?? "").slice(0, 100),
+    food_grams_per_day: safeAmount(p.food_grams_per_day),
+    water_liters_per_day: safeAmount(p.water_liters_per_day),
   }));
-  return form;
+  return {
+    answers: { counts: { ...counts }, duration_hours: hours, pets },
+    context: {
+      counts,
+      assumed,
+      days: Math.round((hours / 24) * 10) / 10,
+      pets: pets.length,
+    },
+  };
+}
+
+function safeAmount(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 && n <= 1e6 ? n : 0;
 }
 
 const INTEGER = /^\d+$/;
@@ -97,10 +131,11 @@ export function compositionError(form: WizardForm): string | null {
   return total < 1 ? "wizard.error_people" : null;
 }
 
+/** The chosen duration in hours (a custom value is typed in whole days). */
 export function durationHours(form: WizardForm): number | null {
   if (form.durationChoice !== CUSTOM) return integer(form.durationChoice);
-  const n = integer(form.customDuration);
-  return n !== null && n >= DURATION_MIN && n <= DURATION_MAX ? n : null;
+  const days = integer(form.customDuration);
+  return days !== null && days >= DAYS_MIN && days <= DAYS_MAX ? days * 24 : null;
 }
 
 export function durationError(form: WizardForm): string | null {

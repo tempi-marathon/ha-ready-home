@@ -34,7 +34,7 @@ def async_describe_events(
         """Name the household only when more than one is loaded."""
         household = event.data.get("household")
         if household and len(hass.data.get(DOMAIN) or {}) > 1:
-            return f"Ready Home ({household})"
+            return f"Ready Home {household}"
         return "Ready Home"
 
     @callback

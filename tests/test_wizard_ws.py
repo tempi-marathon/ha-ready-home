@@ -181,7 +181,7 @@ async def test_preview_is_read_only_and_open_to_every_user(
 async def test_preview_rejects_bad_answers(
     hass: HomeAssistant, pending: MockConfigEntry
 ) -> None:
-    bad = {**ANSWERS, "duration_hours": 721}
+    bad = {**ANSWERS, "duration_hours": 8761}
     conn, _ = await _call(hass, ws.ws_wizard_preview, {"answers": bad})
     assert _error(conn) == "invalid_format"
 
@@ -382,7 +382,7 @@ async def test_failure_inside_the_store_change_restores_it(
     "bad",
     [
         {"answers": {**ANSWERS, "duration_hours": 23}},
-        {"answers": {**ANSWERS, "duration_hours": 721}},
+        {"answers": {**ANSWERS, "duration_hours": 8761}},
         {"answers": {"counts": {}, "duration_hours": 72}},
         {"selected": {"nope": ["x"]}},
         {"selected": {"go_bag": ["nope"]}},

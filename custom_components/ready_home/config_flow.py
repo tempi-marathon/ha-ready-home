@@ -110,7 +110,7 @@ def _targets_summary_placeholders(options: dict[str, Any]) -> dict[str, str]:
     """Numbers for the targets menu summary line (wording lives in the translations)."""
     values = _targets_form_values(options)
     placeholders = {key: str(values[conf_count(key)]) for key in AGE_CATEGORIES}
-    placeholders["hours"] = str(values[CONF_DURATION_HOURS])
+    placeholders["days"] = _format_days(values[CONF_DURATION_HOURS])
     return placeholders
 
 
@@ -146,12 +146,31 @@ def _apply_category(
     return updated
 
 
+CONF_DURATION_DAYS = "duration_days"
+DURATION_DAYS_MIN = 1
+DURATION_DAYS_MAX = 365
+
+
+def _days_from_hours(hours: float) -> float:
+    """Stored hours as days for the form (two decimals; a whole number stays whole)."""
+    days = round(float(hours) / 24.0, 2)
+    return int(days) if days == int(days) else days
+
+
+def _format_days(hours: float) -> str:
+    return str(_days_from_hours(hours))
+
+
 def _apply_duration(
     options: dict[str, Any], user_input: dict[str, Any]
 ) -> dict[str, Any]:
-    """Return options with the readiness duration updated."""
+    """Return options with the readiness duration updated (the form asks for days).
+
+    The duration stays stored in hours. A value left unchanged in the form maps back
+    to the same hours, also for hour counts that are not a whole number of days.
+    """
     updated = dict(options)
-    updated[CONF_DURATION_HOURS] = int(user_input[CONF_DURATION_HOURS])
+    updated[CONF_DURATION_HOURS] = round(float(user_input[CONF_DURATION_DAYS]) * 24)
     return updated
 
 
@@ -549,10 +568,14 @@ class ReadyHomeOptionsFlow(OptionsFlow):
         schema = vol.Schema(
             {
                 vol.Required(
-                    CONF_DURATION_HOURS, default=current[CONF_DURATION_HOURS]
+                    CONF_DURATION_DAYS,
+                    default=_days_from_hours(current[CONF_DURATION_HOURS]),
                 ): NumberSelector(
                     NumberSelectorConfig(
-                        min=24, max=720, mode=NumberSelectorMode.BOX, step=1
+                        min=DURATION_DAYS_MIN,
+                        max=DURATION_DAYS_MAX,
+                        mode=NumberSelectorMode.BOX,
+                        step="any",
                     )
                 )
             }
