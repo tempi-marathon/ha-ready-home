@@ -76,7 +76,7 @@ COUNT_MIN = 0
 COUNT_MAX = 50
 DURATION_PRESETS: tuple[int, ...] = (72, 168, 336, 720)
 DURATION_MIN = 24
-DURATION_MAX = 720
+DURATION_MAX = 8760  # 365 days
 MAX_PETS = 50
 MAX_TEXT = 100
 MAX_PET_AMOUNT = 1e6
@@ -114,13 +114,10 @@ WIZARD_TEXTS: dict[str, dict[str, str]] = {
         "nl": "Inclusief water om te koken en voor basishygiëne.",
     },
     "hint_food": {
-        "en": (
-            "Tins, dry staples, nuts and dried fruit work well. Cooking needs a heat "
-            "source that is used outdoors."
-        ),
+        "en": "Tins, dry staples, nuts and dried fruit work well. Cook outdoors only.",
         "nl": (
-            "Blikken, droge basisvoeding, noten en gedroogd fruit zijn geschikt. Koken "
-            "vraagt een warmtebron die buiten wordt gebruikt."
+            "Blikken, droge basisvoeding, noten en gedroogd fruit zijn geschikt. Alleen "
+            "buiten koken."
         ),
     },
     "hint_meds": {
@@ -162,12 +159,12 @@ WIZARD_TEXTS: dict[str, dict[str, str]] = {
     },
     "hint_pet_food": {
         "en": (
-            "Based on the amount you entered per pet for the chosen duration. Some "
-            "animal welfare organisations suggest 2 weeks."
+            "Based on the food you entered per pet. Some animal welfare organisations "
+            "suggest 2 weeks."
         ),
         "nl": (
-            "Gebaseerd op de hoeveelheid die je per huisdier invulde voor de gekozen duur. "
-            "Sommige dierenwelzijnsorganisaties adviseren 2 weken."
+            "Gebaseerd op het voer dat je per huisdier invulde. Sommige "
+            "dierenwelzijnsorganisaties adviseren 2 weken."
         ),
     },
     "hint_pet_meds": {

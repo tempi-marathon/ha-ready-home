@@ -1,4 +1,7 @@
-/** Ready Home onboarding wizard: first-run setup of a new household and "Add from template". */
+/**
+ * Ready Home onboarding wizard. `first` asks the questions (people, duration, pets) for a new
+ * household; `add` is the item-only "Add from template" dialog for a household that is set up.
+ */
 
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -24,8 +27,8 @@ import type { HomeAssistant } from "../types";
 import {
   AGE_KEYS,
   CUSTOM,
-  DURATION_MAX,
-  DURATION_MIN,
+  DAYS_MAX,
+  DAYS_MIN,
   SOURCES_DOC_URL,
   applyErrorKey,
   buildAnswers,
@@ -34,7 +37,8 @@ import {
   durationError,
   emptyChoice,
   errorCode,
-  formFromSettings,
+  answersFromSettings,
+  defaultForm,
   petErrors,
   previewText,
   rowId,
@@ -42,10 +46,12 @@ import {
   sourceLabels,
   toggleableIds,
   type Choice,
+  type SavedContext,
   type WizardForm,
 } from "../wizard";
+import { renderStepper, stepperStyles } from "./wizard_stepper";
 
-export type WizardMode = "first" | "rerun";
+export type WizardMode = "first" | "add";
 type Step = "intro" | "people" | "duration" | "pets" | "items" | "review";
 
 /** Result of a finished wizard: `null` result means Skip. */
@@ -55,19 +61,23 @@ export interface WizardDoneDetail {
 }
 
 const FLOW: Step[] = ["people", "duration", "pets", "items", "review"];
+/** The item-only dialog skips the questions: its answers come from the saved settings. */
+const ADD_FLOW: Step[] = ["items", "review"];
 
 export class ReadyHomeWizard extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
   /** The household this wizard works on; every call carries it. */
   @property({ attribute: false }) configEntryId: string | null = null;
   @property() mode: WizardMode = "first";
-  /** Saved settings used to prefill a re-run. */
+  /** Saved settings the item-only dialog (`add`) is based on. */
   @property({ attribute: false }) prefill: SettingsDto | null = null;
-  /** Show as a dialog (re-run); otherwise inline in the page (first run). */
+  /** Show as a dialog (`add`); otherwise inline in the page (first run). */
   @property({ type: Boolean }) modal = false;
 
   @state() private _step: Step = "intro";
-  @state() private _form: WizardForm = formFromSettings(null);
+  @state() private _form: WizardForm = defaultForm();
+  /** Item-only dialog: the answers taken from the saved settings, and how to describe them. */
+  @state() private _saved: ReturnType<typeof answersFromSettings> | null = null;
   @state() private _showErrors = false;
   @state() private _preview: WizardPreviewDto | null = null;
   @state() private _texts: WizardPreviewDto["texts"] | null = null;
@@ -85,9 +95,35 @@ export class ReadyHomeWizard extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     this._alive = true;
-    this._step = this.mode === "rerun" ? "people" : "intro";
-    this._form = formFromSettings(this.mode === "rerun" ? this.prefill : null);
-    void this._loadTexts();
+    if (this.mode === "add") {
+      this._step = "items";
+      this._startAdd();
+    } else {
+      this._step = "intro";
+      this._form = defaultForm();
+      void this._loadTexts();
+    }
+  }
+
+  protected willUpdate(changed: Map<string, unknown>): void {
+    // The settings can arrive after the dialog opened.
+    if (this.mode === "add" && changed.has("prefill") && this._alive && this.prefill && !this._saved) {
+      this._startAdd();
+    }
+  }
+
+  /** Item-only dialog: no questions; the suggestions are sized from the saved settings. */
+  private _startAdd() {
+    if (!this.prefill) return;
+    this._saved = answersFromSettings(this.prefill);
+    this._preview = null;
+    this._choice = emptyChoice();
+    void this._loadPreview();
+  }
+
+  /** What the preview and apply calls send: the typed answers, or the saved settings. */
+  private _answers() {
+    return this.mode === "add" && this._saved ? this._saved.answers : buildAnswers(this._form);
   }
 
   disconnectedCallback(): void {
@@ -132,7 +168,7 @@ export class ReadyHomeWizard extends LitElement {
     this._previewBusy = true;
     this._previewError = "";
     try {
-      const preview = await wizardPreview(this.hass, buildAnswers(this._form), this.configEntryId);
+      const preview = await wizardPreview(this.hass, this._answers(), this.configEntryId);
       if (!this._alive || token !== this._previewToken) return;
       this._preview = preview;
       if (preview.texts) this._texts = preview.texts;
@@ -155,6 +191,10 @@ export class ReadyHomeWizard extends LitElement {
 
   // ---- navigation -------------------------------------------------------
 
+  private get _flow(): Step[] {
+    return this.mode === "add" ? ADD_FLOW : FLOW;
+  }
+
   private _stepError(step: Step): boolean {
     if (step === "people") return compositionError(this._form) !== null;
     if (step === "duration") return durationError(this._form) !== null;
@@ -170,7 +210,7 @@ export class ReadyHomeWizard extends LitElement {
     }
     this._showErrors = false;
     this._error = "";
-    const next = FLOW[FLOW.indexOf(this._step) + 1];
+    const next = this._flow[this._flow.indexOf(this._step) + 1];
     if (!next) return;
     this._step = next;
     if (next === "items") void this._loadPreview();
@@ -180,12 +220,13 @@ export class ReadyHomeWizard extends LitElement {
     if (this._busy) return;
     this._showErrors = false;
     this._error = "";
-    const index = FLOW.indexOf(this._step);
+    const flow = this._flow;
+    const index = flow.indexOf(this._step);
     if (index <= 0) {
       if (this.mode === "first") this._step = "intro";
       return;
     }
-    this._step = FLOW[index - 1] as Step;
+    this._step = flow[index - 1] as Step;
   };
 
   private _continue = () => {
@@ -229,7 +270,7 @@ export class ReadyHomeWizard extends LitElement {
     try {
       const result = await wizardApply(
         this.hass,
-        buildAnswers(this._form),
+        this._answers(),
         selection.selected,
         selection.ignored,
         this.configEntryId,
@@ -315,7 +356,7 @@ export class ReadyHomeWizard extends LitElement {
 
   protected render() {
     const heading =
-      this.mode === "rerun" ? this._t("dialog.template_title") : this._t("wizard.title");
+      this.mode === "add" ? this._t("dialog.template_title") : this._t("wizard.title");
     const body = html`${this._renderBody()}`;
     const actions = this._renderActions();
     if (this.modal) {
@@ -367,17 +408,17 @@ export class ReadyHomeWizard extends LitElement {
       ${this._btn(this._t("wizard.continue"), "filled", this._continue, this._busy, "wizard-continue")}`;
     }
     const cancel =
-      this.mode === "rerun"
+      this.mode === "add"
         ? this._btn(this._t("action.cancel"), "text", this._close, this._busy, "wizard-cancel")
         : nothing;
     const back =
-      step === "people" && this.mode === "rerun"
+      step === "people" || (step === "items" && this.mode === "add")
         ? nothing
         : this._btn(this._t("wizard.back"), "text", this._back, this._busy, "wizard-back");
     if (step === "review") {
       const selection = this._preview ? buildSelection(this._preview, this._choice) : null;
       const nothingToDo =
-        this.mode === "rerun" && (!selection || selection.selectedCount + selection.ignoredCount === 0);
+        this.mode === "add" && (!selection || selection.selectedCount + selection.ignoredCount === 0);
       const label =
         this.mode === "first"
           ? this._t("wizard.finish", { n: selection?.selectedCount ?? 0 })
@@ -390,16 +431,9 @@ export class ReadyHomeWizard extends LitElement {
 
   private _renderBody(): TemplateResult {
     const step = this._step;
-    const index = FLOW.indexOf(step);
     return html`
-      ${index >= 0
-        ? html`<p class="wizard-progress">
-            ${this._t("wizard.step", { n: index + 1, total: FLOW.length })}
-          </p>`
-        : nothing}
-      ${this.mode === "rerun" && step !== "review"
-        ? html`<p class="field-hint wizard-banner" role="note">${this._t("wizard.rerun_banner")}</p>`
-        : nothing}
+      ${this.mode === "first" ? this._renderStepper() : nothing}
+      ${this.mode === "add" && step === "items" ? this._renderContext() : nothing}
       ${step === "intro" ? this._renderIntro() : nothing}
       ${step === "people" ? this._renderPeople() : nothing}
       ${step === "duration" ? this._renderDuration() : nothing}
@@ -408,6 +442,44 @@ export class ReadyHomeWizard extends LitElement {
       ${step === "review" ? this._renderReview() : nothing}
       ${this._error ? html`<div class="error" role="alert">${this._error}</div>` : nothing}
     `;
+  }
+
+  private _renderStepper() {
+    const index = FLOW.indexOf(this._step);
+    if (index < 0) return nothing;
+    const steps = FLOW.map((id) => ({ id, label: this._t(`wizard.step_${id}`) }));
+    return renderStepper(steps, index, {
+      label: this._t("wizard.stepper_label"),
+      done: this._t("wizard.step_done"),
+      compact: this._t("wizard.step_compact", {
+        n: index + 1,
+        total: FLOW.length,
+        label: steps[index]!.label,
+      }),
+    });
+  }
+
+  /** One plural-aware phrase such as "2 adults" from the `wizard.ctx_*` strings. */
+  private _count(kind: string, n: number): string {
+    const one = new Intl.PluralRules(this._language).select(n) === "one";
+    return this._t(`wizard.ctx_${kind}_${one ? "one" : "other"}`, { n: this._formatNumber(n) });
+  }
+
+  /** "Based on your household: 2 adults, 1 child, 3 days, 1 pet. Change this in the settings." */
+  private _renderContext() {
+    const saved: SavedContext | undefined = this._saved?.context;
+    if (!saved) return nothing;
+    if (saved.assumed) {
+      return html`<p class="field-hint add-context" role="note">${this._t("wizard.add_context_none")}</p>`;
+    }
+    const parts = [
+      ...AGE_KEYS.filter((k) => saved.counts[k] > 0).map((k) => this._count(k, saved.counts[k])),
+      this._count("days", saved.days),
+      ...(saved.pets > 0 ? [this._count("pets", saved.pets)] : []),
+    ];
+    return html`<p class="field-hint add-context" role="note">
+      ${this._t("wizard.add_context", { summary: parts.join(", ") })}
+    </p>`;
   }
 
   private _renderIntro() {
@@ -477,7 +549,7 @@ export class ReadyHomeWizard extends LitElement {
       ></hpu-radio-group>
       ${custom
         ? this._numberField(
-            this._t("wizard.duration_custom_label", { min: DURATION_MIN, max: DURATION_MAX }),
+            this._t("wizard.duration_custom_label"),
             this._form.customDuration,
             (v) => {
               this._form = { ...this._form, customDuration: v };
@@ -675,24 +747,28 @@ export class ReadyHomeWizard extends LitElement {
     const preview = this._preview;
     if (!preview) return nothing;
     const selection = buildSelection(preview, this._choice);
-    const answers = buildAnswers(this._form);
+    const answers = this._answers();
     const people = Object.values(answers.counts).reduce((a, b) => a + b, 0);
+    const add = this.mode === "add";
+    const days = Math.round((answers.duration_hours / 24) * 10) / 10;
     const targets = preview.targets;
     const footer = this._text("review_footer", "wizard.review_footer");
     const reminder = this._text("review_reminder", "wizard.review_reminder");
     return html`
       <h3 class="step-title">${this._t("wizard.review_title")}</h3>
-      <p class="review-summary">
-        ${this._t("wizard.review_household", { people, hours: answers.duration_hours })}
-        ${answers.pets.length ? this._t("wizard.review_pets", { n: answers.pets.length }) : ""}
-      </p>
-      <ul class="targets">
-        <li>${this._t("stat.water")}: ${this._formatNumber(targets.water_liters)} L</li>
-        <li>${this._t("stat.food")}: ${this._formatNumber(targets.food_kcal)} kcal</li>
-        ${targets.pet_food_g > 0
-          ? html`<li>${this._t("stat.pet_food")}: ${this._formatNumber(targets.pet_food_g)} g</li>`
-          : nothing}
-      </ul>
+      ${add
+        ? nothing
+        : html`<p class="review-summary">
+              ${this._t("wizard.review_household", { people, days: this._formatNumber(days) })}
+              ${answers.pets.length ? this._t("wizard.review_pets", { n: answers.pets.length }) : ""}
+            </p>
+            <ul class="targets">
+              <li>${this._t("stat.water")}: ${this._formatNumber(targets.water_liters)} L</li>
+              <li>${this._t("stat.food")}: ${this._formatNumber(targets.food_kcal)} kcal</li>
+              ${targets.pet_food_g > 0
+                ? html`<li>${this._t("stat.pet_food")}: ${this._formatNumber(targets.pet_food_g)} g</li>`
+                : nothing}
+            </ul>`}
       <p class="review-counts">
         ${this._t("wizard.review_items", { n: selection.selectedCount })}
         ${selection.ignoredCount
@@ -715,9 +791,7 @@ export class ReadyHomeWizard extends LitElement {
             </section>`
           : nothing;
       })}
-      ${this.mode === "rerun"
-        ? html`<p class="field-hint">${this._t("wizard.rerun_banner")}</p>`
-        : html`<p class="field-hint">${this._t("wizard.first_saves")}</p>`}
+      ${add ? nothing : html`<p class="field-hint">${this._t("wizard.first_saves")}</p>`}
       <p class="field-hint review-footer">${footer}</p>
       <p class="field-hint review-reminder">${reminder}</p>
     `;
@@ -728,11 +802,15 @@ export class ReadyHomeWizard extends LitElement {
       display: block;
       color: var(--hpu-text);
     }
-    .wizard-progress {
-      margin: 0 0 4px;
-      font-size: 0.8rem;
-      color: var(--hpu-text-muted);
+    /* The first-setup wizard is a centred column, not the full width of a desktop. */
+    .wizard-inline {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 700px;
+      margin-inline: auto;
     }
+    ${stepperStyles}
     .step-title {
       margin: 0 0 8px;
       font-size: 1.05rem;

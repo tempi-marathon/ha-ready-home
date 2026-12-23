@@ -75,6 +75,9 @@ describe("wizard strings", () => {
     );
   });
 
+  /** Words that are the same in both languages. */
+  const SAME = new Set(["wizard.duration_168"]);
+
   it("exist in English and Dutch for every wizard key", () => {
     expect(keys.length).toBeGreaterThan(50);
     for (const key of keys) {
@@ -82,7 +85,7 @@ describe("wizard strings", () => {
       const nl = t(hass("nl"), key);
       expect(en, key).not.toBe(key);
       expect(nl, key).not.toBe(key);
-      expect(nl, key).not.toBe(en);
+      if (!SAME.has(key)) expect(nl, key).not.toBe(en);
     }
   });
 });

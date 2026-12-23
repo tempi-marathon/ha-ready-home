@@ -39,7 +39,7 @@ import {
   type InventoryItemDto,
   type SettingsDto,
   type Snapshot,
-  getActiveHousehold,
+  getHouseholdPrefs,
   getSettings,
   listHouseholds,
   setActiveHousehold,
@@ -49,7 +49,10 @@ import {
 } from "./api";
 import {
   defaultHouseholdId,
+  firstOpenHousehold,
   hasHousehold,
+  markPendingSeen,
+  pruneSeen,
   resolveActiveHousehold,
 } from "./household_state";
 import { PHONE_QUERY, householdPlacement, renderHouseholdSwitcher } from "./household_switcher";
@@ -164,6 +167,8 @@ export class ReadyHomePanel extends LitElement {
   private _startingGeneration: number | null = null;
   /** The choice saved on the server for this user (null: none, or unreadable). */
   private _savedHousehold: string | null = null;
+  /** Pending households this user already opened (stored with the choice, per user). */
+  private _seenPending: string[] = [];
   private _connected = false;
   /** Phone layout (the picker leaves the header) and the panel's own width. */
   @state() private _phone = false;
@@ -239,9 +244,24 @@ export class ReadyHomePanel extends LitElement {
     }
     if (!this._connected) return;
     if (list?.length) {
-      this._savedHousehold = await getActiveHousehold(this.hass);
+      const prefs = await getHouseholdPrefs(this.hass);
+      this._savedHousehold = prefs.household;
       this._households = list;
-      this._activeId = resolveActiveHousehold(list, this._savedHousehold, this._activeId);
+      // A pending household this user has not opened yet is shown once, then the normal
+      // rule (the remembered household) applies again.
+      const fresh = this._activeId ? null : firstOpenHousehold(list, prefs.seen);
+      this._seenPending = markPendingSeen(list, prefs.seen);
+      if (fresh) {
+        this._savedHousehold = fresh;
+        this._activeId = fresh;
+        void setActiveHousehold(this.hass, fresh, this._seenPending);
+      } else {
+        this._activeId = resolveActiveHousehold(list, this._savedHousehold, this._activeId);
+        if (this._seenPending.length !== prefs.seen.length) {
+          // Only housekeeping (forgotten households dropped, pending ones noted).
+          void setActiveHousehold(this.hass, prefs.household, this._seenPending);
+        }
+      }
       migrateLegacyViewState(defaultHouseholdId(list) as string);
       this._householdsStarted = true;
       this._watchReconnect();
@@ -433,7 +453,9 @@ export class ReadyHomePanel extends LitElement {
   private _switchHousehold = (id: string) => {
     if (id === this._activeId || !hasHousehold(this._households, id)) return;
     this._savedHousehold = id;
-    void setActiveHousehold(this.hass, id);
+    const pending = this._households.some((h) => h.config_entry_id === id && h.setup_pending === true);
+    this._seenPending = pruneSeen(this._households, pending ? [...this._seenPending, id] : this._seenPending);
+    void setActiveHousehold(this.hass, id, this._seenPending);
     this._showHousehold(id);
   };
 
@@ -1085,7 +1107,7 @@ export class ReadyHomePanel extends LitElement {
             .hass=${this.hass}
             .configEntryId=${this._activeId}
             .prefill=${this._settings}
-            mode="rerun"
+            mode="add"
             modal
             data-session=${this._wizardSession}
             @wizard-done=${this._onWizardDone}
@@ -1322,7 +1344,7 @@ export class ReadyHomePanel extends LitElement {
     };
   }
 
-  /** "Add from template": the wizard on a household that is already set up. */
+  /** "Add from template": the item-only dialog on a household that is already set up. */
   private _openWizard() {
     if (!this.hass || !this._canWrite() || this._isPending()) return;
     this._error = "";
@@ -1372,14 +1394,14 @@ export class ReadyHomePanel extends LitElement {
     }
   }
 
-  /** The wizard finished: a re-run reports what it added, a first run shows the normal view. */
+  /** The wizard finished: the item-only dialog reports what it added, a first run shows the normal view. */
   private _onWizardDone = (e: Event) => {
     const { mode, result } = (e as CustomEvent<WizardDoneDetail>).detail;
     // The households push can arrive before the apply result and remove the wizard, or the
     // user may have switched away meanwhile: only report for the household that is shown.
     const id = (e.target as { configEntryId?: string | null } | null)?.configEntryId ?? null;
     if (id !== this._activeId) return;
-    if (mode === "rerun") {
+    if (mode === "add") {
       this._wizardOpen = false;
       if (result) {
         this._setTemplateNotice(

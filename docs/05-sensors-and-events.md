@@ -26,9 +26,9 @@ Each household has its own device and its own set of entities, and they never sh
 | Household | Device name | Example entity ids |
 |-----------|-------------|--------------------|
 | The first one (named *Home* or *Ready Home*) | Ready Home | `sensor.ready_home_readiness`, `binary_sensor.ready_home_needs_attention` (unchanged from before) |
-| Another one named *Cabin* | Ready Home (Cabin) | `sensor.ready_home_cabin_readiness`, `binary_sensor.ready_home_cabin_needs_attention` |
+| Another one named *Cabin* | Ready Home Cabin | `sensor.ready_home_cabin_readiness`, `binary_sensor.ready_home_cabin_needs_attention` |
 
-A household's entities exist from the moment it is created, even before it has any items. Renaming a household changes the device name but never an entity id that already exists.
+A household's entities exist from the moment it is created, even before it has any items. Renaming a household changes the device name but never an entity id that already exists. The device name is "Ready Home" followed by the household name (before v0.5.0-beta.3 it was written "Ready Home (Cabin)"). Existing households get the new device name when Home Assistant starts; entity ids are not affected, because the id is built from the same words either way.
 
 **Household names** must be unique, ignoring capital letters and spaces around the name (`cabin` and ` Cabin ` are the same). *Home* and *Ready Home* are reserved for the first household, the one that existed before several households were possible; they count as the same name. If that household is deleted the names are free again. The setup and rename forms show "Another household already uses this name" or a message that the name is reserved.
 

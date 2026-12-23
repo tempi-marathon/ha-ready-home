@@ -73,13 +73,13 @@ def test_targets_menu_and_steps_are_translated(filename: str) -> None:
             f"calories_per_day_{category}",
             f"water_liters_per_day_{category}",
         }
-    assert set(steps["targets_duration"]["data"]) == {"duration_hours"}
+    assert set(steps["targets_duration"]["data"]) == {"duration_days"}
 
 
 @pytest.mark.parametrize("filename", TRANSLATION_FILES)
 def test_targets_menu_description_uses_summary_placeholders(filename: str) -> None:
     description = _option_steps(filename)["targets"]["description"]
-    for placeholder in (*CATEGORIES, "hours"):
+    for placeholder in (*CATEGORIES, "days"):
         assert "{" + placeholder + "}" in description
 
 

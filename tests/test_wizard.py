@@ -74,12 +74,12 @@ def plan_for(a, **kw):
 # --- validation -----------------------------------------------------------------
 
 
-@pytest.mark.parametrize("hours", [24, 72, 168, 336, 720, 100, 500])
+@pytest.mark.parametrize("hours", [24, 72, 168, 336, 720, 100, 500, 8760])
 def test_duration_accepts_presets_and_custom_range(hours: int) -> None:
     assert answers(hours=hours).duration_hours == hours
 
 
-@pytest.mark.parametrize("hours", [23, 721, 0, -72, True, "72", None, 72.5])
+@pytest.mark.parametrize("hours", [23, 8761, 0, -72, True, "72", None, 72.5])
 def test_duration_rejects_outside_range_and_bad_types(hours: Any) -> None:
     with pytest.raises(WizardError) as err:
         parse_answers({"counts": {"adults": 1}, "duration_hours": hours})
@@ -540,3 +540,16 @@ def test_preview_payload_reports_on_hand_and_new_hint_text() -> None:
     meds = payload["texts"]["hint_meds"]
     assert "duration" not in meds["en"].lower() and "duur" not in meds["nl"].lower()
     assert "per household" in meds["en"].lower() and "per huishouden" in meds["nl"].lower()
+
+
+def test_long_durations_up_to_a_year_scale_and_load() -> None:
+    """365 days is the new maximum; the stored value is plain hours as before."""
+    from custom_components.ready_home.wizard import first_run_options
+
+    a = answers(2, hours=8760)
+    options = first_run_options({}, a)
+    assert options["duration_hours"] == 8760
+    assert ReadinessSettings.from_options(options).duration_hours == 8760
+    assert qty(plan_for(a), "water_food", "drinking_water") > qty(
+        plan_for(answers(2, hours=72)), "water_food", "drinking_water"
+    )

@@ -66,13 +66,13 @@ def device_name(entry: ConfigEntry) -> str:
     """Return the service/device name shown in HA entity pickers.
 
     Generic profiles (Home / Ready Home) brand as Ready Home so the Add card
-    flow is discoverable. Other profiles keep a Ready Home prefix with the
-    profile as a suffix, e.g. Ready Home (Cabin).
+    flow is discoverable. Other profiles keep the Ready Home prefix followed by
+    the profile name, e.g. Ready Home Cabin.
     """
     name = profile_name(entry).strip()
     if not name or name.casefold() in _GENERIC_PROFILES:
         return DEFAULT_PROFILE_NAME
-    return f"{DEFAULT_PROFILE_NAME} ({name})"
+    return f"{DEFAULT_PROFILE_NAME} {name}"
 
 
 def device_info_for_entry(entry: ConfigEntry) -> DeviceInfo:

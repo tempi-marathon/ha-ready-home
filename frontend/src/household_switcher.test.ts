@@ -147,7 +147,7 @@ describe("panel with several households", () => {
     expect(itemNames(el)).toEqual(["Item of cabin1"]);
     expect(switcherOf(el)!.value).toBe("cabin1");
     expect(fake.ofType("frontend/set_user_data")).toEqual([
-      { type: "frontend/set_user_data", key: "ready_home", value: { household: "cabin1" } },
+      { type: "frontend/set_user_data", key: "ready_home", value: { household: "cabin1", seen: [] } },
     ]);
     // The old live subscription stopped.
     const [first, second] = fake.inventorySubs();

@@ -36,8 +36,8 @@ def test_profile_name_prefers_data() -> None:
         ("home", "Ready Home"),
         ("Ready Home", "Ready Home"),
         ("ready home", "Ready Home"),
-        ("Cabin", "Ready Home (Cabin)"),
-        ("Dogs", "Ready Home (Dogs)"),
+        ("Cabin", "Ready Home Cabin"),
+        ("Dogs", "Ready Home Dogs"),
     ],
 )
 def test_device_name_brands_generic_profiles(name: str, expected: str) -> None:
