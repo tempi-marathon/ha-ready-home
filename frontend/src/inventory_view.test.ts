@@ -463,6 +463,39 @@ describe("filterAndSortItems", () => {
     ).toEqual(["3"]);
   });
 
+  it("has urgent and expiring_soon status values next to the original expiring (both windows)", () => {
+    const buckets: Snapshot["buckets"] = {
+      expired: [water],
+      within_urgent: [rice],
+      within_expiring: [gauze],
+      low_stock: [],
+    };
+    const view = (filterStatus: string | string[]) =>
+      filterAndSortItems(items, buckets, settings, {
+        search: "",
+        filterStatus,
+        filterLocation: "",
+        filterCategory: "",
+        filterReadiness: "",
+        sort: "name",
+      }).map((i) => i.id);
+    expect(view("urgent")).toEqual(["1"]);
+    expect(view("expiring_soon")).toEqual(["3"]);
+    expect(view("expiring").sort()).toEqual(["1", "3"]);
+    expect(view(["urgent", "expiring_soon"]).sort()).toEqual(["1", "3"]);
+    // A snapshot without the lists (an older backend) matches nothing instead of failing.
+    expect(
+      filterAndSortItems(items, undefined, settings, {
+        search: "",
+        filterStatus: "urgent",
+        filterLocation: "",
+        filterCategory: "",
+        filterReadiness: "",
+        sort: "name",
+      }),
+    ).toEqual([]);
+  });
+
   it("matches any of several selected statuses", () => {
     const buckets: Snapshot["buckets"] = {
       expired: [water],

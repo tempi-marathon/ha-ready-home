@@ -1,42 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { headerActions } from "./header_actions";
+import { inventoryActions } from "./inventory_actions";
 
-describe("headerActions", () => {
-  it("shows every action as a button on wide screens", () => {
+describe("inventoryActions", () => {
+  it("shows every action as a button on desktop", () => {
     expect(
-      headerActions({ canWrite: true, narrow: false, hasRestockList: false }),
+      inventoryActions({ canWrite: true, phone: false, hasRestockList: false }),
     ).toEqual({
       buttons: ["scan", "add_from_template", "add_item"],
       menu: [],
     });
   });
 
-  it("includes push restock on wide screens when a restock list is set", () => {
+  it("includes push restock on desktop when a restock list is set", () => {
     expect(
-      headerActions({ canWrite: true, narrow: false, hasRestockList: true })
+      inventoryActions({ canWrite: true, phone: false, hasRestockList: true })
         .buttons,
     ).toEqual(["scan", "add_from_template", "push_restock", "add_item"]);
   });
 
-  it("keeps only Add item visible on narrow screens and moves the rest to the menu", () => {
+  it("keeps only Add item visible on phone layouts and moves the rest to the menu", () => {
     expect(
-      headerActions({ canWrite: true, narrow: true, hasRestockList: false }),
+      inventoryActions({ canWrite: true, phone: true, hasRestockList: false }),
     ).toEqual({
       buttons: ["add_item"],
       menu: ["scan", "add_from_template"],
     });
   });
 
-  it("adds push restock to the narrow menu when a restock list is set", () => {
+  it("adds push restock to the phone menu when a restock list is set", () => {
     expect(
-      headerActions({ canWrite: true, narrow: true, hasRestockList: true }).menu,
+      inventoryActions({ canWrite: true, phone: true, hasRestockList: true }).menu,
     ).toEqual(["scan", "add_from_template", "push_restock"]);
   });
 
   it("shows nothing to users who cannot change inventory", () => {
-    for (const narrow of [true, false]) {
+    for (const phone of [true, false]) {
       expect(
-        headerActions({ canWrite: false, narrow, hasRestockList: true }),
+        inventoryActions({ canWrite: false, phone, hasRestockList: true }),
       ).toEqual({ buttons: [], menu: [] });
     }
   });
