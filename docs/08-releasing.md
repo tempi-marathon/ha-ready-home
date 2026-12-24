@@ -30,9 +30,10 @@ English and Dutch in `custom_components/ready_home/whats_new.json`. The integrat
 once to users when they first run that line. This applies from line 0.6; earlier lines are not
 checked.
 
-- **When:** in a normal PR before the version bump PR for the new line, so the first beta
-  already ships it. Patch releases, and betas or release candidates of a line that already has
-  its entry, need nothing new.
+- **When:** the entry is **required for the final release** of the line (v0.6.0, not
+  v0.6.0-beta.N or -rc.N). Preferably add it before the first beta of the line, so testers see
+  it too, but betas and release candidates are exempt and can be cut without it. Patch
+  releases of a line that already has its entry need nothing new.
 - **How to write it:** the same plain, human style as the release notes (v0.4.0 is the
   reference): say what users can do now, in everyday words. No PR numbers, no internal
   jargon, no list of pull requests.
@@ -41,10 +42,15 @@ checked.
   plain-text lines.
 - **Who checks:** the reviewer of the version bump PR confirms the text reads well in both
   languages. The machine check below only proves that it exists.
-- **The check:** `scripts/release/check_whats_new.py` reads the manifest's `major.minor` (beta
-  and rc suffixes are ignored) and fails when the line has no complete entry. The release
-  workflow runs it right after the version check, also in a dry run, and the normal test
-  suite runs it against the repository (`tests/test_whats_new_line.py`).
+- **The check:** `scripts/release/check_whats_new.py` reads the manifest's `major.minor` and
+  the tag's kind (stable or prerelease, from `validate_tag.py`). For a **final** release it
+  fails when the line has no complete entry. For a **beta or rc** it prints "pre-release: What's
+  new entry not enforced" and passes, but still fails if `whats_new.json` is unreadable or
+  malformed, or if an entry for the line exists and is incomplete, because that file ships to
+  users. The release workflow runs it right after the version check, also in a dry run. The
+  normal test suite (`tests/test_whats_new_line.py`) runs it in pre-release mode against the
+  repository, so bumping the manifest to 0.6.0 before the entry is written does not break
+  main; the hard requirement for finals lives in the release workflow.
 - **If it fails:** add the entry for the manifest's line to `whats_new.json` (both languages,
   every field non-empty) in a PR, merge it, then run the release again with the new SHA.
 

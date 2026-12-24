@@ -69,10 +69,52 @@ def test_old_line_passes_without_the_file(tmp_path):
     assert run(make_repo(tmp_path, version="0.5.0")) == 0
 
 
+def pre(root):
+    return main(["c", str(root), "prerelease"])
+
+
 @pytest.mark.parametrize("version", ["0.6.0-beta.2", "0.6.0-rc.1"])
 def test_prerelease_suffix_uses_base_line(tmp_path, version):
     assert run(make_repo(tmp_path, version=version, entries=[GOOD])) == 0
     assert run(make_repo(tmp_path / "x", version=version, entries=[])) == 1
+
+
+@pytest.mark.parametrize("version", ["0.6.0", "0.6.0-beta.1", "0.6.0-rc.1"])
+def test_prerelease_does_not_need_an_entry(tmp_path, capsys, version):
+    assert pre(make_repo(tmp_path, version=version, entries=[])) == 0
+    out = capsys.readouterr().out
+    assert "pre-release: What's new entry not enforced (required for the final release)" in out
+
+
+def test_prerelease_with_complete_entry_passes(tmp_path):
+    assert pre(make_repo(tmp_path, entries=[GOOD])) == 0
+
+
+def test_prerelease_with_incomplete_entry_fails(tmp_path, capsys):
+    entry = json.loads(json.dumps(GOOD))
+    del entry["body"]["nl"]
+    assert pre(make_repo(tmp_path, entries=[entry])) == 1
+    assert "body.nl" in capsys.readouterr().err
+
+
+def test_prerelease_with_broken_file_still_fails(tmp_path, capsys):
+    assert pre(make_repo(tmp_path, raw="{not json")) == 1
+    assert "cannot be read" in capsys.readouterr().err
+    assert pre(make_repo(tmp_path / "y", raw='{"entries": "x"}')) == 1
+    assert pre(make_repo(tmp_path / "z")) == 1  # file missing
+
+
+def test_prerelease_below_0_6_is_skipped(tmp_path, capsys):
+    assert pre(make_repo(tmp_path, version="0.5.0")) == 0
+    assert "before 0.6" in capsys.readouterr().out
+
+
+def test_stable_argument_is_strict(tmp_path):
+    assert main(["c", str(make_repo(tmp_path, entries=[])), "stable"]) == 1
+
+
+def test_unknown_kind_is_a_usage_error(tmp_path):
+    assert main(["c", str(make_repo(tmp_path, entries=[])), "beta"]) == 2
 
 
 def test_later_major_is_enforced(tmp_path):
