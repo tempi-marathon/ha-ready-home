@@ -468,7 +468,7 @@ describe("household picker placement", () => {
     el.remove();
   });
 
-  it("uses the browser's own select on a phone (no text field, no AutoFill bar), a plain select for a short list elsewhere", async () => {
+  it("uses the browser's own select on a phone (no text field, no AutoFill bar), the styled select for a short list on desktop", async () => {
     stubPhone(true);
     const fake = createFake({ households: [HOME, CABIN] });
     const phone = await mountWith(fake.hass);
@@ -476,7 +476,8 @@ describe("household picker placement", () => {
     phone.remove();
     stubPhone(false);
     const wide = await mountWith(createFake({ households: [HOME, CABIN] }).hass);
-    expect(switcherOf(wide)!.hasAttribute("native")).toBe(true);
+    expect(switcherOf(wide)!.hasAttribute("native")).toBe(false);
+    expect(switcherOf(wide)!.hasAttribute("searchable")).toBe(false);
     wide.remove();
   });
 

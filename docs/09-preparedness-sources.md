@@ -18,12 +18,14 @@ Ready Home's built-in kit templates and the setup wizard's suggestions are based
 | S12 | Swedish Civil Contingencies Agency (MCF): home preparedness | https://www.mcf.se/en/advice-for-individuals/home-preparedness--prepping-for-at-least-a-week/basics-of-home-emergency-preparedness/ |
 | S13 | Norwegian Directorate for Civil Protection (DSB): self-preparedness FAQ | https://www.dsb.no/en/Safe-everyday-life/Self-preparedness/Frequently-asked-questions-about-self-preparedness/ |
 
+In the app, an item's details say "Listed by" and name each organisation once, followed by its country code, always in the same order: S1, S2 and S3 appear as "Denk Vooruit / Rijksoverheid (NL)", then Red Cross (NL), IFAW (NL), European Commission (EU), DSB (NO), MCF (SE) and ready.gov (US). For example: "Denk Vooruit / Rijksoverheid (NL), Red Cross (NL), ready.gov (US)". In Dutch the Red Cross and the European Commission are written "Rode Kruis" and "Europese Commissie".
+
 ## Official advice and our suggestions
 
 Every template row has two markers. **Item sources** are the sources above that list the item (no source means the item is ours). The **quantity basis** is one of:
 
 - **Official minimum**: a public source states that quantity. Shown as a label in the app, only for households in the Netherlands and the other EU member states, where this guidance has been checked. For other countries no quantity is labelled official.
-- **Our suggestion**: the quantity is ours and you can change it freely (the app calls it an estimate).
+- **Our suggestion**: the quantity is ours and you can change it freely (the app calls it an estimate and says you can change it by editing the item).
 
 Only these quantities are official advice:
 
@@ -39,7 +41,7 @@ Everything else is our suggestion: for example how many rolls of toilet paper pe
 
 Notes:
 
-- **72 hours** is the minimum recommended by the Dutch government and the EU (shown as the official minimum for Dutch and other EU households; other countries see "a common minimum is 72 hours"). Longer is optional. The presets 1 week, 2 weeks and 1 month (and any custom value from 24 to 720 hours) are ours; **1 month has no official Dutch backing**. Some animal welfare organisations suggest 2 weeks of pet food (S8).
+- **72 hours** is the minimum recommended by the EU (shown as the official minimum for Dutch and other EU households; other countries see "a common minimum is 72 hours"). Longer is optional. The presets 1 week, 2 weeks and 1 month (and any custom value from 24 to 720 hours) are ours; **1 month has no official Dutch backing**. Some animal welfare organisations suggest 2 weeks of pet food (S8).
 - The **baby formula** row has no figure: follow the amount on the pack for your baby's weight, and ask your child-health professional if unsure.
 - Items we left out on purpose: iodine and water-purification tablets, dust masks, books and games, home heating alternatives, baby bottles and sterilising, long-life drinks, pet bowls, blankets and toys.
 

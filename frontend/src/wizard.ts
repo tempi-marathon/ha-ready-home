@@ -1,5 +1,6 @@
 /** Pure helpers for the onboarding wizard: answers, validation and the row selection. */
 
+import { formatSources } from "./sources";
 import type { SettingsDto, WizardAnswersDto, WizardPreviewDto, WizardRowDto } from "./api";
 
 export const AGE_KEYS = ["adults", "children", "babies_toddlers", "seniors"] as const;
@@ -269,26 +270,8 @@ export function previewText(
   return (nl ? entry.nl : undefined) ?? entry.en ?? "";
 }
 
-/** Short names of the public sources behind the row sources (see docs/09). */
-export const SOURCE_LABELS: Record<string, string> = {
-  S1: "Rijksoverheid / Denk Vooruit: emergency kit",
-  S2: "Rijksoverheid / Denk Vooruit: emergency kit FAQ",
-  S3: "Rijksoverheid: what is in an emergency kit",
-  S4: "Red Cross (NL)",
-  S8: "IFAW: emergency plan for your pet",
-  S9: "ready.gov",
-  S11: "European Commission: preparedness",
-  S12: "Swedish Civil Contingencies Agency (MCF)",
-  S13: "Norwegian Directorate for Civil Protection (DSB)",
-};
-
 export const SOURCES_DOC_URL =
   "https://github.com/tempi-marathon/ha-ready-home/blob/main/docs/09-preparedness-sources.md";
-
-/** Labels for known source ids, in order; unknown ids are left out. */
-export function sourceLabels(ids: readonly string[]): string[] {
-  return ids.map((id) => SOURCE_LABELS[id]).filter((l): l is string => !!l);
-}
 
 /** The `code` of a websocket error, when it has one. */
 export function errorCode(err: unknown): string | undefined {
@@ -346,6 +329,8 @@ export interface DetailTexts {
   official: string;
   /** Text of the row's own note (`hint`), already in the user's language. */
   hint: string;
+  /** Language of the "Listed by" organisation names (default English). */
+  language?: string;
 }
 
 /**
@@ -357,8 +342,8 @@ export function rowDetailLines(
   verified: boolean,
   texts: DetailTexts,
 ): string[] {
-  const labels = sourceLabels(row.sources);
-  const lines = [labels.length ? `${texts.listedBy} ${labels.join(", ")}` : texts.noSource];
+  const listed = formatSources(row.sources, texts.language);
+  const lines = [listed ? `${texts.listedBy} ${listed}` : texts.noSource];
   lines.push(rowIsOfficial(row, verified) ? texts.official : texts.estimate);
   if (texts.hint) lines.push(texts.hint);
   return lines;

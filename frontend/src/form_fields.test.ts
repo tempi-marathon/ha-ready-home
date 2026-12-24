@@ -102,17 +102,17 @@ describe("item form fields", () => {
     el.remove();
   });
 
-  it("puts Scan and Lookup in the barcode input's own row and uses native selects for short lists", async () => {
+  it("puts Scan and Lookup in the barcode input's own row and uses the styled select for short lists", async () => {
     const el = await openAddDialog();
     const end = field(el, "barcode").querySelector('[slot="end"]');
     expect(Array.from(end!.querySelectorAll("hpu-button")).map((b) => b.textContent?.trim())).toEqual([
       "Scan",
       "Lookup",
     ]);
-    // Short lists use the browser's own select: no search box, no keyboard over the list.
+    // Short lists on desktop use the styled select, without a search box.
     for (const name of ["location", "category", "unit"]) {
       expect(field(el, name).hasAttribute("searchable")).toBe(false);
-      expect(field(el, name).hasAttribute("native")).toBe(true);
+      expect(field(el, name).hasAttribute("native")).toBe(false);
     }
     el.remove();
   });

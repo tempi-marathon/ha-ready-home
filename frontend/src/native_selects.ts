@@ -5,7 +5,7 @@
  */
 import { selectMode } from "./select_mode";
 
-export { NATIVE_BELOW_OPTIONS } from "./select_mode";
+export { SEARCH_FROM_OPTIONS } from "./select_mode";
 
 export function useNativeSelect(opts: { touch: boolean; options: number }): boolean {
   return selectMode(opts).native;

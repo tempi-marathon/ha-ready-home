@@ -75,8 +75,6 @@ export class ReadyHomeWizard extends LitElement {
   @property() mode: WizardMode = "first";
   /** Saved settings the item-only dialog (`add`) is based on. */
   @property({ attribute: false }) prefill: SettingsDto | null = null;
-  /** Name of the household, shown as a small label above the first-run questions. */
-  @property({ attribute: false }) householdName = "";
   /** Show as a dialog (`add`); otherwise inline in the page (first run). */
   @property({ type: Boolean }) modal = false;
 
@@ -393,9 +391,6 @@ export class ReadyHomeWizard extends LitElement {
     }
     const label = this._t("wizard.title");
     return html`<section class="wizard-inline" aria-label=${label}>
-      ${this.householdName
-        ? html`<p class="household-label">${this.householdName}</p>`
-        : nothing}
       ${body}
       <div class="actions inline-actions">${actions}</div>
       ${this._step === "intro"
@@ -683,9 +678,13 @@ export class ReadyHomeWizard extends LitElement {
     return rowDetailLines(row, this._verified === true, {
       listedBy: this._t("wizard.listed_by"),
       noSource: this._text("detail_no_source", "wizard.no_source"),
-      estimate: this._text("detail_estimate", "wizard.detail_estimate"),
+      estimate:
+        this.mode === "add"
+          ? this._text("detail_estimate_add", "wizard.detail_estimate_add")
+          : this._text("detail_estimate", "wizard.detail_estimate"),
       official: this._text("detail_official", "wizard.detail_official"),
       hint: this._serverText(row.hint),
+      language: this._language,
     });
   }
 
@@ -887,13 +886,6 @@ export class ReadyHomeWizard extends LitElement {
       width: 100%;
       max-width: 700px;
       margin-inline: auto;
-    }
-    .household-label {
-      margin: 0 0 8px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      color: var(--hpu-text-muted);
     }
     ${stepperStyles}
     .step-title {

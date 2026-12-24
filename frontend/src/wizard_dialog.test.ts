@@ -224,7 +224,7 @@ describe("first run on a pending household (admin)", () => {
     // Badge and note sit under the 72 hour option only.
     const options = Array.from(rootOf(el).querySelectorAll(".duration-option"));
     expect(options[0]!.querySelector("hpu-badge")!.textContent).toContain("Official minimum");
-    expect(options[0]!.textContent).toContain("Minimum recommended by the Dutch government and the EU.");
+    expect(options[0]!.textContent).toContain("Minimum recommended by the EU.");
     for (const other of options.slice(1)) {
       expect(other.querySelector("hpu-badge")).toBeNull();
       expect(other.querySelector(".option-note")).toBeNull();
@@ -324,10 +324,10 @@ describe("first run on a pending household (admin)", () => {
     expect(detail.textContent).toContain("Includes cooking and hygiene.");
     expect(detail.textContent).toContain("Listed by:");
     expect(detail.textContent).toContain("Rijksoverheid");
-    expect(detail.textContent).toContain("Minimum recommended by the Dutch government and the EU.");
+    expect(detail.textContent).toContain("Minimum recommended by the EU.");
     const food = rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-detail')!;
     expect(food.textContent).toContain("Our addition, not on public lists.");
-    expect(food.textContent).toContain("Quantity is an estimate, adjust as needed.");
+    expect(food.textContent).toContain("Quantity is an estimate. You can change it after setup by editing the item in your inventory.");
     expect(rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-qty')!.textContent).toBe(
       "17 packs",
     );
@@ -373,13 +373,27 @@ describe("first run on a pending household (admin)", () => {
     expect(checkedDuration(el)).toBe("336");
   });
 
-  it("has no big heading, a small household label, and no filler lines", async () => {
+  it("shows no household name above the stepper or the questions on any step", async () => {
+    const fake = createFake({ households: [PENDING] });
+    const el = await mountWith(fake.hass);
+    for (let i = 0; i < 2; i++) {
+      expect(rootOf(el).querySelector(".household-label")).toBeNull();
+      expect(rootOf(el).querySelector(".wizard-inline")!.firstElementChild!.textContent).not.toBe("Home");
+      if (i === 0) await click(el, ".wizard-continue");
+    }
+    expect(rootOf(el).querySelector(".wizard-inline")!.getAttribute("aria-label")).toBe("Set up your household");
+  });
+
+  it("has no big heading, no household name label, and no filler lines", async () => {
     const fake = createFake({ households: [PENDING] });
     const el = await mountWith(fake.hass);
     const root = rootOf(el);
     expect(root.querySelector("hpu-section")).toBeNull();
     expect(root.querySelector("h1, h2")).toBeNull();
-    expect(root.querySelector(".household-label")!.textContent).toBe("Home");
+    expect(root.querySelector(".household-label")).toBeNull();
+    // No visible household name anywhere, on any step; only the accessible name remains.
+    const visible = Array.from(root.querySelectorAll(".wizard-inline > *")).map((n) => n.textContent?.trim());
+    expect(visible).not.toContain("Home");
     expect(root.querySelector(".wizard-inline")!.getAttribute("aria-label")).toBe("Set up your household");
     expect(text(el)).not.toContain("Set up your household");
     // The skip explanation is a small muted line after the buttons.
@@ -854,6 +868,15 @@ describe("Add from template (item-only dialog on a household that is set up)", (
         pets: [{ name: "Rex", type: "dog", food_grams_per_day: 200, water_liters_per_day: 0.5 }],
       },
     });
+  });
+
+  it("explains how to change an estimated quantity after adding, not after setup", async () => {
+    const { el } = await openAdd();
+    const detail = rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-detail')!;
+    expect(detail.textContent).toContain("Quantity is an estimate. You can change it after adding by editing the item.");
+    expect(detail.textContent).not.toContain("after setup");
+    // Quantities stay read-only text here.
+    expect(rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] hpu-input')).toBeNull();
   });
 
   it("says plainly when the household has no people saved yet", async () => {

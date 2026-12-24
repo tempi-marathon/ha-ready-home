@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "lit";
-import { NATIVE_BELOW_OPTIONS, TOUCH_QUERY, isTouch, renderSelect, selectMode } from "./select_mode";
+import { SEARCH_FROM_OPTIONS, TOUCH_QUERY, isTouch, renderSelect, selectMode } from "./select_mode";
 import "./panel";
 
 const stub = (touch: boolean) =>
@@ -20,9 +20,12 @@ describe("selectMode", () => {
     }
   });
 
-  it("on desktop: short lists plain, long lists searchable", () => {
-    expect(selectMode({ touch: false, options: NATIVE_BELOW_OPTIONS - 1 })).toEqual({ native: true, searchable: false });
-    expect(selectMode({ touch: false, options: NATIVE_BELOW_OPTIONS })).toEqual({ native: false, searchable: true });
+  it("on desktop: never native; only long lists get the search box", () => {
+    for (const options of [0, 2, 5, SEARCH_FROM_OPTIONS - 1]) {
+      expect(selectMode({ touch: false, options })).toEqual({ native: false, searchable: false });
+    }
+    expect(selectMode({ touch: false, options: SEARCH_FROM_OPTIONS })).toEqual({ native: false, searchable: true });
+    expect(selectMode({ touch: false, options: 40 })).toEqual({ native: false, searchable: true });
   });
 
   it("on desktop a long list stays a styled select without search when search is not wanted", () => {
@@ -63,8 +66,10 @@ describe("renderSelect", () => {
     expect(el.getAttribute("search-mode")).toBe("list");
   });
 
-  it("desktop + 3 options: plain native select", () => {
-    expect(mount({}).hasAttribute("native")).toBe(true);
+  it("desktop + 3 options: styled popup, no search box", () => {
+    const el = mount({});
+    expect(el.hasAttribute("native")).toBe(false);
+    expect(el.hasAttribute("searchable")).toBe(false);
   });
 
   it("keeps the empty choice, value and change callback", () => {

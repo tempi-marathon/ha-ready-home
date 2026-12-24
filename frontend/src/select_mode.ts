@@ -3,12 +3,13 @@
  *
  * On a touch device (or a narrow window) every select is the browser's own picker, whatever the
  * list length: no text box inside, so no on-screen keyboard and no iOS AutoFill bar. On a large
- * screen with a mouse, short lists are a plain select and long lists get a search box.
+ * screen with a mouse every select is the styled popup of the component library, never the
+ * browser's plain select; only long lists get a search box.
  */
 import { html, nothing, type TemplateResult } from "lit";
 
-/** Lists shorter than this do not need a search box or a custom popover (desktop only). */
-export const NATIVE_BELOW_OPTIONS = 10;
+/** Lists shorter than this do not get a search box (desktop only). */
+export const SEARCH_FROM_OPTIONS = 10;
 
 /** Touch screens, screens without hover, and narrow windows. */
 export const TOUCH_QUERY = "(pointer: coarse), (hover: none), (max-width: 720px)";
@@ -24,8 +25,8 @@ export interface SelectMode {
 
 export function selectMode(opts: { touch: boolean; options: number; searchable?: boolean }): SelectMode {
   if (opts.touch) return { native: true, searchable: false };
-  const long = opts.options >= NATIVE_BELOW_OPTIONS;
-  return { native: !long, searchable: long && (opts.searchable ?? true) };
+  const long = opts.options >= SEARCH_FROM_OPTIONS;
+  return { native: false, searchable: long && (opts.searchable ?? true) };
 }
 
 export interface SelectOptionDef {
