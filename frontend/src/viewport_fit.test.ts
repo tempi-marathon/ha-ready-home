@@ -1,18 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DIALOG_MAX,
   DIALOG_WIDTH,
-  HEADER_HEIGHT,
-  HEADER_PAD_END,
-  HEADER_PAD_START,
-  HEADER_PAD_TOP,
-  PAGE_CSS,
   PANEL_MAX,
   PANEL_SHEET_MAX,
   POPUP_MAX,
   SHEET_MAX,
   VIEWPORT_CSS,
   fitShadowRoot,
+  installViewportFit,
   trackVisualViewport,
 } from "./viewport_fit";
 
@@ -126,24 +122,25 @@ describe("viewport fit", () => {
     });
   });
 
-  it("keeps the page header below the status bar and clear of the side insets", () => {
-    // The beta.5 bug: something reached the top of the screen and sat under the clock.
-    expect(px(HEADER_PAD_TOP, PORTRAIT)).toBe(59);
-    expect(px(HEADER_HEIGHT, PORTRAIT)).toBe(56 + 59);
-    expect(px(HEADER_PAD_TOP, NO_INSETS)).toBe(0);
-    expect(px(HEADER_HEIGHT, NO_INSETS)).toBe(56);
-    expect(px(HEADER_PAD_START, NO_INSETS)).toBe(16);
-    expect(px(HEADER_PAD_START, LANDSCAPE)).toBe(59);
-    expect(px(HEADER_PAD_END, LANDSCAPE)).toBe(59);
-    expect(PAGE_CSS).toContain(HEADER_PAD_TOP);
+  it("adds no safe-area padding of its own to the page header (Home Assistant already pads the panel)", async () => {
+    // ha-panel-custom pads the panel element by every inset, so the header starts below the status bar by itself.
+    const mod = (await import("./viewport_fit")) as Record<string, unknown>;
+    expect(Object.keys(mod).filter((k) => k.startsWith("HEADER") || k === "PAGE_CSS")).toEqual([]);
+    const touched: string[] = [];
+    const real = customElements.get.bind(customElements);
+    const spy = vi.spyOn(customElements, "get").mockImplementation((tag: string) => {
+      touched.push(tag);
+      return real(tag);
+    });
+    installViewportFit();
+    spy.mockRestore();
+    expect(touched).not.toContain("hpu-page");
   });
 
-  it("adds the page rules next to the dialog rules without replacing them", () => {
-    const host = document.createElement("div");
-    const root = host.attachShadow({ mode: "open" });
-    fitShadowRoot(root);
-    fitShadowRoot(root, PAGE_CSS);
-    fitShadowRoot(root, PAGE_CSS);
-    expect(root.adoptedStyleSheets).toHaveLength(2);
+  it("does not double count: where fixed elements start vs. the inset Home Assistant already applied", () => {
+    // In-flow header top = host padding (inset). Top-layer dialogs ignore the host, so they pad themselves.
+    const headerTop = PORTRAIT.top! + 0; // host padding + our extra padding (none)
+    expect(headerTop).toBe(59);
+    expect(PORTRAIT.h - px(SHEET_MAX, PORTRAIT)).toBeGreaterThanOrEqual(59);
   });
 });

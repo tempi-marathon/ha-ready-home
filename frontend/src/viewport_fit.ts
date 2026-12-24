@@ -45,26 +45,13 @@ export const VIEWPORT_CSS = `
   .popup { max-block-size: ${POPUP_MAX}; }
 `;
 
-/**
- * The library's page header sits at the very top. On an iPhone with a notch or a status bar
- * (Companion app) it must start below the inset, and stay clear of the side insets in
- * landscape. Exported so tests can evaluate the expressions with simulated insets.
+/*
+ * The page header needs NO safe-area rules. Home Assistant's own panel wrapper (`ha-panel-custom`)
+ * already pads the whole panel element by the top, bottom, left and right insets (unless a panel
+ * registers `handle_safe_area`, which this one does not). Adding the inset again in the header
+ * pushed it down by a second status-bar height (iPhone Companion app). Only elements that leave
+ * the panel's box (the top-layer dialogs, sheets, popovers above) need the insets themselves.
  */
-export const HEADER_MIN = "56px";
-export const HEADER_PAD_TOP = TOP;
-export const HEADER_PAD_START = `max(var(--hpu-space-4, 16px), ${LEFT})`;
-export const HEADER_PAD_END = `max(var(--hpu-space-4, 16px), ${RIGHT})`;
-export const HEADER_HEIGHT = `calc(${HEADER_MIN} + ${TOP})`;
-
-export const PAGE_CSS = `
-  header {
-    box-sizing: border-box;
-    min-block-size: ${HEADER_HEIGHT};
-    padding-block-start: ${HEADER_PAD_TOP};
-    padding-inline-start: ${HEADER_PAD_START};
-    padding-inline-end: ${HEADER_PAD_END};
-  }
-`;
 
 interface Fitting extends HTMLElement {
   updateComplete: Promise<unknown>;
@@ -106,7 +93,6 @@ export function installViewportFit(): void {
     ["hpu-modal", VIEWPORT_CSS],
     ["hpu-filter-bar", VIEWPORT_CSS],
     ["hpu-select", VIEWPORT_CSS],
-    ["hpu-page", PAGE_CSS],
   ] as const) {
     const ctor = customElements.get(tag) as
       | (CustomElementConstructor & { addInitializer?: (fn: (el: Fitting) => void) => void; __rhFit?: boolean })
