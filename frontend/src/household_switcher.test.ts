@@ -13,6 +13,7 @@ import {
   settle,
   snapshotFor,
   switcherOf,
+  showView,
 } from "./household_test_utils";
 import { defaultHouseholdId, resolveActiveHousehold } from "./household_state";
 import { panelViewState } from "./view_state";
@@ -370,6 +371,7 @@ describe("panel with several households", () => {
 describe("view state per household", () => {
   it("keeps filters separate for each household", async () => {
     const fake = createFake({ households: [HOME, CABIN] });
+    showView("inventory");
     const el = await mountWith(fake.hass);
     const bar = () => el.shadowRoot!.querySelector("hpu-filter-bar") as unknown as { value: unknown };
     el.shadowRoot!.querySelector("hpu-filter-bar")!.dispatchEvent(
@@ -422,17 +424,19 @@ describe("household picker placement", () => {
     expect(panelStyles.cssText).toContain(`@media ${PHONE_QUERY}`);
   });
 
-  it("decides header or row from phone, button count and width", () => {
-    expect(householdPlacement({ phone: true, buttons: 1, width: 2000 })).toBe("row");
-    expect(householdPlacement({ phone: false, buttons: 3, width: 0 })).toBe("header");
-    // Tablet: the narrow header has only "Add item" and the menu.
-    expect(householdPlacement({ phone: false, buttons: 1, width: 721 })).toBe("header");
-    // Desktop with Scan, Add from template, Add item.
-    expect(householdPlacement({ phone: false, buttons: 3, width: 900 })).toBe("header");
-    expect(householdPlacement({ phone: false, buttons: 3, width: 700 })).toBe("row");
-    // The extra restock button needs more room.
-    expect(householdPlacement({ phone: false, buttons: 4, width: 800 })).toBe("row");
-    expect(householdPlacement({ phone: false, buttons: 4, width: 900 })).toBe("header");
+  it("decides header or row from phone, number of tabs and width", () => {
+    expect(householdPlacement({ phone: true, destinations: 2, width: 2000 })).toBe("row");
+    expect(householdPlacement({ phone: false, destinations: 2, width: 0 })).toBe("header");
+    // Tablet width: the logo, the picker and the two tabs still fit.
+    expect(householdPlacement({ phone: false, destinations: 2, width: 721 })).toBe("header");
+    expect(householdPlacement({ phone: false, destinations: 2, width: 660 })).toBe("header");
+    // Too narrow for the tabs: the picker moves to its own slim row.
+    expect(householdPlacement({ phone: false, destinations: 2, width: 659 })).toBe("row");
+    // A later release adds tabs and needs more room.
+    expect(householdPlacement({ phone: false, destinations: 4, width: 800 })).toBe("row");
+    expect(householdPlacement({ phone: false, destinations: 4, width: 920 })).toBe("header");
+    // No navigation (a household that is being set up): only the logo and the picker.
+    expect(householdPlacement({ phone: false, destinations: 0, width: 400 })).toBe("header");
   });
 
   it("sits in the header after the logo on a wide screen, in a compact size", async () => {

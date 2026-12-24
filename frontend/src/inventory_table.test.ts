@@ -60,6 +60,8 @@ async function mount(items: InventoryItemDto[], admin: boolean): Promise<PanelEl
     },
     localize: (key: string) => key,
   } as unknown as HomeAssistant;
+  // These tests are about the Inventory: open the panel on it, the way a link does.
+  history.replaceState(null, "", "#inventory");
   const el = document.createElement("ready-home-panel") as PanelEl;
   el.hass = hass;
   document.body.appendChild(el);

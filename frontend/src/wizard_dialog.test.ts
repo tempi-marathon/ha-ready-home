@@ -11,6 +11,7 @@ import {
   settle,
   switcherOf,
   type PanelEl,
+  showView,
 } from "./household_test_utils";
 import type { HouseholdDto } from "./api";
 
@@ -963,9 +964,10 @@ describe("Add from template (item-only dialog on a household that is set up)", (
   });
 });
 
-describe("the wizard in the panel header actions", () => {
+describe("the wizard in the Inventory actions", () => {
   it("Add from template opens the wizard", async () => {
     const fake = createFake({ households: [HOME] });
+    showView("inventory");
     const el = await mountWith(fake.hass);
     const buttons = Array.from(el.shadowRoot!.querySelectorAll("hpu-button"));
     const add = buttons.find((b) => b.textContent!.trim() === "Add from template");

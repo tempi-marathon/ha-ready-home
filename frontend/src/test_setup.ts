@@ -1,3 +1,5 @@
+import { afterEach } from "vitest";
+
 /**
  * jsdom gaps that the shared UI library's form-associated elements run into.
  * Browsers provide both; this only makes the unit-test environment behave alike.
@@ -37,3 +39,8 @@ if (dialog) {
     this.dispatchEvent(new Event("close"));
   };
 }
+
+// The view is part of the URL hash: every test starts without one.
+afterEach(() => {
+  if (location.hash) history.replaceState(null, "", location.pathname);
+});

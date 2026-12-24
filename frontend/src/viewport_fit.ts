@@ -45,17 +45,42 @@ export const VIEWPORT_CSS = `
   .popup { max-block-size: ${POPUP_MAX}; }
 `;
 
+/**
+ * The library's page header sits at the very top. On an iPhone with a notch or a status bar
+ * (Companion app) it must start below the inset, and stay clear of the side insets in
+ * landscape. Exported so tests can evaluate the expressions with simulated insets.
+ */
+export const HEADER_MIN = "56px";
+export const HEADER_PAD_TOP = TOP;
+export const HEADER_PAD_START = `max(var(--hpu-space-4, 16px), ${LEFT})`;
+export const HEADER_PAD_END = `max(var(--hpu-space-4, 16px), ${RIGHT})`;
+export const HEADER_HEIGHT = `calc(${HEADER_MIN} + ${TOP})`;
+
+export const PAGE_CSS = `
+  header {
+    box-sizing: border-box;
+    min-block-size: ${HEADER_HEIGHT};
+    padding-block-start: ${HEADER_PAD_TOP};
+    padding-inline-start: ${HEADER_PAD_START};
+    padding-inline-end: ${HEADER_PAD_END};
+  }
+`;
+
 interface Fitting extends HTMLElement {
   updateComplete: Promise<unknown>;
 }
 
-let sheet: CSSStyleSheet | null = null;
+const sheets = new Map<string, CSSStyleSheet>();
 
-export function fitShadowRoot(root: ShadowRoot | null): void {
+export function fitShadowRoot(root: ShadowRoot | null, css: string = VIEWPORT_CSS): void {
   if (!root || typeof CSSStyleSheet === "undefined" || !("adoptedStyleSheets" in root)) return;
   try {
-    sheet ??= new CSSStyleSheet();
-    if (!sheet.cssRules.length) sheet.replaceSync(VIEWPORT_CSS);
+    let sheet = sheets.get(css);
+    if (!sheet) {
+      sheet = new CSSStyleSheet();
+      sheets.set(css, sheet);
+    }
+    if (!sheet.cssRules.length) sheet.replaceSync(css);
     if (!root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
   } catch {
     /* constructable stylesheets unsupported: the library's own sizing stays */
@@ -77,7 +102,12 @@ export function trackVisualViewport(doc: Document = document, vv: VisualViewport
 
 /** Make every library dialog and filter bar fit as soon as it is connected. */
 export function installViewportFit(): void {
-  for (const tag of ["hpu-modal", "hpu-filter-bar", "hpu-select"]) {
+  for (const [tag, css] of [
+    ["hpu-modal", VIEWPORT_CSS],
+    ["hpu-filter-bar", VIEWPORT_CSS],
+    ["hpu-select", VIEWPORT_CSS],
+    ["hpu-page", PAGE_CSS],
+  ] as const) {
     const ctor = customElements.get(tag) as
       | (CustomElementConstructor & { addInitializer?: (fn: (el: Fitting) => void) => void; __rhFit?: boolean })
       | undefined;
@@ -85,7 +115,7 @@ export function installViewportFit(): void {
     ctor.__rhFit = true;
     ctor.addInitializer((el) => {
       (el as unknown as { addController(c: object): void }).addController({
-        hostConnected: () => void el.updateComplete.then(() => fitShadowRoot(el.shadowRoot)),
+        hostConnected: () => void el.updateComplete.then(() => fitShadowRoot(el.shadowRoot, css)),
       });
     });
   }

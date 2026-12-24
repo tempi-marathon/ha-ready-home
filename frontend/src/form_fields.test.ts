@@ -34,13 +34,15 @@ async function openAddDialog(): Promise<PanelEl> {
     },
     localize: (key: string) => key,
   } as unknown as HomeAssistant;
+  // These tests are about the Inventory: open the panel on it, the way a link does.
+  history.replaceState(null, "", "#inventory");
   const el = document.createElement("ready-home-panel") as PanelEl;
   el.hass = hass;
   document.body.appendChild(el);
   await new Promise((resolve) => setTimeout(resolve, 0));
   await el.updateComplete;
   const add = Array.from(
-    el.shadowRoot!.querySelectorAll(".header-actions hpu-button"),
+    el.shadowRoot!.querySelectorAll(".inventory-actions hpu-button"),
   ).find((b) => b.textContent?.trim() === "Add item");
   press(add);
   await el.updateComplete;
