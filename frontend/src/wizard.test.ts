@@ -234,7 +234,7 @@ describe("guidance, details and units", () => {
     listedBy: "Listed by:",
     noSource: "Our addition, not on public lists.",
     estimate: "Quantity is an estimate, adjust as needed.",
-    official: "Minimum recommended by the Dutch government and the EU.",
+    official: "Minimum recommended by the EU.",
     hint: "",
   };
 
@@ -245,7 +245,7 @@ describe("guidance, details and units", () => {
     ]);
     expect(rowDetailLines({ basis: "official", sources: ["S1"] }, true, { ...texts, hint: "Note." })).toEqual([
       "Listed by: Rijksoverheid / Denk Vooruit: emergency kit",
-      "Minimum recommended by the Dutch government and the EU.",
+      "Minimum recommended by the EU.",
       "Note.",
     ]);
     // Not verified: an official-basis row reads as an estimate.

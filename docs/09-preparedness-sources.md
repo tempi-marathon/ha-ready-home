@@ -39,7 +39,7 @@ Everything else is our suggestion: for example how many rolls of toilet paper pe
 
 Notes:
 
-- **72 hours** is the minimum recommended by the Dutch government and the EU (shown as the official minimum for Dutch and other EU households; other countries see "a common minimum is 72 hours"). Longer is optional. The presets 1 week, 2 weeks and 1 month (and any custom value from 24 to 720 hours) are ours; **1 month has no official Dutch backing**. Some animal welfare organisations suggest 2 weeks of pet food (S8).
+- **72 hours** is the minimum recommended by the EU (shown as the official minimum for Dutch and other EU households; other countries see "a common minimum is 72 hours"). Longer is optional. The presets 1 week, 2 weeks and 1 month (and any custom value from 24 to 720 hours) are ours; **1 month has no official Dutch backing**. Some animal welfare organisations suggest 2 weeks of pet food (S8).
 - The **baby formula** row has no figure: follow the amount on the pack for your baby's weight, and ask your child-health professional if unsure.
 - Items we left out on purpose: iodine and water-purification tablets, dust masks, books and games, home heating alternatives, baby bottles and sterilising, long-life drinks, pet bowls, blankets and toys.
 

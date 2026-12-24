@@ -589,3 +589,15 @@ def test_preview_texts_do_not_call_unverified_advice_official() -> None:
     texts = preview_payload(plan_for(answers(2), country="US"))["texts"]
     for entry in texts.values():
         assert "official" not in entry["en"].lower()
+
+
+def test_official_minimum_text_names_only_the_eu() -> None:
+    texts = preview_payload(plan_for(answers(2), country="NL"))["texts"]
+    assert texts["duration_min_verified"] == {
+        "en": "Minimum recommended by the EU.",
+        "nl": "Minimaal aanbevolen door de EU.",
+    }
+    assert texts["detail_official"] == texts["duration_min_verified"]
+    for entry in texts.values():
+        assert "Dutch government" not in entry["en"]
+        assert "Nederlandse overheid" not in entry["nl"]

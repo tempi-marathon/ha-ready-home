@@ -94,16 +94,16 @@ WIZARD_TEXTS: dict[str, dict[str, str]] = {
         "nl": "Een gangbaar minimum is 72 uur.",
     },
     "duration_min_verified": {
-        "en": "Minimum recommended by the Dutch government and the EU.",
-        "nl": "Minimum aanbevolen door de Nederlandse overheid en de EU.",
+        "en": "Minimum recommended by the EU.",
+        "nl": "Minimaal aanbevolen door de EU.",
     },
     "duration_min_common": {
         "en": "A common minimum is 72 hours.",
         "nl": "Een gangbaar minimum is 72 uur.",
     },
     "detail_official": {
-        "en": "Minimum recommended by the Dutch government and the EU.",
-        "nl": "Minimum aanbevolen door de Nederlandse overheid en de EU.",
+        "en": "Minimum recommended by the EU.",
+        "nl": "Minimaal aanbevolen door de EU.",
     },
     "detail_estimate": {
         "en": "Quantity is an estimate, adjust as needed.",

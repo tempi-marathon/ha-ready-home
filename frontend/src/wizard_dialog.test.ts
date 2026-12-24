@@ -224,7 +224,7 @@ describe("first run on a pending household (admin)", () => {
     // Badge and note sit under the 72 hour option only.
     const options = Array.from(rootOf(el).querySelectorAll(".duration-option"));
     expect(options[0]!.querySelector("hpu-badge")!.textContent).toContain("Official minimum");
-    expect(options[0]!.textContent).toContain("Minimum recommended by the Dutch government and the EU.");
+    expect(options[0]!.textContent).toContain("Minimum recommended by the EU.");
     for (const other of options.slice(1)) {
       expect(other.querySelector("hpu-badge")).toBeNull();
       expect(other.querySelector(".option-note")).toBeNull();
@@ -324,7 +324,7 @@ describe("first run on a pending household (admin)", () => {
     expect(detail.textContent).toContain("Includes cooking and hygiene.");
     expect(detail.textContent).toContain("Listed by:");
     expect(detail.textContent).toContain("Rijksoverheid");
-    expect(detail.textContent).toContain("Minimum recommended by the Dutch government and the EU.");
+    expect(detail.textContent).toContain("Minimum recommended by the EU.");
     const food = rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-detail')!;
     expect(food.textContent).toContain("Our addition, not on public lists.");
     expect(food.textContent).toContain("Quantity is an estimate, adjust as needed.");

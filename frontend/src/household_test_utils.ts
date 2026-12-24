@@ -89,12 +89,12 @@ export const PREVIEW: WizardPreviewDto = {
       nl: "Een gangbaar minimum is 72 uur.",
     },
     duration_min_verified: {
-      en: "Minimum recommended by the Dutch government and the EU.",
-      nl: "Minimum aanbevolen door de Nederlandse overheid en de EU.",
+      en: "Minimum recommended by the EU.",
+      nl: "Minimaal aanbevolen door de EU.",
     },
     detail_official: {
-      en: "Minimum recommended by the Dutch government and the EU.",
-      nl: "Minimum aanbevolen door de Nederlandse overheid en de EU.",
+      en: "Minimum recommended by the EU.",
+      nl: "Minimaal aanbevolen door de EU.",
     },
     detail_estimate: { en: "Quantity is an estimate, adjust as needed.", nl: "De hoeveelheid is een schatting, pas aan waar nodig." },
     detail_no_source: { en: "Our addition, not on public lists.", nl: "Onze aanvulling, staat niet op openbare lijsten." },
