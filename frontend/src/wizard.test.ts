@@ -22,7 +22,6 @@ import {
   petErrors,
   previewText,
   rowState,
-  sourceLabels,
   toggleableIds,
 } from "./wizard";
 
@@ -199,10 +198,6 @@ describe("texts and errors", () => {
     expect(previewText(null, "review_reminder", "en")).toBe("");
   });
 
-  it("labels known sources and drops unknown ids", () => {
-    expect(sourceLabels(["S4", "S99", "S9"])).toEqual(["Red Cross (NL)", "ready.gov"]);
-  });
-
   it("maps websocket error codes to messages", () => {
     expect(errorCode({ code: "inventory_full" })).toBe("inventory_full");
     expect(errorCode("x")).toBeUndefined();
@@ -244,10 +239,13 @@ describe("guidance, details and units", () => {
       "Quantity is an estimate. You can change it after setup by editing the item in your inventory.",
     ]);
     expect(rowDetailLines({ basis: "official", sources: ["S1"] }, true, { ...texts, hint: "Note." })).toEqual([
-      "Listed by: Rijksoverheid / Denk Vooruit: emergency kit",
+      "Listed by: Denk Vooruit / Rijksoverheid (NL)",
       "Minimum recommended by the EU.",
       "Note.",
     ]);
+    expect(rowDetailLines({ basis: "suggestion", sources: ["S4", "S1"] }, true, { ...texts, language: "nl" })[0]).toBe(
+      "Listed by: Denk Vooruit / Rijksoverheid (NL), Rode Kruis (NL)",
+    );
     // Not verified: an official-basis row reads as an estimate.
     expect(rowDetailLines({ basis: "official", sources: ["S1"] }, false, texts)[1]).toBe(texts.estimate);
   });

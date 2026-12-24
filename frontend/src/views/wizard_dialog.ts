@@ -684,6 +684,7 @@ export class ReadyHomeWizard extends LitElement {
           : this._text("detail_estimate", "wizard.detail_estimate"),
       official: this._text("detail_official", "wizard.detail_official"),
       hint: this._serverText(row.hint),
+      language: this._language,
     });
   }
 

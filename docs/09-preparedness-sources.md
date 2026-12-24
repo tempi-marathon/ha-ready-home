@@ -18,6 +18,8 @@ Ready Home's built-in kit templates and the setup wizard's suggestions are based
 | S12 | Swedish Civil Contingencies Agency (MCF): home preparedness | https://www.mcf.se/en/advice-for-individuals/home-preparedness--prepping-for-at-least-a-week/basics-of-home-emergency-preparedness/ |
 | S13 | Norwegian Directorate for Civil Protection (DSB): self-preparedness FAQ | https://www.dsb.no/en/Safe-everyday-life/Self-preparedness/Frequently-asked-questions-about-self-preparedness/ |
 
+In the app, an item's details say "Listed by" and name each organisation once, followed by its country code, always in the same order: S1, S2 and S3 appear as "Denk Vooruit / Rijksoverheid (NL)", then Red Cross (NL), IFAW (NL), European Commission (EU), DSB (NO), MCF (SE) and ready.gov (US). For example: "Denk Vooruit / Rijksoverheid (NL), Red Cross (NL), ready.gov (US)". In Dutch the Red Cross and the European Commission are written "Rode Kruis" and "Europese Commissie".
+
 ## Official advice and our suggestions
 
 Every template row has two markers. **Item sources** are the sources above that list the item (no source means the item is ours). The **quantity basis** is one of:
