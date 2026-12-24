@@ -22,8 +22,8 @@ Ready Home's built-in kit templates and the setup wizard's suggestions are based
 
 Every template row has two markers. **Item sources** are the sources above that list the item (no source means the item is ours). The **quantity basis** is one of:
 
-- **Official advice**: a public source states that quantity.
-- **Our suggestion**: the quantity is ours and you can change it freely.
+- **Official minimum**: a public source states that quantity. Shown as a label in the app, only for households in the Netherlands and the other EU member states, where this guidance has been checked. For other countries no quantity is labelled official.
+- **Our suggestion**: the quantity is ours and you can change it freely (the app calls it an estimate).
 
 Only these quantities are official advice:
 
@@ -39,7 +39,7 @@ Everything else is our suggestion: for example how many rolls of toilet paper pe
 
 Notes:
 
-- **72 hours** is the official Dutch and EU minimum. Longer is optional. The presets 1 week, 2 weeks and 1 month (and any custom value from 24 to 720 hours) are ours; **1 month has no official Dutch backing**. Some animal welfare organisations suggest 2 weeks of pet food (S8).
+- **72 hours** is the minimum recommended by the Dutch government and the EU (shown as the official minimum for Dutch and other EU households; other countries see "a common minimum is 72 hours"). Longer is optional. The presets 1 week, 2 weeks and 1 month (and any custom value from 24 to 720 hours) are ours; **1 month has no official Dutch backing**. Some animal welfare organisations suggest 2 weeks of pet food (S8).
 - The **baby formula** row has no figure: follow the amount on the pack for your baby's weight, and ask your child-health professional if unsure.
 - Items we left out on purpose: iodine and water-purification tablets, dust masks, books and games, home heating alternatives, baby bottles and sterilising, long-life drinks, pet bowls, blankets and toys.
 

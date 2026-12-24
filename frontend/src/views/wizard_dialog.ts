@@ -10,8 +10,6 @@ import "@tempi-marathon/ha-panel-ui/components/button/button.js";
 import "@tempi-marathon/ha-panel-ui/components/checkbox/checkbox.js";
 import "@tempi-marathon/ha-panel-ui/components/input/input.js";
 import "@tempi-marathon/ha-panel-ui/components/modal/modal.js";
-import "@tempi-marathon/ha-panel-ui/components/radio-group/radio-group.js";
-import "@tempi-marathon/ha-panel-ui/components/section/section.js";
 import { formatHassError } from "@tempi-marathon/ha-panel-ui/helpers/errors.js";
 import {
   wizardApply,
@@ -30,6 +28,11 @@ import {
   DAYS_MAX,
   DAYS_MIN,
   SOURCES_DOC_URL,
+  customHours,
+  guidanceVerified,
+  rowDetailLines,
+  rowIsOfficial,
+  unitKey,
   applyErrorKey,
   buildAnswers,
   buildSelection,
@@ -43,7 +46,6 @@ import {
   previewText,
   rowId,
   rowState,
-  sourceLabels,
   toggleableIds,
   type Choice,
   type SavedContext,
@@ -71,6 +73,8 @@ export class ReadyHomeWizard extends LitElement {
   @property() mode: WizardMode = "first";
   /** Saved settings the item-only dialog (`add`) is based on. */
   @property({ attribute: false }) prefill: SettingsDto | null = null;
+  /** Name of the household, shown as a small label above the first-run questions. */
+  @property({ attribute: false }) householdName = "";
   /** Show as a dialog (`add`); otherwise inline in the page (first run). */
   @property({ type: Boolean }) modal = false;
 
@@ -85,6 +89,10 @@ export class ReadyHomeWizard extends LitElement {
   @state() private _previewError = "";
   @state() private _choice: Choice = emptyChoice();
   @state() private _ignoredOpen: Record<string, boolean> = {};
+  /** Rows whose "where does this come from" detail is open. */
+  @state() private _detailOpen: Record<string, boolean> = {};
+  /** Official minimum guidance is verified for the country; null until a preview arrived. */
+  @state() private _verified: boolean | null = null;
   @state() private _busy = false;
   @state() private _error = "";
 
@@ -158,6 +166,7 @@ export class ReadyHomeWizard extends LitElement {
         this.configEntryId,
       );
       if (this._alive && preview?.texts) this._texts = preview.texts;
+      if (this._alive && preview) this._verified = guidanceVerified(preview);
     } catch {
       // The built-in texts are used.
     }
@@ -171,6 +180,7 @@ export class ReadyHomeWizard extends LitElement {
       const preview = await wizardPreview(this.hass, this._answers(), this.configEntryId);
       if (!this._alive || token !== this._previewToken) return;
       this._preview = preview;
+      this._verified = guidanceVerified(preview);
       if (preview.texts) this._texts = preview.texts;
     } catch (err) {
       if (!this._alive || token !== this._previewToken) return;
@@ -378,10 +388,17 @@ export class ReadyHomeWizard extends LitElement {
         <div slot="actions" class="actions">${actions}</div>
       </hpu-modal>`;
     }
-    return html`<hpu-section class="wizard-inline" heading=${heading}>
+    const label = this._t("wizard.title");
+    return html`<section class="wizard-inline" aria-label=${label}>
+      ${this.householdName
+        ? html`<p class="household-label">${this.householdName}</p>`
+        : nothing}
       ${body}
       <div class="actions inline-actions">${actions}</div>
-    </hpu-section>`;
+      ${this._step === "intro"
+        ? html`<p class="field-hint skip-hint">${this._t("wizard.intro_skip_hint")}</p>`
+        : nothing}
+    </section>`;
   }
 
   private _btn(
@@ -390,11 +407,14 @@ export class ReadyHomeWizard extends LitElement {
     onClick: () => void,
     disabled = false,
     cls = "",
+    tone: "primary" | "danger" = "primary",
+    size: "sm" | "md" = "md",
   ) {
     return html`<hpu-button
       class=${cls}
       variant=${variant}
-      tone="primary"
+      tone=${tone}
+      size=${size}
       ?disabled=${disabled}
       @hpu-click=${onClick}
       >${label}</hpu-button
@@ -486,7 +506,6 @@ export class ReadyHomeWizard extends LitElement {
     return html`
       <h3 class="step-title">${this._t("wizard.intro_title")}</h3>
       <p>${this._t("wizard.intro_text")}</p>
-      <p class="field-hint">${this._t("wizard.intro_skip_hint")}</p>
     `;
   }
 
@@ -511,7 +530,6 @@ export class ReadyHomeWizard extends LitElement {
     const error = this._showErrors ? compositionError(this._form) : null;
     return html`
       <h3 class="step-title">${this._t("wizard.people_title")}</h3>
-      <p class="field-hint">${this._t("wizard.people_hint")}</p>
       <div class="grid2">
         ${AGE_KEYS.map((key) =>
           this._numberField(
@@ -526,6 +544,18 @@ export class ReadyHomeWizard extends LitElement {
     `;
   }
 
+  /** The note under the 72-hour option: country-aware, empty until the server answered. */
+  private _minimumNote(): string {
+    if (this._verified === null) return "";
+    return this._verified
+      ? this._text("duration_min_verified", "wizard.duration_min_verified")
+      : this._text("duration_min_common", "wizard.duration_min_common");
+  }
+
+  private _chooseDuration(value: string) {
+    this._form = { ...this._form, durationChoice: value };
+  }
+
   private _renderDuration() {
     const presets = [
       { value: "72", label: this._t("wizard.duration_72") },
@@ -536,28 +566,51 @@ export class ReadyHomeWizard extends LitElement {
     ];
     const custom = this._form.durationChoice === CUSTOM;
     const error = this._showErrors ? durationError(this._form) : null;
+    const hours = customHours(this._form);
+    const note = this._minimumNote();
     return html`
-      <h3 class="step-title">${this._t("wizard.duration_title")}</h3>
-      <hpu-radio-group
-        class="duration-choice"
-        label=${this._t("wizard.duration_title")}
-        .options=${presets}
-        .value=${this._form.durationChoice}
-        @hpu-change=${(e: CustomEvent<{ value: string }>) => {
-          this._form = { ...this._form, durationChoice: e.detail.value };
-        }}
-      ></hpu-radio-group>
+      <h3 class="step-title" id="duration-title">${this._t("wizard.duration_title")}</h3>
+      <div class="duration-choice" role="radiogroup" aria-labelledby="duration-title">
+        ${presets.map((p) => {
+          const checked = this._form.durationChoice === p.value;
+          const is72 = p.value === "72";
+          return html`<div class="duration-option" data-value=${p.value}>
+            <label class="radio">
+              <input
+                type="radio"
+                name="duration"
+                value=${p.value}
+                .checked=${checked}
+                @change=${() => this._chooseDuration(p.value)}
+              />
+              <span class="radio-label">${p.label}</span>
+              ${is72 && this._verified === true
+                ? html`<hpu-badge class="basis-badge official" tone="success" size="sm"
+                    >${this._t("wizard.badge_official")}</hpu-badge
+                  >`
+                : nothing}
+            </label>
+            ${is72 && note ? html`<p class="field-hint option-note duration-note">${note}</p>` : nothing}
+          </div>`;
+        })}
+      </div>
       ${custom
-        ? this._numberField(
-            this._t("wizard.duration_custom_label"),
-            this._form.customDuration,
-            (v) => {
-              this._form = { ...this._form, customDuration: v };
-            },
-            { name: "custom_duration", error: error ?? undefined },
-          )
+        ? html`<div class="custom-duration">
+            ${this._numberField(
+              this._t("wizard.duration_custom_label"),
+              this._form.customDuration,
+              (v) => {
+                this._form = { ...this._form, customDuration: v };
+              },
+              { name: "custom_duration", error: error ?? undefined },
+            )}
+            ${hours !== null
+              ? html`<span class="custom-hours" aria-live="polite"
+                  >${this._t("wizard.duration_custom_hours", { n: this._formatNumber(hours) })}</span
+                >`
+              : nothing}
+          </div>`
         : nothing}
-      <p class="field-hint duration-note">${this._text("duration_note", "wizard.duration_note")}</p>
       ${error && !custom ? html`<div class="error" role="alert">${this._t(error)}</div>` : nothing}
     `;
   }
@@ -606,46 +659,77 @@ export class ReadyHomeWizard extends LitElement {
                   this._setPet(i, { water: e.detail.value })}
               ></hpu-input>
             </div>
-            ${this._btn(this._t("wizard.pet_remove"), "text", () => this._removePet(i), false, "pet-remove")}
+            ${this._btn(this._t("wizard.pet_remove"), "text", () => this._removePet(i), false, "pet-remove", "danger")}
           </div>
         `,
       )}
       ${this._btn(this._t("wizard.pet_add"), "outlined", this._addPet, false, "pet-add")}
-      ${this._form.pets.length === 0
-        ? html`<p class="field-hint">${this._t("wizard.pets_none")}</p>`
-        : nothing}
     `;
   }
 
   private _quantity(row: WizardRowDto, preview: WizardPreviewDto): string {
     if (row.key === "emergency_cash") {
-      return `${preview.cash.currency} ${row.desired_quantity}`;
+      return `${preview.cash.currency} ${this._formatNumber(row.desired_quantity)}`;
     }
-    return `${row.desired_quantity} ${row.unit}`;
+    const n = row.desired_quantity;
+    const key = unitKey(row.unit, n, this._language);
+    return `${this._formatNumber(n)} ${key ? this._t(key) : row.unit}`;
   }
 
-  private _renderRowInfo(row: WizardRowDto) {
-    const hint = this._serverText(row.hint);
-    const labels = sourceLabels(row.sources);
-    return html`
-      ${hint ? html`<span class="row-hint">${hint}</span>` : nothing}
-      ${labels.length
-        ? html`<span class="row-sources"
-            >${this._t("wizard.listed_by")} ${labels.join(", ")}</span
-          >`
-        : html`<span class="row-sources">${this._t("wizard.no_source")}</span>`}
-    `;
+  private _detailLines(row: WizardRowDto): string[] {
+    return rowDetailLines(row, this._verified === true, {
+      listedBy: this._t("wizard.listed_by"),
+      noSource: this._text("detail_no_source", "wizard.no_source"),
+      estimate: this._text("detail_estimate", "wizard.detail_estimate"),
+      official: this._text("detail_official", "wizard.detail_official"),
+      hint: this._serverText(row.hint),
+    });
   }
 
-  private _badge(row: WizardRowDto) {
-    const official = row.basis === "official";
-    return html`<hpu-badge
-      class="basis-badge ${official ? "official" : "suggestion"}"
-      tone=${official ? "success" : "gray"}
-      size="sm"
-      title=${this._t(official ? "wizard.basis_official_hint" : "wizard.basis_suggestion_hint")}
-      >${this._t(official ? "wizard.basis_official" : "wizard.basis_suggestion")}</hpu-badge
+  private _badge() {
+    return html`<hpu-badge class="basis-badge official" tone="success" size="sm"
+      >${this._t("wizard.badge_official")}</hpu-badge
     >`;
+  }
+
+  /** One suggestion row, shared by the Items step and the "Add from template" dialog. */
+  private _renderRow(tplId: string, row: WizardRowDto, preview: WizardPreviewDto) {
+    const id = rowId(tplId, row.key);
+    const open = !!this._detailOpen[id];
+    const detailId = `detail-${tplId}-${row.key}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+    const official = rowIsOfficial(row, this._verified === true);
+    return html`<div class="row" data-row=${id}>
+      <div class="row-line">
+        <div class="row-name">
+          <hpu-checkbox
+            class="row-check"
+            .checked=${!this._choice.unchecked.has(id)}
+            @hpu-change=${(e: CustomEvent<{ checked: boolean }>) => this._toggleRow(id, e.detail.checked)}
+            >${row.name}</hpu-checkbox
+          >
+          ${official ? this._badge() : nothing}
+        </div>
+        <span class="row-qty">${this._quantity(row, preview)}</span>
+        <button
+          type="button"
+          class="detail-toggle"
+          aria-expanded=${open ? "true" : "false"}
+          aria-controls=${detailId}
+          aria-label=${this._t("wizard.detail_toggle_item", { name: row.name })}
+          @click=${() => {
+            this._detailOpen = { ...this._detailOpen, [id]: !open };
+          }}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" class=${open ? "open" : ""}>
+            <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        ${this._btn(this._t("template.ignore"), "text", () => this._ignoreRow(id), this._busy, "row-ignore", "primary", "sm")}
+      </div>
+      <div class="row-detail" id=${detailId} ?hidden=${!open}>
+        ${this._detailLines(row).map((line) => html`<p>${line}</p>`)}
+      </div>
+    </div>`;
   }
 
   private _renderItems() {
@@ -690,22 +774,7 @@ export class ReadyHomeWizard extends LitElement {
                   >`
                 : nothing}
             </div>
-            ${shown.map((row) => {
-              const id = rowId(tpl.id, row.key);
-              return html`<div class="row" data-row=${id}>
-                <hpu-checkbox
-                  class="row-check"
-                  .checked=${!this._choice.unchecked.has(id)}
-                  @hpu-change=${(e: CustomEvent<{ checked: boolean }>) =>
-                    this._toggleRow(id, e.detail.checked)}
-                  >${row.name}</hpu-checkbox
-                >
-                <span class="row-qty">${this._quantity(row, preview)}</span>
-                ${this._badge(row)}
-                ${this._btn(this._t("template.ignore"), "text", () => this._ignoreRow(id), this._busy, "row-ignore")}
-                <div class="row-info">${this._renderRowInfo(row)}</div>
-              </div>`;
-            })}
+            ${shown.map((row) => this._renderRow(tpl.id, row, preview))}
             ${ignored.length
               ? html`<div class="ignored-block">
                   ${this._btn(
@@ -752,7 +821,8 @@ export class ReadyHomeWizard extends LitElement {
     const add = this.mode === "add";
     const days = Math.round((answers.duration_hours / 24) * 10) / 10;
     const targets = preview.targets;
-    const footer = this._text("review_footer", "wizard.review_footer");
+    const footerKey = this._verified === false ? "review_footer_common" : "review_footer";
+    const footer = this._text(footerKey, `wizard.${footerKey}`);
     const reminder = this._text("review_reminder", "wizard.review_reminder");
     return html`
       <h3 class="step-title">${this._t("wizard.review_title")}</h3>
@@ -784,7 +854,7 @@ export class ReadyHomeWizard extends LitElement {
                 ${rows.map(
                   (r) => html`<li data-row=${rowId(tpl.id, r.key)}>
                     ${r.name} <span class="row-qty">${this._quantity(r, preview)}</span>
-                    ${this._badge(r)}
+                    ${rowIsOfficial(r, this._verified === true) ? this._badge() : nothing}
                   </li>`,
                 )}
               </ul>
@@ -798,9 +868,14 @@ export class ReadyHomeWizard extends LitElement {
   }
 
   static styles = css`
+    /*
+     * One type scale for the whole wizard: body (names, quantities, Select all) 0.875rem,
+     * secondary text (hints, details) 0.8rem, step titles 1.05rem.
+     */
     :host {
       display: block;
       color: var(--hpu-text);
+      font-size: 0.875rem;
     }
     /* The first-setup wizard is a centred column, not the full width of a desktop. */
     .wizard-inline {
@@ -810,10 +885,20 @@ export class ReadyHomeWizard extends LitElement {
       max-width: 700px;
       margin-inline: auto;
     }
+    .household-label {
+      margin: 0 0 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--hpu-text-muted);
+    }
     ${stepperStyles}
     .step-title {
       margin: 0 0 8px;
       font-size: 1.05rem;
+    }
+    p {
+      margin: 8px 0;
     }
     .field-hint {
       color: var(--hpu-text-muted);
@@ -821,9 +906,13 @@ export class ReadyHomeWizard extends LitElement {
       line-height: 1.4;
       margin: 4px 0;
     }
+    .skip-hint {
+      text-align: right;
+      margin-top: 8px;
+    }
     .error {
       color: var(--hpu-danger-text);
-      font-size: 0.9rem;
+      font-size: 0.875rem;
       margin: 10px 0;
     }
     .grid2 {
@@ -838,6 +927,40 @@ export class ReadyHomeWizard extends LitElement {
       margin-bottom: 12px;
       background: var(--hpu-surface-raised);
     }
+    .duration-choice {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .duration-option .radio {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      min-height: 2rem;
+      cursor: pointer;
+    }
+    .duration-option input[type="radio"] {
+      accent-color: var(--hpu-primary-solid, var(--hpu-accent));
+      width: 1.1rem;
+      height: 1.1rem;
+      margin: 0;
+    }
+    .option-note {
+      margin: 0 0 4px 1.85rem;
+    }
+    .custom-duration {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      margin: 4px 0 8px 1.85rem;
+    }
+    .custom-hours {
+      color: var(--hpu-text-muted);
+      padding-bottom: 8px;
+      white-space: nowrap;
+    }
     .actions {
       display: flex;
       gap: 8px;
@@ -846,6 +969,9 @@ export class ReadyHomeWizard extends LitElement {
     }
     .inline-actions {
       margin-top: 16px;
+    }
+    .pet-remove {
+      margin-top: 8px;
     }
     .tpl {
       margin: 12px 0;
@@ -862,30 +988,80 @@ export class ReadyHomeWizard extends LitElement {
       border-bottom: 1px solid var(--hpu-border);
       padding-bottom: 4px;
     }
+    /* The library checkbox sets its own label size; bring it onto the wizard scale. */
+    .tpl-all,
+    .row-check {
+      --_font: 0.875rem;
+      font-size: 0.875rem;
+    }
     .row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 8px;
-      padding: 6px 0;
+      padding: 4px 0;
       border-bottom: 1px solid var(--hpu-border);
     }
-    .row-check {
-      flex: 1 1 12rem;
+    /* One line: checkbox + name, quantity, details toggle, Ignore. */
+    .row-line {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      align-items: center;
+      gap: 4px 6px;
+    }
+    .row-name {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+    .row-name .basis-badge {
+      margin-left: 2rem;
     }
     .row-qty {
       color: var(--hpu-text-muted);
-      font-size: 0.85rem;
+      font-size: 0.875rem;
       white-space: nowrap;
     }
-    .row-info {
-      flex: 1 1 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding-left: 2rem;
-      font-size: 0.75rem;
+    .detail-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
       color: var(--hpu-text-muted);
+      cursor: pointer;
+    }
+    .detail-toggle:hover {
+      background: var(--hpu-surface-raised);
+    }
+    .detail-toggle:focus-visible {
+      outline: 2px solid var(--hpu-primary-solid, var(--hpu-accent));
+      outline-offset: 1px;
+    }
+    .detail-toggle svg {
+      transition: transform 0.15s;
+    }
+    .detail-toggle svg.open {
+      transform: rotate(180deg);
+    }
+    .row-detail {
+      margin: 0 0 4px 2rem;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      color: var(--hpu-text-muted);
+    }
+    .row-detail[hidden] {
+      display: none;
+    }
+    .row-detail p {
+      margin: 2px 0;
+    }
+    .ignored-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .ignored-row .row-name {
       flex: 1 1 auto;
@@ -905,6 +1081,12 @@ export class ReadyHomeWizard extends LitElement {
       }
       .actions {
         justify-content: stretch;
+      }
+      .skip-hint {
+        text-align: left;
+      }
+      .custom-duration {
+        margin-left: 0;
       }
     }
   `;

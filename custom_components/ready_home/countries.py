@@ -20,6 +20,11 @@ EXTRA_COUNTRIES: Final[tuple[str, ...]] = ("CH", "CA", "AU", "GB", "US")
 
 COUNTRIES: Final[tuple[str, ...]] = (*EU_COUNTRIES, *EXTRA_COUNTRIES, OTHER)
 
+# Countries whose preparedness guidance (the 72-hour minimum and the quantities behind
+# the "official" rows) has been checked: the Netherlands and the other EU member states.
+# Everywhere else the panel shows neutral wording and no "official" label.
+GUIDANCE_VERIFIED_COUNTRIES: Final[frozenset[str]] = frozenset(EU_COUNTRIES)
+
 # Households that existed before countries were introduced are treated as Dutch.
 DEFAULT_MIGRATED: Final = "NL"
 
@@ -45,3 +50,11 @@ def normalize_country(value: object) -> str:
     if value is None:
         return DEFAULT_MIGRATED
     return default_country(value if isinstance(value, str) else None)
+
+
+def is_guidance_verified(code: object) -> bool:
+    """True when the official minimum guidance is verified for this country code.
+
+    ``None`` (no country stored) reads as ``DEFAULT_MIGRATED``, like a legacy household.
+    """
+    return normalize_country(code) in GUIDANCE_VERIFIED_COUNTRIES

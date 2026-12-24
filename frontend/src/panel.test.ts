@@ -627,6 +627,28 @@ describe("household modals", () => {
     el.remove();
   });
 
+  it("lists only the age groups that have people, and says where to set them when none do", async () => {
+    const el = await mountPanel("en", { ...MIXED_SETTINGS, age_categories: MIXED_SETTINGS.age_categories!.map((c) => ({ ...c, count: c.key === "adults" ? 2 : 0 })) }, PET_ASSESSMENT);
+    for (const which of ["food", "water"] as const) {
+      press(el.shadowRoot?.querySelector(`[data-stat="${which}"]`));
+      await el.updateComplete;
+      const text = modalText(modal(el));
+      expect(text).toContain("Adults (18–69)");
+      for (const gone of ["Children (4–17)", "Babies and toddlers", "Seniors"]) expect(text).not.toContain(gone);
+      closeModal(modal(el), "button");
+      await el.updateComplete;
+    }
+    const empty = await mountPanel("en", { ...MIXED_SETTINGS, age_categories: MIXED_SETTINGS.age_categories!.map((c) => ({ ...c, count: 0 })) }, PET_ASSESSMENT);
+    press(empty.shadowRoot?.querySelector('[data-stat="food"]'));
+    await empty.updateComplete;
+    const hint = modalText(modal(empty));
+    expect(hint).toContain("No people are filled in yet.");
+    expect(hint).toContain("Configure → Readiness targets"); // from the settings note under the hint
+    expect(hint).not.toContain("Adults (18–69)");
+    el.remove();
+    empty.remove();
+  });
+
   it("opens the food breakdown from the Food card, without pets or water", async () => {
     const el = await mountPanel("en", PET_SETTINGS, PET_ASSESSMENT);
     press(card(el, "food"));
@@ -684,7 +706,7 @@ describe("household modals", () => {
     });
     press(card(el, "food"));
     await el.updateComplete;
-    expect(modalText(modal(el))).toContain("No household is set up yet.");
+    expect(modalText(modal(el))).toContain("No people are filled in yet.");
     el.remove();
   });
 
@@ -712,6 +734,23 @@ describe("readiness and completeness explanations", () => {
     expect(body).toContain("water, food and pet food");
     expect(body).toContain("Completeness");
     expect(body).toContain("Example");
+    el.remove();
+  });
+
+  it("starts focus on a silent anchor, never on the integration link, in the explain dialogs", async () => {
+    const el = await mountWithCompleteness("en");
+    for (const which of ["readiness", "completeness"]) {
+      press(el.shadowRoot?.querySelector(`[data-stat="${which}"]`));
+      await el.updateComplete;
+      const dialog = el.shadowRoot!.querySelector(`.${which === "readiness" ? "explain" : "completeness"}-dialog`)!;
+      // The library modal focuses `[autofocus]` first; the first one must not be the link.
+      const first = dialog.querySelector("[autofocus]")!;
+      expect(first.classList.contains("modal-focus")).toBe(true);
+      expect(first.getAttribute("tabindex")).toBe("-1");
+      expect(dialog.querySelector("a[autofocus]")).toBeNull();
+      closeModal(dialog, "button");
+      await el.updateComplete;
+    }
     el.remove();
   });
 

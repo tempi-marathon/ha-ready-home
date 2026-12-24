@@ -102,18 +102,18 @@ describe("item form fields", () => {
     el.remove();
   });
 
-  it("puts Scan and Lookup in the barcode input's own row and searches location and category in the list", async () => {
+  it("puts Scan and Lookup in the barcode input's own row and uses native selects for short lists", async () => {
     const el = await openAddDialog();
     const end = field(el, "barcode").querySelector('[slot="end"]');
     expect(Array.from(end!.querySelectorAll("hpu-button")).map((b) => b.textContent?.trim())).toEqual([
       "Scan",
       "Lookup",
     ]);
-    for (const name of ["location", "category"]) {
-      expect(field(el, name).hasAttribute("searchable")).toBe(true);
-      expect(field(el, name).getAttribute("search-mode")).toBe("list");
+    // Short lists use the browser's own select: no search box, no keyboard over the list.
+    for (const name of ["location", "category", "unit"]) {
+      expect(field(el, name).hasAttribute("searchable")).toBe(false);
+      expect(field(el, name).hasAttribute("native")).toBe(true);
     }
-    expect(field(el, "unit").hasAttribute("searchable")).toBe(false);
     el.remove();
   });
 });

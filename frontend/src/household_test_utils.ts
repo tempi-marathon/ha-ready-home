@@ -57,6 +57,24 @@ export function snapshotFor(id: string, name = `Item of ${id}`): Snapshot {
   };
 }
 
+/** The same preview for a country whose guidance is not verified (as the server sends it). */
+export function unverifiedPreview(preview: WizardPreviewDto = PREVIEW): WizardPreviewDto {
+  const { duration_min_verified: _a, detail_official: _b, ...texts } = preview.texts;
+  return {
+    ...preview,
+    guidance: { verified: false, country: "CH" },
+    texts: {
+      ...texts,
+      duration_min_common: { en: "A common minimum is 72 hours.", nl: "Een gangbaar minimum is 72 uur." },
+      review_footer_common: { en: "Quantities are our estimates.", nl: "Hoeveelheden zijn onze schattingen." },
+    },
+    templates: preview.templates.map((t) => ({
+      ...t,
+      items: t.items.map((r) => ({ ...r, basis: "suggestion" as const })),
+    })),
+  };
+}
+
 /** A preview as the backend sends it: two templates, one stored ignore, one owned item. */
 export const PREVIEW: WizardPreviewDto = {
   targets: { water_liters: 18, food_kcal: 33000, pet_food_g: 0 },
@@ -64,11 +82,22 @@ export const PREVIEW: WizardPreviewDto = {
   cash: { amount: 170, currency: "EUR" },
   default_duration_hours: 72,
   duration_note: "duration_note",
+  guidance: { verified: true, country: "NL" },
   texts: {
     duration_note: {
-      en: "72 hours is the official Dutch and EU minimum; longer is optional.",
-      nl: "72 uur is het officiële Nederlandse en Europese minimum; langer is optioneel.",
+      en: "A common minimum is 72 hours.",
+      nl: "Een gangbaar minimum is 72 uur.",
     },
+    duration_min_verified: {
+      en: "Minimum recommended by the Dutch government and the EU.",
+      nl: "Minimum aanbevolen door de Nederlandse overheid en de EU.",
+    },
+    detail_official: {
+      en: "Minimum recommended by the Dutch government and the EU.",
+      nl: "Minimum aanbevolen door de Nederlandse overheid en de EU.",
+    },
+    detail_estimate: { en: "Quantity is an estimate, adjust as needed.", nl: "De hoeveelheid is een schatting, pas aan waar nodig." },
+    detail_no_source: { en: "Our addition, not on public lists.", nl: "Onze aanvulling, staat niet op openbare lijsten." },
     review_footer: { en: "Generic guidance, not medical advice.", nl: "Algemeen advies, geen medisch advies." },
     review_reminder: { en: "Check your kit every 6 months.", nl: "Controleer je pakket elke 6 maanden." },
     hint_pet_water: { en: "About 50 ml per kg per day.", nl: "Ongeveer 50 ml per kg per dag." },

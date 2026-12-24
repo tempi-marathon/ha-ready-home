@@ -467,6 +467,18 @@ describe("household picker placement", () => {
     el.remove();
   });
 
+  it("uses the browser's own select on a phone (no text field, no AutoFill bar), the styled one elsewhere", async () => {
+    stubPhone(true);
+    const fake = createFake({ households: [HOME, CABIN] });
+    const phone = await mountWith(fake.hass);
+    expect(switcherOf(phone)!.hasAttribute("native")).toBe(true);
+    phone.remove();
+    stubPhone(false);
+    const wide = await mountWith(createFake({ households: [HOME, CABIN] }).hass);
+    expect(switcherOf(wide)!.hasAttribute("native")).toBe(false);
+    wide.remove();
+  });
+
   it("moves under the header when the header would be too crowded, and back", async () => {
     stubPhone(false);
     let notify: (width: number) => void = () => undefined;

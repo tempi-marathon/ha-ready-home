@@ -8,6 +8,7 @@ import {
 } from "../household";
 import { html } from "lit";
 import type { ReadyHomePanel } from "../panel";
+import { modalFocusAnchor } from "./modal_focus";
 import { renderSettingsHelp } from "./settings_help";
 
 export function renderHouseholdDialog(host: ReadyHomePanel, which: "water" | "food" | "pet_food") {
@@ -26,8 +27,11 @@ export function renderHouseholdDialog(host: ReadyHomePanel, which: "water" | "fo
       heading=${title}
       @hpu-close=${host._closeHousehold}
     >
+      ${modalFocusAnchor()}
       ${!h
-        ? html`<p class="field-hint">${host._t("household.not_configured")}</p>`
+        ? which === "pet_food"
+          ? html`<p class="field-hint">${host._t("household.not_configured")}</p>`
+          : noPeopleHint(host)
         : which === "water"
           ? renderWaterTable(host, h)
           : which === "food"
@@ -57,6 +61,11 @@ function summaryTable(
   ></hpu-data-table>`;
 }
 
+/** Shown instead of an empty table when no age group has any people. */
+function noPeopleHint(host: ReadyHomePanel) {
+  return html`<p class="field-hint no-people-hint">${host._t("household.no_people")}</p>`;
+}
+
 function petName(p: { name: string; type?: string | null }) {
   return p.type ? `${p.name} (${p.type})` : p.name;
 }
@@ -64,6 +73,8 @@ function petName(p: { name: string; type?: string | null }) {
 export function renderFoodTable(host: ReadyHomePanel, h: Household) {
   const f = foodBreakdown(h);
   const days = Math.round(f.days * 10) / 10;
+  const people = f.rows.filter((r) => r.count > 0);
+  if (people.length === 0) return noPeopleHint(host);
   return summaryTable(
     host._t("household.food_title"),
     [
@@ -72,7 +83,7 @@ export function renderFoodTable(host: ReadyHomePanel, h: Household) {
       { key: "perPerson", label: host._t("household.per_person"), align: "end" },
       { key: "subtotal", label: host._t("household.subtotal"), align: "end" },
     ],
-    f.rows.map((r) => ({
+    people.map((r) => ({
       category: host._t(`household.${r.key}`),
       count: r.count,
       perPerson: host._formatAmount(r.caloriesPerPerson, "kcal"),
@@ -112,7 +123,10 @@ export function renderWaterTable(host: ReadyHomePanel, h: Household) {
     { label: host._t("household.total_per_day"), value: host._formatAmount(w.dailyTotal, "L") },
     { label: host._t("household.total_period", { days }), value: host._formatAmount(w.periodTotal, "L") },
   ];
-  const people = summaryTable(
+  const peopleRows = w.rows.filter((r) => r.count > 0);
+  const people = peopleRows.length === 0
+    ? noPeopleHint(host)
+    : summaryTable(
     host._t("household.water_title"),
     [
       { key: "category", label: host._t("household.category") },
@@ -120,7 +134,7 @@ export function renderWaterTable(host: ReadyHomePanel, h: Household) {
       { key: "perPerson", label: host._t("household.per_person"), align: "end" },
       { key: "subtotal", label: host._t("household.subtotal"), align: "end" },
     ],
-    w.rows.map((r) => ({
+    peopleRows.map((r) => ({
       category: host._t(`household.${r.key}`),
       count: r.count,
       perPerson: host._formatAmount(r.waterPerPerson, "L"),

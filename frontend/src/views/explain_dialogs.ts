@@ -2,6 +2,7 @@
 
 import { html, nothing } from "lit";
 import type { ReadyHomePanel } from "../panel";
+import { modalFocusAnchor } from "./modal_focus";
 import { renderSettingsHelp } from "./settings_help";
 
 export function renderReadinessDialog(host: ReadyHomePanel) {
@@ -13,6 +14,7 @@ export function renderReadinessDialog(host: ReadyHomePanel) {
       heading=${title}
       @hpu-close=${host._closeReadiness}
     >
+      ${modalFocusAnchor()}
       <p>${host._t("readiness.explain")}</p>
       <p class="field-hint">${host._t("readiness.example")}</p>
       ${renderSettingsHelp(host, "readiness")}
@@ -33,6 +35,7 @@ export function renderCompletenessDialog(host: ReadyHomePanel) {
       heading=${title}
       @hpu-close=${host._closeCompleteness}
     >
+        ${modalFocusAnchor()}
         <p>${host._t("completeness.explain")}</p>
         <p class="field-hint">${host._t("completeness.example")}</p>
         ${renderSettingsHelp(host, "completeness")}

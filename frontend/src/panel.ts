@@ -55,6 +55,7 @@ import {
   pruneSeen,
   resolveActiveHousehold,
 } from "./household_state";
+import { useNativeSelect, useSearchableSelect, watchNativeSelects } from "./native_selects";
 import { PHONE_QUERY, householdPlacement, renderHouseholdSwitcher } from "./household_switcher";
 import {
   applyBarcodeLookupToForm,
@@ -171,7 +172,10 @@ export class ReadyHomePanel extends LitElement {
   private _seenPending: string[] = [];
   private _connected = false;
   /** Phone layout (the picker leaves the header) and the panel's own width. */
-  @state() private _phone = false;
+  /** Phone-sized layout (see `PHONE_QUERY`). */
+  @state() _phone = false;
+  private _watchedBar: Element | null = null;
+  private _stopBarWatch: (() => void) | null = null;
   @state() private _width = 0;
   private _phoneQuery: MediaQueryList | null = null;
   private _resize: ResizeObserver | null = null;
@@ -196,6 +200,9 @@ export class ReadyHomePanel extends LitElement {
     document.removeEventListener("visibilitychange", this._onVisibilityChange);
     this._stopWatchingReconnect();
     this._stopWatchingLayout();
+    this._stopBarWatch?.();
+    this._stopBarWatch = null;
+    this._watchedBar = null;
     document.removeEventListener("click", this._onDocumentClick);
     this._abortScan();
     this._setTemplateNotice("");
@@ -214,6 +221,13 @@ export class ReadyHomePanel extends LitElement {
   }
 
   protected updated(changed: Map<string, unknown>): void {
+    // The filter bar builds its selects itself: flag them native on a phone and for short lists.
+    const bar = this.shadowRoot?.querySelector("hpu-filter-bar") ?? null;
+    if (bar !== this._watchedBar || changed.has("_phone")) {
+      this._stopBarWatch?.();
+      this._watchedBar = bar;
+      this._stopBarWatch = bar ? watchNativeSelects(bar, () => this._phone, (label) => this._filterPlaceholder(label)) : null;
+    }
     if (changed.has("hass") && this.hass && !this._unsub && this._connected) {
       void this._connect();
     }
@@ -559,6 +573,13 @@ export class ReadyHomePanel extends LitElement {
     return statusLabel(this._localize, status);
   }
 
+  /** The empty choice of a filter select, by its label ("All locations"). */
+  private _filterPlaceholder(label: string): string | undefined {
+    if (label === this._t("field.location")) return this._t("filter.all_location");
+    if (label === this._t("field.category")) return this._t("filter.all_category");
+    return undefined;
+  }
+
   /** Filter definitions for the filter bar (status chips, then one list per field). */
   private _filterDefs(): FilterDef[] {
     const counts = this._bucketCounts;
@@ -581,7 +602,7 @@ export class ReadyHomePanel extends LitElement {
         key: "location",
         label: this._t("field.location"),
         type: "select",
-        searchable: true,
+        searchable: useSearchableSelect({ phone: this._phone, options: locations.length }),
         searchMode: "list",
         options: toOptions(locations),
       },
@@ -589,7 +610,7 @@ export class ReadyHomePanel extends LitElement {
         key: "category",
         label: this._t("field.category"),
         type: "select",
-        searchable: true,
+        searchable: useSearchableSelect({ phone: this._phone, options: categories.length }),
         searchMode: "list",
         options: toOptions(categories),
       },
@@ -922,6 +943,7 @@ export class ReadyHomePanel extends LitElement {
         t: (key, vars) => this._t(key, vars),
         onChange: this._switchHousehold,
         compact,
+        native: this._phone,
       });
     const inHeader =
       this._households.length >= 2 &&
@@ -1049,6 +1071,7 @@ export class ReadyHomePanel extends LitElement {
                 ></hpu-filter-bar>
                 <hpu-select
                   class="sort"
+                  ?native=${useNativeSelect({ phone: this._phone, options: SORTS.length })}
                   hide-label
                   label=${this._t("filter.sort")}
                   .options=${SORTS.map((value) => ({
@@ -1125,6 +1148,7 @@ export class ReadyHomePanel extends LitElement {
       html`<ready-home-wizard
         .hass=${this.hass}
         .configEntryId=${this._activeId}
+        .householdName=${this._households.find((h) => h.config_entry_id === this._activeId)?.name ?? ""}
         mode="first"
         @wizard-done=${this._onWizardDone}
       ></ready-home-wizard>`,

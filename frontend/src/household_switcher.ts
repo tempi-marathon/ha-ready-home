@@ -40,6 +40,11 @@ export interface SwitcherOptions {
   onChange: (configEntryId: string) => void;
   /** Small control for the header (default: normal size on its own row). */
   compact?: boolean;
+  /**
+   * Use the browser's own select (on a phone). The styled one is a text field underneath, which
+   * brings up the keyboard and, on iOS, the AutoFill bar.
+   */
+  native?: boolean;
 }
 
 /** Option text: the household name, its country, and a note when it cannot be opened. */
@@ -68,6 +73,7 @@ export function renderHouseholdSwitcher(opts: SwitcherOptions): TemplateResult |
     <div class="household-switcher ${opts.compact ? "compact" : ""}">
       <hpu-select
         class="household-select"
+        ?native=${opts.native ?? false}
         size=${opts.compact ? "sm" : "md"}
         title=${active ? householdOptionLabel(active, opts.language, opts.t) : ""}
         hide-label

@@ -13,6 +13,11 @@ import {
   emptyChoice,
   errorCode,
   applyErrorKey,
+  customHours,
+  guidanceVerified,
+  rowDetailLines,
+  rowIsOfficial,
+  unitKey,
   answersFromSettings,
   petErrors,
   previewText,
@@ -206,5 +211,60 @@ describe("texts and errors", () => {
     expect(applyErrorKey("invalid_format")).toBe("wizard.error_invalid");
     expect(applyErrorKey("unauthorized")).toBe("wizard.error_unauthorized");
     expect(applyErrorKey("boom")).toBe("wizard.error_generic");
+  });
+});
+
+
+describe("guidance, details and units", () => {
+  it("counts a country as verified only when the server says so", () => {
+    expect(guidanceVerified({ guidance: { verified: true, country: "NL" } })).toBe(true);
+    expect(guidanceVerified({ guidance: { verified: false, country: "CH" } })).toBe(false);
+    expect(guidanceVerified({})).toBe(false);
+    expect(guidanceVerified(null)).toBe(false);
+  });
+
+  it("labels a row official only for an official basis in a verified country", () => {
+    expect(rowIsOfficial({ basis: "official" }, true)).toBe(true);
+    expect(rowIsOfficial({ basis: "official" }, false)).toBe(false);
+    expect(rowIsOfficial({ basis: "suggestion" }, true)).toBe(false);
+    expect(rowIsOfficial({ basis: "suggestion" }, false)).toBe(false);
+  });
+
+  const texts = {
+    listedBy: "Listed by:",
+    noSource: "Our addition, not on public lists.",
+    estimate: "Quantity is an estimate, adjust as needed.",
+    official: "Minimum recommended by the Dutch government and the EU.",
+    hint: "",
+  };
+
+  it("builds the row detail without claiming more than the data", () => {
+    expect(rowDetailLines({ basis: "suggestion", sources: [] }, true, texts)).toEqual([
+      "Our addition, not on public lists.",
+      "Quantity is an estimate, adjust as needed.",
+    ]);
+    expect(rowDetailLines({ basis: "official", sources: ["S1"] }, true, { ...texts, hint: "Note." })).toEqual([
+      "Listed by: Rijksoverheid / Denk Vooruit: emergency kit",
+      "Minimum recommended by the Dutch government and the EU.",
+      "Note.",
+    ]);
+    // Not verified: an official-basis row reads as an estimate.
+    expect(rowDetailLines({ basis: "official", sources: ["S1"] }, false, texts)[1]).toBe(texts.estimate);
+  });
+
+  it("previews the custom duration in hours, only while it is valid", () => {
+    const form = { durationChoice: CUSTOM, customDuration: "3" };
+    expect(customHours(form)).toBe(72);
+    expect(customHours({ ...form, customDuration: "0" })).toBeNull();
+    expect(customHours({ ...form, customDuration: "366" })).toBeNull();
+    expect(customHours({ durationChoice: "72", customDuration: "3" })).toBeNull();
+  });
+
+  it("picks the right plural of a unit", () => {
+    expect(unitKey("piece", 1, "en")).toBe("unit.piece_one");
+    expect(unitKey("piece", 2, "en")).toBe("unit.piece_other");
+    expect(unitKey("piece", 0, "nl")).toBe("unit.piece_other");
+    expect(unitKey("piece", 1.5, "en")).toBe("unit.piece_other");
+    expect(unitKey("barrel", 2, "en")).toBeNull();
   });
 });

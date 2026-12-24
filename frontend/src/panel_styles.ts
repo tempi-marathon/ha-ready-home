@@ -35,6 +35,11 @@ export const panelStyles = css`
       display: flex;
       margin-bottom: 12px;
     }
+    .modal-focus {
+      display: block;
+      height: 0;
+      outline: none;
+    }
     .household-select {
       flex: 0 1 20rem;
       min-width: 0;

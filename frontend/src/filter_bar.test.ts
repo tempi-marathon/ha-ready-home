@@ -96,12 +96,13 @@ describe("filter bar", () => {
     el.remove();
   });
 
-  it("lets several statuses be chosen, and searches the location and category lists", async () => {
+  it("lets several statuses be chosen; short location and category lists are not searchable", async () => {
     const el = await mount();
     const defs = bar(el).filters;
     expect(defs.find((f) => f.key === "status")!.multiple).toBe(true);
-    expect(defs.find((f) => f.key === "location")!.searchable).toBe(true);
-    expect(defs.find((f) => f.key === "category")!.searchable).toBe(true);
+    // Two or three options need no search box (and no keyboard popping up over the list).
+    expect(defs.find((f) => f.key === "location")!.searchable).toBe(false);
+    expect(defs.find((f) => f.key === "category")!.searchable).toBe(false);
     // Search box inside the open list, as in the item form.
     expect(defs.find((f) => f.key === "location")!.searchMode).toBe("list");
     expect(defs.find((f) => f.key === "category")!.searchMode).toBe("list");

@@ -2,6 +2,7 @@
 
 import { CONTENTS_UNITS, PRIORITIES, STOCK_UNITS, ucfirst } from "../panel_constants";
 import { sanitizeDecimal } from "../inventory_view";
+import { useNativeSelect, useSearchableSelect } from "../native_selects";
 import { html, nothing, type TemplateResult } from "lit";
 import type { ReadyHomePanel } from "../panel";
 
@@ -264,7 +265,8 @@ export function selectField(host: ReadyHomePanel,
     error=${host._fieldErrors[key] ?? ""}
     ?required=${o.required ?? false}
     ?disabled=${!o.write}
-    ?searchable=${o.searchable ?? false}
+    ?native=${useNativeSelect({ phone: host._phone, options: options.length })}
+    ?searchable=${(o.searchable ?? false) && useSearchableSelect({ phone: host._phone, options: options.length })}
     search-mode=${o.searchable ? "list" : nothing}
     .options=${options}
     .value=${host._form[key] || o.fallback || ""}
