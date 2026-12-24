@@ -553,3 +553,39 @@ def test_long_durations_up_to_a_year_scale_and_load() -> None:
     assert qty(plan_for(a), "water_food", "drinking_water") > qty(
         plan_for(answers(2, hours=72)), "water_food", "drinking_water"
     )
+
+
+# --- country guidance --------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("country", ["NL", "DE", "AT", "ES", None])
+def test_verified_countries_keep_official_rows(country: str | None) -> None:
+    payload = preview_payload(plan_for(answers(2), country=country))
+    assert payload["guidance"]["verified"] is True
+    rows = {r["key"]: r for t in payload["templates"] for r in t["items"]}
+    assert {k for k, r in rows.items() if r["basis"] == "official"} == {
+        "drinking_water",
+        "emergency_cash",
+    }
+    assert "duration_min_verified" in payload["texts"]
+    assert "detail_official" in payload["texts"]
+    assert "duration_min_common" not in payload["texts"]
+
+
+@pytest.mark.parametrize("country", ["CH", "GB", "US", "CA", "AU", "OTHER"])
+def test_other_countries_show_no_official_row_or_text(country: str) -> None:
+    payload = preview_payload(plan_for(answers(2), country=country))
+    assert payload["guidance"] == {"verified": False, "country": country}
+    rows = [r for t in payload["templates"] for r in t["items"]]
+    assert rows
+    assert all(r["basis"] == "suggestion" for r in rows)
+    assert "duration_min_common" in payload["texts"]
+    assert "duration_min_verified" not in payload["texts"]
+    assert "detail_official" not in payload["texts"]
+    assert payload["texts"]["duration_note"]["en"] == "A common minimum is 72 hours."
+
+
+def test_preview_texts_do_not_call_unverified_advice_official() -> None:
+    texts = preview_payload(plan_for(answers(2), country="US"))["texts"]
+    for entry in texts.values():
+        assert "official" not in entry["en"].lower()

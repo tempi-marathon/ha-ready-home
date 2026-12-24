@@ -7,8 +7,10 @@ import pytest
 from custom_components.ready_home.countries import (
     COUNTRIES,
     DEFAULT_MIGRATED,
+    GUIDANCE_VERIFIED_COUNTRIES,
     OTHER,
     default_country,
+    is_guidance_verified,
     normalize_country,
 )
 
@@ -56,3 +58,20 @@ def test_default_country(ha_country: str | None, expected: str) -> None:
 )
 def test_normalize_country(stored: object, expected: str) -> None:
     assert normalize_country(stored) == expected
+
+
+@pytest.mark.parametrize("code", COUNTRIES)
+def test_guidance_verified_for_exactly_the_eu_members(code: str) -> None:
+    assert is_guidance_verified(code) is (code in EU27)
+
+
+def test_guidance_verified_set_is_the_27_eu_members_including_nl() -> None:
+    assert GUIDANCE_VERIFIED_COUNTRIES == EU27
+    assert "NL" in GUIDANCE_VERIFIED_COUNTRIES
+    assert not GUIDANCE_VERIFIED_COUNTRIES & {"CH", "CA", "AU", "GB", "US", OTHER}
+
+
+def test_guidance_verified_reads_missing_country_as_legacy_netherlands() -> None:
+    assert is_guidance_verified(None) is True
+    assert is_guidance_verified("XX") is False
+    assert is_guidance_verified(5) is False

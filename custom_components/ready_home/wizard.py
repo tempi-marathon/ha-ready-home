@@ -41,7 +41,9 @@ from .const import (
     conf_count,
     conf_water,
 )
+from .countries import is_guidance_verified, normalize_country
 from .kit_templates import (
+    BASIS_SUGGESTION,
     KIT_TEMPLATES,
     REQUIRES_BABIES,
     REQUIRES_PETS,
@@ -88,17 +90,47 @@ ERR_INVENTORY_FULL = "inventory_full"
 # Texts the panel shows next to rows (en/nl). Hint keys are referenced by template rows.
 WIZARD_TEXTS: dict[str, dict[str, str]] = {
     "duration_note": {
-        "en": "72 hours is the official Dutch and EU minimum; longer is optional.",
-        "nl": "72 uur is het officiële Nederlandse en Europese minimum; langer is optioneel.",
+        "en": "A common minimum is 72 hours.",
+        "nl": "Een gangbaar minimum is 72 uur.",
+    },
+    "duration_min_verified": {
+        "en": "Minimum recommended by the Dutch government and the EU.",
+        "nl": "Minimum aanbevolen door de Nederlandse overheid en de EU.",
+    },
+    "duration_min_common": {
+        "en": "A common minimum is 72 hours.",
+        "nl": "Een gangbaar minimum is 72 uur.",
+    },
+    "detail_official": {
+        "en": "Minimum recommended by the Dutch government and the EU.",
+        "nl": "Minimum aanbevolen door de Nederlandse overheid en de EU.",
+    },
+    "detail_estimate": {
+        "en": "Quantity is an estimate, adjust as needed.",
+        "nl": "De hoeveelheid is een schatting, pas aan waar nodig.",
+    },
+    "detail_no_source": {
+        "en": "Our addition, not on public lists.",
+        "nl": "Onze aanvulling, staat niet op openbare lijsten.",
     },
     "review_footer": {
         "en": (
-            "Quantities marked 'Our suggestion' are ours; adjust them freely. "
-            "Generic guidance, not medical advice."
+            "Quantities without the 'Official minimum' label are our estimates; adjust "
+            "them freely. Generic guidance, not medical advice."
         ),
         "nl": (
-            "Hoeveelheden met 'Onze suggestie' zijn van ons; pas ze gerust aan. "
-            "Algemeen advies, geen medisch advies."
+            "Hoeveelheden zonder het label 'Officieel minimum' zijn onze schattingen; pas "
+            "ze gerust aan. Algemeen advies, geen medisch advies."
+        ),
+    },
+    "review_footer_common": {
+        "en": (
+            "Quantities are our estimates; adjust them freely. Generic guidance, not "
+            "medical advice."
+        ),
+        "nl": (
+            "Hoeveelheden zijn onze schattingen; pas ze gerust aan. Algemeen advies, "
+            "geen medisch advies."
         ),
     },
     "review_reminder": {
@@ -106,8 +138,8 @@ WIZARD_TEXTS: dict[str, dict[str, str]] = {
         "nl": "Controleer je pakket elke 6 maanden.",
     },
     "hint_pet_water": {
-        "en": "Official advice: about 50 ml per kg body weight per day.",
-        "nl": "Officieel advies: ongeveer 50 ml per kg lichaamsgewicht per dag.",
+        "en": "Often advised: about 50 ml per kg body weight per day.",
+        "nl": "Vaak geadviseerd: ongeveer 50 ml per kg lichaamsgewicht per dag.",
     },
     "hint_water": {
         "en": "Includes water for cooking and basic hygiene.",
@@ -535,6 +567,9 @@ class WizardPlan:
     rows: tuple[PlanRow, ...]
     default_duration_hours: int = 72
     on_hand: Targets = Targets(0.0, 0.0, 0.0)
+    country: str = "NL"
+    # The official minimum guidance is verified for this country (see countries.py).
+    guidance_verified: bool = True
 
     def templates(self) -> list[tuple[KitTemplate, list[PlanRow]]]:
         """Rows grouped by template in template order; templates without rows left out."""
@@ -596,12 +631,19 @@ def plan_wizard(
         rows=tuple(rows),
         default_duration_hours=profile.default_duration_hours,
         on_hand=h.on_hand,
+        country=normalize_country(country),
+        guidance_verified=is_guidance_verified(country),
     )
 
 
-def row_to_dict(row: PlanRow) -> dict[str, Any]:
-    """Preview row (contract: websocket `wizard/preview`)."""
+def row_to_dict(row: PlanRow, *, verified: bool = True) -> dict[str, Any]:
+    """Preview row (contract: websocket `wizard/preview`).
+
+    ``basis`` is ``official`` only when the item says so AND the country's guidance is
+    verified; anywhere else the quantity is shown as an estimate.
+    """
     i = row.item
+    basis = i.basis if verified else BASIS_SUGGESTION
     return {
         "key": i.key,
         "name": i.name,
@@ -611,7 +653,7 @@ def row_to_dict(row: PlanRow) -> dict[str, Any]:
         "unit": i.unit.value,
         "ignored": row.ignored,
         "exists": row.exists,
-        "basis": i.basis,
+        "basis": basis,
         "sources": list(i.sources),
         "hint": i.hint,
     }
@@ -620,7 +662,19 @@ def row_to_dict(row: PlanRow) -> dict[str, Any]:
 def preview_payload(plan: WizardPlan) -> dict[str, Any]:
     """The whole `wizard/preview` result."""
     templates = plan.templates()
-    used = {"duration_note", "review_footer", "review_reminder", "hint_pet_water"}
+    verified = plan.guidance_verified
+    footer = "review_footer" if verified else "review_footer_common"
+    used = {
+        "duration_note",
+        "duration_min_verified" if verified else "duration_min_common",
+        "detail_estimate",
+        "detail_no_source",
+        footer,
+        "review_reminder",
+        "hint_pet_water",
+    }
+    if verified:
+        used.add("detail_official")
     used.update(r.item.hint for _, rows in templates for r in rows if r.item.hint)
     return {
         "targets": {
@@ -634,12 +688,13 @@ def preview_payload(plan: WizardPlan) -> dict[str, Any]:
             "pet_food_g": plan.on_hand.pet_food_g,
         },
         "templates": [
-            {"id": t.id, "name": t.name, "items": [row_to_dict(r) for r in rows]}
+            {"id": t.id, "name": t.name, "items": [row_to_dict(r, verified=verified) for r in rows]}
             for t, rows in templates
         ],
         "cash": {"amount": plan.cash.amount, "currency": plan.cash.currency},
         "default_duration_hours": plan.default_duration_hours,
         "duration_note": "duration_note",
+        "guidance": {"verified": verified, "country": plan.country},
         "texts": {key: WIZARD_TEXTS[key] for key in sorted(used)},
     }
 
