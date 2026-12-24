@@ -8,15 +8,15 @@ import {
 
 describe("native selects", () => {
   it("uses the browser select on a phone and for short lists", () => {
-    expect(useNativeSelect({ phone: true, options: 50 })).toBe(true);
-    expect(useNativeSelect({ phone: false, options: NATIVE_BELOW_OPTIONS - 1 })).toBe(true);
-    expect(useNativeSelect({ phone: false, options: NATIVE_BELOW_OPTIONS })).toBe(false);
+    expect(useNativeSelect({ touch: true, options: 50 })).toBe(true);
+    expect(useNativeSelect({ touch: false, options: NATIVE_BELOW_OPTIONS - 1 })).toBe(true);
+    expect(useNativeSelect({ touch: false, options: NATIVE_BELOW_OPTIONS })).toBe(false);
   });
 
   it("offers a search box only on a large screen with a long list", () => {
-    expect(useSearchableSelect({ phone: false, options: 12 })).toBe(true);
-    expect(useSearchableSelect({ phone: false, options: 3 })).toBe(false);
-    expect(useSearchableSelect({ phone: true, options: 40 })).toBe(false);
+    expect(useSearchableSelect({ touch: false, options: 12 })).toBe(true);
+    expect(useSearchableSelect({ touch: false, options: 3 })).toBe(false);
+    expect(useSearchableSelect({ touch: true, options: 40 })).toBe(false);
   });
 
   it("flags the selects a library bar builds in its own shadow root, as they appear", async () => {

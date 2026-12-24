@@ -1,5 +1,6 @@
 /** Household switcher: a select in the page, shown only when there are several households. */
 
+import { renderSelect } from "./select_mode";
 import { html, nothing, type TemplateResult } from "lit";
 import "@tempi-marathon/ha-panel-ui/components/select/select.js";
 import type { HouseholdDto } from "./api";
@@ -71,23 +72,23 @@ export function renderHouseholdSwitcher(opts: SwitcherOptions): TemplateResult |
   const active = households.find((h) => h.config_entry_id === activeId);
   return html`
     <div class="household-switcher ${opts.compact ? "compact" : ""}">
-      <hpu-select
-        class="household-select"
-        ?native=${opts.native ?? false}
-        size=${opts.compact ? "sm" : "md"}
-        title=${active ? householdOptionLabel(active, opts.language, opts.t) : ""}
-        hide-label
-        label=${opts.t("switcher.label")}
-        .options=${households.map((h) => ({
+      ${renderSelect({
+        touch: opts.native ?? false,
+        className: "household-select",
+        size: opts.compact ? "sm" : "md",
+        title: active ? householdOptionLabel(active, opts.language, opts.t) : "",
+        hideLabel: true,
+        label: opts.t("switcher.label"),
+        options: households.map((h) => ({
           value: h.config_entry_id,
           label: householdOptionLabel(h, opts.language, opts.t),
-        }))}
-        .value=${activeId ?? ""}
-        @hpu-change=${(e: CustomEvent<{ value: string }>) => {
-          const id = e.detail?.value;
+        })),
+        value: activeId ?? "",
+        searchable: false,
+        onChange: (id) => {
           if (id && id !== activeId) opts.onChange(id);
-        }}
-      ></hpu-select>
+        },
+      })}
     </div>
   `;
 }

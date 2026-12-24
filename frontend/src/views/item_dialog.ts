@@ -2,7 +2,8 @@
 
 import { CONTENTS_UNITS, PRIORITIES, STOCK_UNITS, ucfirst } from "../panel_constants";
 import { sanitizeDecimal } from "../inventory_view";
-import { useNativeSelect, useSearchableSelect } from "../native_selects";
+import { renderSelect } from "../select_mode";
+import { modalFocusAnchor } from "./modal_focus";
 import { html, nothing, type TemplateResult } from "lit";
 import type { ReadyHomePanel } from "../panel";
 
@@ -53,6 +54,7 @@ export function renderItemDialog(host: ReadyHomePanel) {
         host._closeDialog();
       }}
     >
+      ${host._touch ? modalFocusAnchor() : nothing}
       <hpu-form
         @hpu-submit=${() => void host._save()}
         @hpu-invalid=${() => void host._save()}
@@ -257,19 +259,18 @@ export function selectField(host: ReadyHomePanel,
     searchable?: boolean;
   },
 ) {
-  return html`<hpu-select
-    name=${key}
-    label=${label}
-    placeholder=${o.placeholder ?? ""}
-    hint=${o.hint ?? ""}
-    error=${host._fieldErrors[key] ?? ""}
-    ?required=${o.required ?? false}
-    ?disabled=${!o.write}
-    ?native=${useNativeSelect({ phone: host._phone, options: options.length })}
-    ?searchable=${(o.searchable ?? false) && useSearchableSelect({ phone: host._phone, options: options.length })}
-    search-mode=${o.searchable ? "list" : nothing}
-    .options=${options}
-    .value=${host._form[key] || o.fallback || ""}
-    @hpu-change=${host._onField(key)}
-  ></hpu-select>`;
+  return renderSelect({
+    touch: host._touch,
+    name: key,
+    label,
+    placeholder: o.placeholder,
+    hint: o.hint,
+    error: host._fieldErrors[key],
+    required: o.required,
+    disabled: !o.write,
+    searchable: o.searchable ?? false,
+    options,
+    value: host._form[key] || o.fallback || "",
+    onChange: (value) => host._onField(key)(new CustomEvent("hpu-change", { detail: { value } })),
+  });
 }

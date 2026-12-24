@@ -3,6 +3,8 @@
  * household; `add` is the item-only "Add from template" dialog for a household that is set up.
  */
 
+import { isTouch } from "../select_mode";
+import { modalFocusAnchor } from "./modal_focus";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 import "@tempi-marathon/ha-panel-ui/components/badge/badge.js";
@@ -384,6 +386,7 @@ export class ReadyHomeWizard extends LitElement {
           this._close();
         }}
       >
+        ${isTouch() ? modalFocusAnchor() : nothing}
         ${body}
         <div slot="actions" class="actions">${actions}</div>
       </hpu-modal>`;

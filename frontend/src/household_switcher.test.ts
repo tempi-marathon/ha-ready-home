@@ -1,5 +1,6 @@
 import { render } from "lit";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TOUCH_QUERY } from "./select_mode";
 import { PHONE_QUERY, householdPlacement, renderHouseholdSwitcher } from "./household_switcher";
 import { panelStyles } from "./panel_styles";
 import {
@@ -409,7 +410,7 @@ describe("view state per household", () => {
 describe("household picker placement", () => {
   const stubPhone = (matches: boolean) => {
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: matches && query === PHONE_QUERY,
+      matches: matches && (query === PHONE_QUERY || query === TOUCH_QUERY),
       media: query,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
@@ -467,7 +468,7 @@ describe("household picker placement", () => {
     el.remove();
   });
 
-  it("uses the browser's own select on a phone (no text field, no AutoFill bar), the styled one elsewhere", async () => {
+  it("uses the browser's own select on a phone (no text field, no AutoFill bar), a plain select for a short list elsewhere", async () => {
     stubPhone(true);
     const fake = createFake({ households: [HOME, CABIN] });
     const phone = await mountWith(fake.hass);
@@ -475,7 +476,7 @@ describe("household picker placement", () => {
     phone.remove();
     stubPhone(false);
     const wide = await mountWith(createFake({ households: [HOME, CABIN] }).hass);
-    expect(switcherOf(wide)!.hasAttribute("native")).toBe(false);
+    expect(switcherOf(wide)!.hasAttribute("native")).toBe(true);
     wide.remove();
   });
 

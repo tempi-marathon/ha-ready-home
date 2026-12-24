@@ -55,7 +55,9 @@ import {
   pruneSeen,
   resolveActiveHousehold,
 } from "./household_state";
-import { useNativeSelect, useSearchableSelect, watchNativeSelects } from "./native_selects";
+import { useSearchableSelect, watchNativeSelects } from "./native_selects";
+import { TOUCH_QUERY, renderSelect } from "./select_mode";
+import { installViewportFit, trackVisualViewport } from "./viewport_fit";
 import { PHONE_QUERY, householdPlacement, renderHouseholdSwitcher } from "./household_switcher";
 import {
   applyBarcodeLookupToForm,
@@ -93,6 +95,8 @@ import { renderPendingNotice } from "./views/pending_notice";
 import type { WizardDoneDetail } from "./views/wizard_dialog";
 import "./views/wizard_dialog";
 import type { HomeAssistant } from "./types";
+
+installViewportFit();
 
 const PANEL_TAG = "ready-home-panel";
 const BRAND_BASE = "/api/ready_home/brand";
@@ -174,6 +178,10 @@ export class ReadyHomePanel extends LitElement {
   /** Phone layout (the picker leaves the header) and the panel's own width. */
   /** Phone-sized layout (see `PHONE_QUERY`). */
   @state() _phone = false;
+  /** Touch screen or narrow window: selects are the phone's own picker, nothing grabs focus. */
+  @state() _touch = false;
+  private _touchQuery: MediaQueryList | null = null;
+  private _stopViewport: (() => void) | null = null;
   private _watchedBar: Element | null = null;
   private _stopBarWatch: (() => void) | null = null;
   @state() private _width = 0;
@@ -223,11 +231,15 @@ export class ReadyHomePanel extends LitElement {
   protected updated(changed: Map<string, unknown>): void {
     // The filter bar builds its selects itself: flag them native on a phone and for short lists.
     const bar = this.shadowRoot?.querySelector("hpu-filter-bar") ?? null;
-    if (bar !== this._watchedBar || changed.has("_phone")) {
+    if (bar !== this._watchedBar || changed.has("_touch")) {
       this._stopBarWatch?.();
       this._watchedBar = bar;
-      this._stopBarWatch = bar ? watchNativeSelects(bar, () => this._phone, (label) => this._filterPlaceholder(label)) : null;
+      this._stopBarWatch = bar ? watchNativeSelects(bar, () => this._touch, (label) => this._filterPlaceholder(label)) : null;
     }
+    // Options that arrive after the first render do not mutate the bar's DOM: look again once
+    // the bar has drawn them.
+    const watcher = this._stopBarWatch as (() => void) & { refresh?: () => void } | null;
+    if (bar && watcher?.refresh) void (bar as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete?.then(watcher.refresh);
     if (changed.has("hass") && this.hass && !this._unsub && this._connected) {
       void this._connect();
     }
@@ -339,10 +351,18 @@ export class ReadyHomePanel extends LitElement {
     this._phone = e.matches;
   };
 
+  private _onTouchChange = (e: { matches: boolean }) => {
+    this._touch = e.matches;
+  };
+
   private _watchLayout() {
     this._phoneQuery = window.matchMedia?.(PHONE_QUERY) ?? null;
     this._phone = this._phoneQuery?.matches ?? false;
     this._phoneQuery?.addEventListener?.("change", this._onPhoneChange);
+    this._touchQuery = window.matchMedia?.(TOUCH_QUERY) ?? null;
+    this._touch = this._touchQuery?.matches ?? false;
+    this._touchQuery?.addEventListener?.("change", this._onTouchChange);
+    this._stopViewport = trackVisualViewport();
     if (typeof ResizeObserver !== "undefined") {
       this._resize = new ResizeObserver((entries) => {
         this._width = Math.round(entries[entries.length - 1]?.contentRect.width ?? 0);
@@ -354,6 +374,10 @@ export class ReadyHomePanel extends LitElement {
   private _stopWatchingLayout() {
     this._phoneQuery?.removeEventListener?.("change", this._onPhoneChange);
     this._phoneQuery = null;
+    this._touchQuery?.removeEventListener?.("change", this._onTouchChange);
+    this._touchQuery = null;
+    this._stopViewport?.();
+    this._stopViewport = null;
     this._resize?.disconnect();
     this._resize = null;
   }
@@ -602,7 +626,7 @@ export class ReadyHomePanel extends LitElement {
         key: "location",
         label: this._t("field.location"),
         type: "select",
-        searchable: useSearchableSelect({ phone: this._phone, options: locations.length }),
+        searchable: useSearchableSelect({ touch: this._touch, options: locations.length }),
         searchMode: "list",
         options: toOptions(locations),
       },
@@ -610,7 +634,7 @@ export class ReadyHomePanel extends LitElement {
         key: "category",
         label: this._t("field.category"),
         type: "select",
-        searchable: useSearchableSelect({ phone: this._phone, options: categories.length }),
+        searchable: useSearchableSelect({ touch: this._touch, options: categories.length }),
         searchMode: "list",
         options: toOptions(categories),
       },
@@ -943,7 +967,7 @@ export class ReadyHomePanel extends LitElement {
         t: (key, vars) => this._t(key, vars),
         onChange: this._switchHousehold,
         compact,
-        native: this._phone,
+        native: this._touch,
       });
     const inHeader =
       this._households.length >= 2 &&
@@ -1069,21 +1093,22 @@ export class ReadyHomePanel extends LitElement {
                   search-placeholder=${this._t("filter.search_placeholder")}
                   @hpu-filter-change=${this._onFilterChange}
                 ></hpu-filter-bar>
-                <hpu-select
-                  class="sort"
-                  ?native=${useNativeSelect({ phone: this._phone, options: SORTS.length })}
-                  hide-label
-                  label=${this._t("filter.sort")}
-                  .options=${SORTS.map((value) => ({
+                ${renderSelect({
+                  touch: this._touch,
+                  className: "sort",
+                  hideLabel: true,
+                  label: this._t("filter.sort"),
+                  options: SORTS.map((value) => ({
                     value,
                     label: `${this._t("filter.sort")}: ${value}`,
-                  }))}
-                  .value=${this._sort}
-                  @hpu-change=${(e: CustomEvent<{ value: string }>) => {
-                    this._sort = e.detail.value as PanelSort;
+                  })),
+                  value: this._sort,
+                  searchable: false,
+                  onChange: (value) => {
+                    this._sort = value as PanelSort;
                     this._persistViewState();
-                  }}
-                ></hpu-select>
+                  },
+                })}
               </div>
               <div class="inventory-meta">
                 <span class="item-count"
