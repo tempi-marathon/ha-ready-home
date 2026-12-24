@@ -281,9 +281,9 @@ describe("navigation", () => {
     el.remove();
   });
 
-  it("leaves the bell slot empty (the bell arrives later)", async () => {
+  it("shows no bell on a backend without notifications", async () => {
     const el = await mountWith(createFake({ households: [HOME] }).hass);
-    expect(q(el, ".bell-slot")?.childElementCount).toBe(0);
+    expect(q(el, "[data-notifications-bell]")).toBeNull();
     el.remove();
   });
 });

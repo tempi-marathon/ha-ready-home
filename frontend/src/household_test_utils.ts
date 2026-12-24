@@ -1,7 +1,7 @@
 /** Test helpers: a fake Home Assistant connection with several households. */
 
 import { vi } from "vitest";
-import type { HouseholdDto, SettingsDto, Snapshot, WizardPreviewDto } from "./api";
+import type { HouseholdDto, NotificationDto, SettingsDto, Snapshot, WizardPreviewDto } from "./api";
 import type { HomeAssistant } from "./types";
 
 export const HOME: HouseholdDto = {
@@ -199,6 +199,11 @@ export interface FakeOptions {
   settings?: Partial<SettingsDto>;
   /** The inventory snapshot per household (default: one item). */
   snapshot?: (id: string) => Snapshot;
+  /**
+   * The notifications this fake backend holds. Left out, the backend is "old": every
+   * notifications command answers `unknown_command`, as a 0.5.x integration does.
+   */
+  notifications?: NotificationDto[];
   /** Answer wizard calls with these (mutable through `fake.wizard`). */
   wizard?: {
     preview?: WizardPreviewDto;
@@ -220,6 +225,19 @@ export function createFake(opts: FakeOptions) {
   const readyListeners = new Set<() => void>();
 
   const wizard = opts.wizard ?? {};
+  let notes: NotificationDto[] | undefined = opts.notifications ? [...opts.notifications] : undefined;
+  const unknownCommand = () => Object.assign(new Error("Unknown command."), { code: "unknown_command" });
+  const unread = () => (notes ?? []).filter((n) => !n.read && !n.dismissed).length;
+  const notePayload = () => ({
+    notifications: (notes ?? []).filter((n) => !n.dismissed),
+    unread_count: unread(),
+    supported_action_kinds: ["open_inventory", "open_dialog", "open_link"],
+  });
+  const pushNotes = () => {
+    for (const sub of subs) {
+      if (!sub.closed && sub.message.type === "ready_home/notifications/subscribe") sub.cb(notePayload());
+    }
+  };
   const pushList = () => {
     for (const sub of subs) {
       if (!sub.closed && sub.message.type === "ready_home/households/subscribe") {
@@ -251,7 +269,22 @@ export function createFake(opts: FakeOptions) {
         sent.push(msg);
         const entry = msg.config_entry_id as string | undefined;
         if (entry && opts.failData?.[entry]) throw new Error(opts.failData[entry]);
+        if (String(msg.type).startsWith("ready_home/notifications/") && !notes) throw unknownCommand();
         switch (msg.type) {
+          case "ready_home/notifications/list":
+            return notePayload();
+          case "ready_home/notifications/mark_read": {
+            const ids = msg.all ? notes!.map((n) => n.id) : (msg.ids as string[]);
+            notes = notes!.map((n) => (ids.includes(n.id) ? { ...n, read: true } : n));
+            pushNotes();
+            return { unread_count: unread() };
+          }
+          case "ready_home/notifications/dismiss": {
+            const ids = msg.ids as string[];
+            notes = notes!.map((n) => (ids.includes(n.id) ? { ...n, read: true, dismissed: true } : n));
+            pushNotes();
+            return { unread_count: unread() };
+          }
           case "ready_home/households/list":
             return { households };
           case "frontend/get_user_data":
@@ -290,6 +323,15 @@ export function createFake(opts: FakeOptions) {
           failSubscribes--;
           throw new Error("not now");
         }
+        if (message.type === "ready_home/notifications/subscribe") {
+          if (!notes) throw unknownCommand();
+          const sub: Sub = { message, cb, closed: false };
+          subs.push(sub);
+          cb(notePayload());
+          return () => {
+            sub.closed = true;
+          };
+        }
         const sub: Sub = { message, cb, closed: false };
         subs.push(sub);
         if (message.type === "ready_home/households/subscribe") cb({ households });
@@ -324,6 +366,12 @@ export function createFake(opts: FakeOptions) {
     setHouseholdsSilently(next: HouseholdDto[]) {
       households = [...next];
     },
+    /** The notifications change on the server: every subscriber gets the new list. */
+    setNotifications(next: NotificationDto[]) {
+      notes = [...next];
+      pushNotes();
+    },
+    notificationSubs: () => subs.filter((s) => s.message.type === "ready_home/notifications/subscribe"),
     /** The websocket reconnected. */
     reconnect() {
       readyListeners.forEach((cb) => cb());
@@ -376,3 +424,23 @@ export const pickHousehold = (el: HTMLElement, id: string) =>
 
 export const itemNames = (el: HTMLElement) =>
   ((el as unknown as { _snapshot: Snapshot | null })._snapshot?.items ?? []).map((i) => i.name);
+
+/** A notification as the backend sends it (conditions carry type and params, no texts). */
+export function note(over: Partial<NotificationDto> & { id: string; type: string }): NotificationDto {
+  return {
+    kind: "condition",
+    source: "stock",
+    severity: "warning",
+    config_entry_id: "home1",
+    household: "Home",
+    created_at: "2026-12-24T08:00:00+00:00",
+    updated_at: "2026-12-24T08:00:00+00:00",
+    rev: 1,
+    params: {},
+    actions: [],
+    texts: null,
+    read: false,
+    dismissed: false,
+    ...over,
+  };
+}

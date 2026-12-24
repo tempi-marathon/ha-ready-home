@@ -15,6 +15,7 @@ import {
   MDI_WATER,
 } from "../panel_constants";
 import { pluralForm } from "../wizard";
+import { renderCriticalBanners } from "./notification_center";
 import { INTEGRATION_PATH } from "./settings_help";
 
 /** "1 item" / "3 items" (en), "1 product" / "3 producten" (nl). */
@@ -240,7 +241,7 @@ export function renderDashboard(host: ReadyHomePanel) {
     <div class="view dashboard" data-view="dashboard" data-state=${model.kind}>
       ${host._templateNotice ? html`<div class="field-hint" role="status">${host._templateNotice}</div>` : nothing}
       ${host._error ? html`<div class="error" role="alert">${host._error}</div>` : nothing}
-      ${renderAttention(host, model)} ${renderStatCards(host)}
+      ${renderCriticalBanners(host)} ${renderAttention(host, model)} ${renderStatCards(host)}
       ${model.needsPeople ? renderNeedsPeople(host) : nothing}
     </div>
   `;
