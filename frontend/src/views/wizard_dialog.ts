@@ -75,8 +75,6 @@ export class ReadyHomeWizard extends LitElement {
   @property() mode: WizardMode = "first";
   /** Saved settings the item-only dialog (`add`) is based on. */
   @property({ attribute: false }) prefill: SettingsDto | null = null;
-  /** Name of the household, shown as a small label above the first-run questions. */
-  @property({ attribute: false }) householdName = "";
   /** Show as a dialog (`add`); otherwise inline in the page (first run). */
   @property({ type: Boolean }) modal = false;
 
@@ -393,9 +391,6 @@ export class ReadyHomeWizard extends LitElement {
     }
     const label = this._t("wizard.title");
     return html`<section class="wizard-inline" aria-label=${label}>
-      ${this.householdName
-        ? html`<p class="household-label">${this.householdName}</p>`
-        : nothing}
       ${body}
       <div class="actions inline-actions">${actions}</div>
       ${this._step === "intro"
@@ -890,13 +885,6 @@ export class ReadyHomeWizard extends LitElement {
       width: 100%;
       max-width: 700px;
       margin-inline: auto;
-    }
-    .household-label {
-      margin: 0 0 8px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      color: var(--hpu-text-muted);
     }
     ${stepperStyles}
     .step-title {

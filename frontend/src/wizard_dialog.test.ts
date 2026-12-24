@@ -373,13 +373,27 @@ describe("first run on a pending household (admin)", () => {
     expect(checkedDuration(el)).toBe("336");
   });
 
-  it("has no big heading, a small household label, and no filler lines", async () => {
+  it("shows no household name above the stepper or the questions on any step", async () => {
+    const fake = createFake({ households: [PENDING] });
+    const el = await mountWith(fake.hass);
+    for (let i = 0; i < 2; i++) {
+      expect(rootOf(el).querySelector(".household-label")).toBeNull();
+      expect(rootOf(el).querySelector(".wizard-inline")!.firstElementChild!.textContent).not.toBe("Home");
+      if (i === 0) await click(el, ".wizard-continue");
+    }
+    expect(rootOf(el).querySelector(".wizard-inline")!.getAttribute("aria-label")).toBe("Set up your household");
+  });
+
+  it("has no big heading, no household name label, and no filler lines", async () => {
     const fake = createFake({ households: [PENDING] });
     const el = await mountWith(fake.hass);
     const root = rootOf(el);
     expect(root.querySelector("hpu-section")).toBeNull();
     expect(root.querySelector("h1, h2")).toBeNull();
-    expect(root.querySelector(".household-label")!.textContent).toBe("Home");
+    expect(root.querySelector(".household-label")).toBeNull();
+    // No visible household name anywhere, on any step; only the accessible name remains.
+    const visible = Array.from(root.querySelectorAll(".wizard-inline > *")).map((n) => n.textContent?.trim());
+    expect(visible).not.toContain("Home");
     expect(root.querySelector(".wizard-inline")!.getAttribute("aria-label")).toBe("Set up your household");
     expect(text(el)).not.toContain("Set up your household");
     // The skip explanation is a small muted line after the buttons.
