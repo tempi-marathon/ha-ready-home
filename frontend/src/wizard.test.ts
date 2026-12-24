@@ -233,7 +233,7 @@ describe("guidance, details and units", () => {
   const texts = {
     listedBy: "Listed by:",
     noSource: "Our addition, not on public lists.",
-    estimate: "Quantity is an estimate, adjust as needed.",
+    estimate: "Quantity is an estimate. You can change it after setup by editing the item in your inventory.",
     official: "Minimum recommended by the EU.",
     hint: "",
   };
@@ -241,7 +241,7 @@ describe("guidance, details and units", () => {
   it("builds the row detail without claiming more than the data", () => {
     expect(rowDetailLines({ basis: "suggestion", sources: [] }, true, texts)).toEqual([
       "Our addition, not on public lists.",
-      "Quantity is an estimate, adjust as needed.",
+      "Quantity is an estimate. You can change it after setup by editing the item in your inventory.",
     ]);
     expect(rowDetailLines({ basis: "official", sources: ["S1"] }, true, { ...texts, hint: "Note." })).toEqual([
       "Listed by: Rijksoverheid / Denk Vooruit: emergency kit",

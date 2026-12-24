@@ -601,3 +601,16 @@ def test_official_minimum_text_names_only_the_eu() -> None:
     for entry in texts.values():
         assert "Dutch government" not in entry["en"]
         assert "Nederlandse overheid" not in entry["nl"]
+
+
+def test_estimate_texts_explain_how_to_change_the_quantity() -> None:
+    texts = preview_payload(plan_for(answers(2), country="NL"))["texts"]
+    assert texts["detail_estimate"]["en"] == (
+        "Quantity is an estimate. You can change it after setup by editing the item in "
+        "your inventory."
+    )
+    assert texts["detail_estimate_add"]["en"] == (
+        "Quantity is an estimate. You can change it after adding by editing the item."
+    )
+    assert texts["detail_estimate"]["nl"].startswith("De hoeveelheid is een schatting.")
+    assert texts["detail_estimate_add"]["nl"].startswith("De hoeveelheid is een schatting.")

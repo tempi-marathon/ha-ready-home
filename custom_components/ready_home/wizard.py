@@ -106,8 +106,21 @@ WIZARD_TEXTS: dict[str, dict[str, str]] = {
         "nl": "Minimaal aanbevolen door de EU.",
     },
     "detail_estimate": {
-        "en": "Quantity is an estimate, adjust as needed.",
-        "nl": "De hoeveelheid is een schatting, pas aan waar nodig.",
+        "en": (
+            "Quantity is an estimate. You can change it after setup by editing the item in "
+            "your inventory."
+        ),
+        "nl": (
+            "De hoeveelheid is een schatting. Je kunt die na de installatie aanpassen door "
+            "het item in je voorraad te bewerken."
+        ),
+    },
+    "detail_estimate_add": {
+        "en": "Quantity is an estimate. You can change it after adding by editing the item.",
+        "nl": (
+            "De hoeveelheid is een schatting. Je kunt die na het toevoegen aanpassen door "
+            "het item te bewerken."
+        ),
     },
     "detail_no_source": {
         "en": "Our addition, not on public lists.",
@@ -668,6 +681,7 @@ def preview_payload(plan: WizardPlan) -> dict[str, Any]:
         "duration_note",
         "duration_min_verified" if verified else "duration_min_common",
         "detail_estimate",
+        "detail_estimate_add",
         "detail_no_source",
         footer,
         "review_reminder",

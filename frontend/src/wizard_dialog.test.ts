@@ -327,7 +327,7 @@ describe("first run on a pending household (admin)", () => {
     expect(detail.textContent).toContain("Minimum recommended by the EU.");
     const food = rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-detail')!;
     expect(food.textContent).toContain("Our addition, not on public lists.");
-    expect(food.textContent).toContain("Quantity is an estimate, adjust as needed.");
+    expect(food.textContent).toContain("Quantity is an estimate. You can change it after setup by editing the item in your inventory.");
     expect(rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-qty')!.textContent).toBe(
       "17 packs",
     );
@@ -854,6 +854,15 @@ describe("Add from template (item-only dialog on a household that is set up)", (
         pets: [{ name: "Rex", type: "dog", food_grams_per_day: 200, water_liters_per_day: 0.5 }],
       },
     });
+  });
+
+  it("explains how to change an estimated quantity after adding, not after setup", async () => {
+    const { el } = await openAdd();
+    const detail = rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-detail')!;
+    expect(detail.textContent).toContain("Quantity is an estimate. You can change it after adding by editing the item.");
+    expect(detail.textContent).not.toContain("after setup");
+    // Quantities stay read-only text here.
+    expect(rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] hpu-input')).toBeNull();
   });
 
   it("says plainly when the household has no people saved yet", async () => {

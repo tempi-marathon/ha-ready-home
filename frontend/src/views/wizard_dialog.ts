@@ -683,7 +683,10 @@ export class ReadyHomeWizard extends LitElement {
     return rowDetailLines(row, this._verified === true, {
       listedBy: this._t("wizard.listed_by"),
       noSource: this._text("detail_no_source", "wizard.no_source"),
-      estimate: this._text("detail_estimate", "wizard.detail_estimate"),
+      estimate:
+        this.mode === "add"
+          ? this._text("detail_estimate_add", "wizard.detail_estimate_add")
+          : this._text("detail_estimate", "wizard.detail_estimate"),
       official: this._text("detail_official", "wizard.detail_official"),
       hint: this._serverText(row.hint),
     });

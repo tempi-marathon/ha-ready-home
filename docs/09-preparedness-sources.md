@@ -23,7 +23,7 @@ Ready Home's built-in kit templates and the setup wizard's suggestions are based
 Every template row has two markers. **Item sources** are the sources above that list the item (no source means the item is ours). The **quantity basis** is one of:
 
 - **Official minimum**: a public source states that quantity. Shown as a label in the app, only for households in the Netherlands and the other EU member states, where this guidance has been checked. For other countries no quantity is labelled official.
-- **Our suggestion**: the quantity is ours and you can change it freely (the app calls it an estimate).
+- **Our suggestion**: the quantity is ours and you can change it freely (the app calls it an estimate and says you can change it by editing the item).
 
 Only these quantities are official advice:
 
