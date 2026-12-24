@@ -11,6 +11,7 @@ from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
 
 from .attention import AttentionBuckets, build_buckets, event_item_summary, item_summary
 from .clock import local_today
@@ -24,6 +25,7 @@ from .const import (
     EVENT_ITEM_EXPIRING_CLEARED,
     EVENT_ITEM_LOW_STOCK,
     EVENT_ITEM_LOW_STOCK_CLEARED,
+    EVENT_NOTIFICATION_CREATED,
 )
 from .models import (
     CategoryCompleteness,
@@ -31,6 +33,7 @@ from .models import (
     ReadinessAssessment,
     ReadinessSettings,
 )
+from .notifications import evaluate_conditions, event_payload, inputs_from_snapshot
 from .readiness import assess
 from .store import InventoryStore
 
@@ -82,6 +85,8 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
         self.entry_id: str | None = None
         self.config_entry: Any | None = None
         self.update_context: Context | None = None
+        # Notification hub (set by setup); None keeps the coordinator usable alone.
+        self.notifications: Any | None = None
         # Serializes wizard apply/complete so two tabs cannot interleave.
         self.wizard_lock = asyncio.Lock()
         self._unsub_daily: CALLBACK_TYPE | None = None
@@ -150,6 +155,7 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
         )
         completeness = assess_category_completeness(items, self.settings, today)
         await self._async_fire_transition_events(buckets)
+        self._reconcile_notifications(items, buckets, assessment)
         return ReadyHomeData(
             items=items,
             settings=self.settings,
@@ -157,6 +163,45 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
             buckets=buckets,
             completeness=completeness,
         )
+
+    def _reconcile_notifications(
+        self,
+        items: list[InventoryItem],
+        buckets: AttentionBuckets,
+        assessment: ReadinessAssessment,
+    ) -> None:
+        """Raise, update or clear this household's notifications (never fails a refresh)."""
+        hub = self.notifications
+        entry_id = self.entry_id
+        if hub is None or entry_id is None:
+            return
+        try:
+            now = dt_util.utcnow()
+            settings = self.settings
+            first_seen = None
+            if not settings.setup_pending:
+                first_seen = hub.mark_first_seen(entry_id, now)
+            conditions = evaluate_conditions(
+                inputs_from_snapshot(
+                    items=items,
+                    buckets=buckets,
+                    settings=settings,
+                    assessment=assessment,
+                    first_seen=first_seen,
+                    now=now,
+                )
+            )
+            household = self._event_payload()["household"]
+            for _change, note in hub.reconcile_household(entry_id, conditions, now):
+                self.hass.bus.async_fire(
+                    EVENT_NOTIFICATION_CREATED,
+                    event_payload(note, household),
+                    context=self.update_context,
+                )
+        except Exception:  # noqa: BLE001 - notifications must never fail a refresh
+            _LOGGER.exception(
+                "Ready Home notifications could not be updated for %s", entry_id
+            )
 
     def _event_payload(self, **data: Any) -> dict[str, Any]:
         """Event data plus the household that fired it (additive fields)."""

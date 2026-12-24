@@ -42,6 +42,19 @@ Both are percentages in the panel and in Home Assistant, but they answer differe
 
 Example: you have 100% of your water and food target, but your first aid category has 4 of 5 items. Readiness is 100%, and completeness is 80% for first aid. A high readiness does not mean the checklist is done, and a complete checklist does not mean you have enough water and food.
 
+## The low readiness notification
+
+The in-app low readiness notification (see [5. Sensors and events](05-sensors-and-events.md#notification-event)) uses exactly the same colours as the readiness card, so the card and the notification never disagree. It looks at the supply hours (the shortest of water, food and pet food) against your target duration:
+
+| Supply | Card | Notification |
+|--------|------|--------------|
+| At or above the target duration | green | none (an existing one clears) |
+| Above zero but below the target duration | amber | `info` |
+| Zero or less (a target exists and nothing is on hand) | red | `warning` |
+| Unknown (no people set yet) | no colour | none |
+
+There are no extra percentage thresholds. Two things hold it back: the household must have at least one item with stock, and the notification is not raised during the first 7 days after Ready Home first looked at the household (so it does not appear straight after the setup wizard or an upgrade). Readiness itself is not changed by any of this.
+
 ## Category completeness
 
 For categories **not** mapped to food or water, items with `desired_quantity > 0` form a checklist. An item is complete when not expired and `quantity >= desired_quantity`. `category_completeness` is the average of those category percents (or unavailable when no checklist items exist). Kit templates (`apply_kit_template`) seed such checklist items; they are not separate kit entities.

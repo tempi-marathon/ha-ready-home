@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date
 
 from .clock import local_today
@@ -174,6 +175,26 @@ def _supply_hours(on_hand: float, target: float | None, duration_hours: int) -> 
     if target is None or target <= 0:
         return 0.0
     return (on_hand / target) * duration_hours
+
+
+def supply_tone(hours: float | None, duration_hours: float) -> str:
+    """Tone of a supply-hours figure against the household's duration.
+
+    Mirrors ``readinessTone`` in ``frontend/src/readiness_tone.ts`` (the stat cards);
+    both are tested against ``tests/fixtures/tone_parity.json``. Returns ``""`` when
+    there is no figure, ``"bad"`` at 0 hours or less, ``"warn"`` below the duration and
+    ``"ok"`` at or above it.
+    """
+    if hours is None:
+        return ""
+    value = float(hours)
+    if math.isnan(value):
+        return ""
+    if value <= 0:
+        return "bad"
+    if value < float(duration_hours):
+        return "warn"
+    return "ok"
 
 
 def pet_food_attr_dict(
