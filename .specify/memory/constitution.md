@@ -65,6 +65,13 @@ Rationale: users build automations and dashboards on top of these contracts.
   (Documentation). PRs that only change tooling (CI, release tooling, Spec Kit scaffolding)
   MUST be labelled `internal` and are excluded from the notes; Dependabot PRs keep
   `dependencies`. `.github/release.yml` is the source of truth for the label-to-section mapping.
+- Every new major or minor release line (from 0.6) MUST ship an English and a Dutch "What's
+  new" entry in `custom_components/ready_home/whats_new.json`, written in the same plain, human
+  style as the release notes: no PR numbers, no internal jargon, no list of pull requests. The
+  entry is added in a PR before the version bump for that line; the release workflow and the
+  test suite fail when the manifest's `major.minor` line has no entry
+  (`scripts/release/check_whats_new.py`, see `docs/08-releasing.md`). Patch releases and betas
+  of a line that already has its entry need nothing new.
 
 ## Governance
 
@@ -76,4 +83,4 @@ clarifications. Reviewers MUST verify compliance with these principles on every 
 deviation MUST be recorded and justified in the PR description. `README.md` and `docs/` serve as
 runtime guidance for contributors and users.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-07
+**Version**: 1.2.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-12-24
