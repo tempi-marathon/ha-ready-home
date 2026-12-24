@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  NATIVE_BELOW_OPTIONS,
+  SEARCH_FROM_OPTIONS,
   useNativeSelect,
   useSearchableSelect,
   watchNativeSelects,
@@ -9,8 +9,8 @@ import {
 describe("native selects", () => {
   it("uses the browser select on a phone and for short lists", () => {
     expect(useNativeSelect({ touch: true, options: 50 })).toBe(true);
-    expect(useNativeSelect({ touch: false, options: NATIVE_BELOW_OPTIONS - 1 })).toBe(true);
-    expect(useNativeSelect({ touch: false, options: NATIVE_BELOW_OPTIONS })).toBe(false);
+    expect(useNativeSelect({ touch: false, options: SEARCH_FROM_OPTIONS - 1 })).toBe(false);
+    expect(useNativeSelect({ touch: false, options: SEARCH_FROM_OPTIONS })).toBe(false);
   });
 
   it("offers a search box only on a large screen with a long list", () => {
@@ -33,7 +33,7 @@ describe("native selects", () => {
     root.append(short);
     let phone = false;
     const stop = watchNativeSelects(host, () => phone, (l) => (l === "Location" ? "All locations" : undefined));
-    expect(short.native).toBe(true);
+    expect(short.native).toBe(false);
     // The empty choice is there, so the first option does not look chosen.
     expect((short as unknown as { placeholder: string }).placeholder).toBe("All locations");
     const long = make(30);

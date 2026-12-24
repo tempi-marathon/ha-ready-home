@@ -103,7 +103,7 @@ describe("every select on a touch screen", () => {
 });
 
 describe("every select on desktop", () => {
-  it("item form: long location/category lists are searchable, short ones plain, no focus anchor", async () => {
+  it("item form: long location/category lists are searchable, short ones styled without search, no focus anchor", async () => {
     stub(false);
     const el = await mount();
     await openAdd(el);
@@ -112,9 +112,19 @@ describe("every select on desktop", () => {
       expect(sel(el, name).hasAttribute("native"), name).toBe(false);
     }
     for (const name of ["priority", "unit", "contents_unit"]) {
-      expect(sel(el, name).hasAttribute("native"), name).toBe(true);
+      expect(sel(el, name).hasAttribute("native"), name).toBe(false);
+      expect(sel(el, name).hasAttribute("searchable"), name).toBe(false);
     }
     expect(el.shadowRoot!.querySelector(".modal-focus")).toBeNull();
+    el.remove();
+  });
+
+  it("sort: the styled select (5 options, no search box), not the browser's plain select", async () => {
+    stub(false);
+    const el = await mount();
+    const sort = el.shadowRoot!.querySelector("hpu-select.sort")!;
+    expect(sort.hasAttribute("native")).toBe(false);
+    expect(sort.hasAttribute("searchable")).toBe(false);
     el.remove();
   });
 
