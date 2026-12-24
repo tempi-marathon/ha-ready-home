@@ -628,6 +628,21 @@ describe("Inventory actions moved from the header", () => {
   });
 });
 
+describe("sort control", () => {
+  it("shows translated sort names, not the raw values", async () => {
+    for (const [lang, expected] of [["en", ["Name", "Expiry date", "Quantity"]], ["nl", ["Naam", "Vervaldatum", "Aantal"]]] as const) {
+      const fake = createFake({ households: [HOME], snapshot: () => QUIET });
+      (fake.hass as unknown as { language: string }).language = lang;
+      (fake.hass as unknown as { locale: { language: string } }).locale = { language: lang };
+      showView("inventory");
+      const el = await mountWith(fake.hass);
+      const sort = q(el, ".sort") as unknown as { options: { label: string }[] };
+      expect(sort.options.map((o) => o.label.split(": ")[1])).toEqual(expected);
+      el.remove();
+    }
+  });
+});
+
 describe("header keyboard", () => {
   it("moves between tabs with the arrow keys, Home and End", async () => {
     const el = await mountWith(createFake({ households: [HOME], snapshot: () => QUIET }).hass);

@@ -1,3 +1,4 @@
+import { SORTS } from "./view_state";
 import { describe, expect, it } from "vitest";
 import { PANEL_STRINGS, createPanelLocalize, statusLabel } from "./localize";
 import type { HomeAssistant } from "./types";
@@ -125,5 +126,18 @@ describe("navigation, dashboard and callout strings", () => {
     }
     expect(PANEL_STRINGS.nl["callout.count_one"]).toBe("{count} product");
     expect(PANEL_STRINGS.nl["callout.count_other"]).toBe("{count} producten");
+  });
+});
+
+describe("sort option labels", () => {
+  it("has an English and a Dutch label for every sort option, different between languages", () => {
+    for (const sort of SORTS) {
+      const key = `filter.sort_${sort}`;
+      const en = t(hass("en"), key);
+      const nl = t(hass("nl"), key);
+      expect(en, key).not.toBe(key);
+      expect(nl, key).not.toBe(key);
+      expect(nl, key).not.toBe(en);
+    }
   });
 });

@@ -1269,7 +1269,7 @@ export class ReadyHomePanel extends LitElement {
               label: this._t("filter.sort"),
               options: SORTS.map((value) => ({
                 value,
-                label: `${this._t("filter.sort")}: ${value}`,
+                label: `${this._t("filter.sort")}: ${this._t(`filter.sort_${value}`)}`,
               })),
               value: this._sort,
               searchable: false,
