@@ -200,13 +200,14 @@ async def test_raise_only_when_the_count_rises_and_unread_state_resets(
     await _refresh(hass, coord)
     assert len(events) == 1
     assert _hub(hass).get(nid).rev == 1  # type: ignore[union-attr]
-    assert _hub(hass).unread_count("u1") == 0
+    mine = _hub(hass).for_entry(entry.entry_id)  # not the one-off "What's new"
+    assert _hub(hass).unread_count("u1", mine) == 0
 
     await _add(coord, name="C", expiry_date=_in_days(-3))  # 1 -> 2: above the reference
     await _refresh(hass, coord)
     assert len(events) == 2
     assert events[1].data["rev"] == 2
-    assert _hub(hass).unread_count("u1") == 1
+    assert _hub(hass).unread_count("u1", _hub(hass).for_entry(entry.entry_id)) == 1
 
 
 async def test_readiness_waits_for_the_grace_period_then_follows_the_tone(
@@ -518,10 +519,15 @@ async def test_removing_a_household_removes_only_its_notifications(
     await asyncio.sleep(0.2)
 
     hub = _hub(hass)
-    assert {n.id for n in hub.notifications} == {f"{home.entry_id}:stock_expired"}
+    # (the household-independent "What's new" note stays: it belongs to no household)
+    assert {n.id for n in hub.notifications if n.config_entry_id} == {
+        f"{home.entry_id}:stock_expired"
+    }
     assert set(hub.user_state_snapshot()["u1"]) == {f"{home.entry_id}:stock_expired"}
     saved = hass_storage[NOTIFICATION_STORAGE_KEY]["data"]
-    assert list(saved["notifications"]) == [f"{home.entry_id}:stock_expired"]
+    assert [k for k in saved["notifications"] if not k.startswith("sys:")] == [
+        f"{home.entry_id}:stock_expired"
+    ]
     assert cabin.entry_id not in saved["meta"]["first_seen"]
 
 
@@ -536,7 +542,7 @@ async def test_removing_the_last_household_leaves_no_trace_of_it(
     await hass.async_block_till_done()
     await asyncio.sleep(0.2)
     saved = hass_storage[NOTIFICATION_STORAGE_KEY]["data"]
-    assert saved["notifications"] == {}
+    assert [k for k in saved["notifications"] if not k.startswith("sys:")] == []
     assert saved["meta"]["first_seen"] == {}
     assert get_hub(hass) is None
 

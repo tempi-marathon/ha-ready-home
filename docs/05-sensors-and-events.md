@@ -143,15 +143,30 @@ How serious each notification is:
 
 ```yaml
 notification_id: "01HXYZ...:stock_expired"
-type: stock_expired       # stock_expired, stock_expiring, stock_low or readiness_low
+type: stock_expired       # stock_expired, stock_expiring, stock_low, readiness_low,
+                          # whats_new or migration_note
 severity: warning         # info, warning or critical
-count: 3                  # how many items are affected (stock types)
-config_entry_id: "01HXYZ..."   # the household's id
-household: "Home"         # the household's name
+count: 3                  # how many items are affected (stock types only)
+config_entry_id: "01HXYZ..."   # the household's id (null for system notifications)
+household: "Home"         # the household's name (null for system notifications)
 rev: 1                    # 2, 3, ... each time it is raised again
 ```
 
 The event never contains item names, notes or barcodes, and no text: only the type, the count and the household, so it is safe in the recorder. Ready Home does **not** create Home Assistant persistent notifications, services or entities for these notifications; the event is the way to automate on them. The Activity / logbook shows a short line for each one (for example "3 items expired").
+
+### What's new and system notifications
+
+Besides the warnings above, Ready Home has a few notifications that belong to no household. They are called **system notifications** and show up for everyone, whichever household they are looking at.
+
+**What's new.** When you upgrade to a version that starts a new release line (0.6, 0.7, 1.0 and so on), existing installs get one notification, "What's new in Ready Home 0.6", with a short text in English or Dutch and a link to the release page. The text comes from a file that ships with Ready Home. Ready Home does not go online to fetch it.
+
+- It appears **once per release line**. Patch releases (0.6.1) and beta builds of the same line do not announce it again, and restarting, reloading or going back to an older version and forward again does not bring it back.
+- If you skip several versions, you only get the entry for the version you are on now.
+- A brand-new install never gets it. A household that is still waiting for the setup wizard does not count as an existing install.
+- Each person can read or dismiss it for themselves. A dismissed one does not return. It disappears by itself after 90 days.
+- When it appears it fires `ready_home_notification_created` like any other notification, with `type: whats_new`, `config_entry_id: null`, `household: null` and no `count`.
+
+**Migration notes.** The same mechanism can show a one-off note when a release has to change stored data ("your data was upgraded"). Each note is created exactly once. This release does not need any, so you will not see one.
 
 ---
 

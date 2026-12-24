@@ -1,5 +1,33 @@
 {
   "format": 1,
-  "entries": [],
+  "entries": [
+    {
+      "line": "0.6",
+      "kind": "whats_new",
+      "title": {
+        "en": "What's new in Ready Home 0.6",
+        "nl": "Wat is er nieuw in Ready Home 0.6"
+      },
+      "body": {
+        "en": [
+          "There is a new Dashboard. It shows what needs your attention first: expired items, items that expire soon and items that are running low, followed by your readiness figures.",
+          "A menu in the header takes you between the Dashboard and the Inventory. Ready Home remembers the page you used last.",
+          "The bell in the header opens your notifications. It shows how many you have not read yet.",
+          "You get a warning when items have expired, are about to expire or are running low, and a calm note when your readiness is below your target. Mark them as read or dismiss them: that is kept for you alone.",
+          "Scan, Add item and Add from template now sit on the Inventory page instead of in the header.",
+          "Your items, settings and automations stay as they are. An automation can also react to new notifications, for example to send them to your phone."
+        ],
+        "nl": [
+          "Er is een nieuw Dashboard. Daar staat eerst wat je aandacht nodig heeft: verlopen items, items die bijna verlopen en items die bijna op zijn, gevolgd door je paraatheidscijfers.",
+          "Met een menu in de kop ga je heen en weer tussen het Dashboard en de Voorraad. Ready Home onthoudt de pagina die je het laatst gebruikte.",
+          "Met de bel in de kop open je je meldingen. Daar zie je hoeveel je nog niet hebt gelezen.",
+          "Je krijgt een waarschuwing als items verlopen zijn, bijna verlopen of bijna op zijn, en een rustige melding als je paraatheid onder je doel ligt. Markeer ze als gelezen of verberg ze: dat geldt alleen voor jou.",
+          "Scannen, Item toevoegen en Uit sjabloon staan nu op de pagina Voorraad in plaats van in de kop.",
+          "Je items, instellingen en automatiseringen blijven zoals ze waren. Een automatisering kan ook reageren op nieuwe meldingen, bijvoorbeeld om ze naar je telefoon te sturen."
+        ]
+      },
+      "link": "https://github.com/tempi-marathon/ha-ready-home/releases"
+    }
+  ],
   "migrations": []
 }
