@@ -1,7 +1,7 @@
 /** Ready Home sidebar management panel. */
 
 import { LitElement, html, nothing } from "lit";
-import { MDI_CLIPBOARD_CHECK, MDI_DOTS_VERTICAL, MDI_FOOD, MDI_PAW, MDI_SHIELD_CHECK, MDI_WATER, STOCK_UNITS, ucfirst } from "./panel_constants";
+import { MDI_CHEVRON_DOWN, MDI_DOTS_VERTICAL, STOCK_UNITS, ucfirst } from "./panel_constants";
 import { panelStyles } from "./panel_styles";
 import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
@@ -19,6 +19,7 @@ import "@tempi-marathon/ha-panel-ui/components/list/list-item.js";
 import "@tempi-marathon/ha-panel-ui/components/list/list.js";
 import "@tempi-marathon/ha-panel-ui/components/page/page.js";
 import "@tempi-marathon/ha-panel-ui/components/section/section.js";
+import "@tempi-marathon/ha-panel-ui/components/icon/icon.js";
 import "@tempi-marathon/ha-panel-ui/components/icon-button/icon-button.js";
 import "@tempi-marathon/ha-panel-ui/components/modal/modal.js";
 import "@tempi-marathon/ha-panel-ui/components/input/input.js";
@@ -39,10 +40,8 @@ import {
   type InventoryItemDto,
   type SettingsDto,
   type Snapshot,
-  getHouseholdPrefs,
   getSettings,
   listHouseholds,
-  setActiveHousehold,
   lookupBarcode,
   subscribeHouseholds,
   subscribeInventory,
@@ -79,7 +78,11 @@ import {
   parseDecimal,
   sortedOptionList,
 } from "./inventory_view";
-import { type HeaderAction, headerActions } from "./header_actions";
+import { type InventoryAction, inventoryActions } from "./inventory_actions";
+import { DEFAULT_VIEW, DESTINATIONS, asViewId, visibleDestinations, type Destination, type ViewId } from "./navigation";
+import { PrefsStore } from "./prefs";
+import { RouteController, formatRoute, parseHash, type Route, type RouteStatus } from "./route";
+import type { Callout } from "./dashboard";
 import { createPanelLocalize, statusLabel } from "./localize";
 import {
   migrateLegacyViewState,
@@ -89,6 +92,7 @@ import {
 } from "./view_state";
 import { readinessTone } from "./readiness_tone";
 import { renderCompletenessDialog, renderReadinessDialog } from "./views/explain_dialogs";
+import { renderDashboard } from "./views/dashboard_view";
 import { renderHouseholdDialog } from "./views/household_dialog";
 import { renderItemDialog } from "./views/item_dialog";
 import { renderPendingNotice } from "./views/pending_notice";
@@ -150,14 +154,19 @@ export class ReadyHomePanel extends LitElement {
   @state() _scanning = false;
   @state() private _pendingRemoveIds: string[] = [];
   @state() private _completenessOpen = false;
-  @state() private _moreOpen = false;
+  /** The open header or Inventory menu: the phone navigation or the Inventory "More" menu. */
+  @state() private _menu: "nav" | "more" | null = null;
+  /** The view shown: from the URL hash, else the remembered one, else the Dashboard. */
+  @state() _view: ViewId = DEFAULT_VIEW;
+  /** The view is settled (hash, remembered view); nothing is drawn before, so no wrong view flashes. */
+  @state() private _viewReady = false;
   @state() private _readinessOpen = false;
   @state() private _householdModal: "water" | "food" | "pet_food" | null = null;
   /** "Add from template" (the wizard on a household that is already set up) is open. */
   @state() _wizardOpen = false;
   /** Bumped on every household switch: a new value means a new wizard with fresh answers. */
   private _wizardSession = 0;
-  @state() private _templateNotice = "";
+  @state() _templateNotice = "";
   private _templateNoticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   private _unsub: (() => void) | null = null;
@@ -172,6 +181,15 @@ export class ReadyHomePanel extends LitElement {
   private _startingGeneration: number | null = null;
   /** The choice saved on the server for this user (null: none, or unreadable). */
   private _savedHousehold: string | null = null;
+  /** The user data under the `ready_home` key (household, seen list, last view). */
+  private _prefs = new PrefsStore(() => this.hass);
+  private _route = new RouteController(
+    window,
+    (hash) => this._onHashChange(hash),
+    () => (this._isPending() || !this._viewReady ? "" : formatRoute({ view: this._view })),
+  );
+  /** A status from a link (`#inventory?status=expired`), applied once to the Inventory filters. */
+  private _arrivalStatus: RouteStatus | null = null;
   /** Pending households this user already opened (stored with the choice, per user). */
   private _seenPending: string[] = [];
   private _connected = false;
@@ -198,6 +216,7 @@ export class ReadyHomePanel extends LitElement {
     window.addEventListener("keydown", this._onWindowKeyDown);
     document.addEventListener("visibilitychange", this._onVisibilityChange);
     this._watchLayout();
+    this._startRouting();
     void this._connect();
   }
 
@@ -212,6 +231,7 @@ export class ReadyHomePanel extends LitElement {
     this._stopBarWatch = null;
     this._watchedBar = null;
     document.removeEventListener("click", this._onDocumentClick);
+    this._route.stop();
     this._abortScan();
     this._setTemplateNotice("");
     this._stopInventory();
@@ -226,6 +246,9 @@ export class ReadyHomePanel extends LitElement {
       applyTheme(this, this.hass.themes);
       configureLibrary({ language: this.hass.language });
     }
+    // A menu belongs to one layout (and the "More" menu to the Inventory): close it when that ends.
+    if (this._menu === "nav" && (!this._phone || this._isPending())) this._menu = null;
+    if (this._menu === "more" && (!this._phone || this._view !== "inventory")) this._menu = null;
   }
 
   protected updated(changed: Map<string, unknown>): void {
@@ -243,6 +266,7 @@ export class ReadyHomePanel extends LitElement {
     if (changed.has("hass") && this.hass && !this._unsub && this._connected) {
       void this._connect();
     }
+    if (changed.has("_view") || changed.has("_households") || changed.has("_viewReady")) this._syncHash();
   }
 
   private async _connect() {
@@ -270,7 +294,7 @@ export class ReadyHomePanel extends LitElement {
     }
     if (!this._connected) return;
     if (list?.length) {
-      const prefs = await getHouseholdPrefs(this.hass);
+      const prefs = await this._prefs.load();
       this._savedHousehold = prefs.household;
       this._households = list;
       // A pending household this user has not opened yet is shown once, then the normal
@@ -280,19 +304,23 @@ export class ReadyHomePanel extends LitElement {
       if (fresh) {
         this._savedHousehold = fresh;
         this._activeId = fresh;
-        void setActiveHousehold(this.hass, fresh, this._seenPending);
+        void this._prefs.save({ household: fresh, seen: this._seenPending });
       } else {
         this._activeId = resolveActiveHousehold(list, this._savedHousehold, this._activeId);
         if (this._seenPending.length !== prefs.seen.length) {
           // Only housekeeping (forgotten households dropped, pending ones noted).
-          void setActiveHousehold(this.hass, prefs.household, this._seenPending);
+          void this._prefs.save({ household: prefs.household, seen: this._seenPending });
         }
       }
       migrateLegacyViewState(defaultHouseholdId(list) as string);
       this._householdsStarted = true;
       this._watchReconnect();
       await this._subscribeHouseholds();
+    } else {
+      // No households (an older backend): the last view is still remembered.
+      await this._prefs.load();
     }
+    this._resolveInitialView(asViewId(this._prefs.current.view, { pending: false, canWrite: this._canWrite() }));
     this._restoreViewState();
   }
 
@@ -471,7 +499,7 @@ export class ReadyHomePanel extends LitElement {
   }
 
   private _closeOverlaysForSwitch() {
-    this._closeMore({ refocus: false });
+    this._closeMenu({ refocus: false });
     this._abortScan();
     this._dialogOpen = false;
     this._editing = null;
@@ -493,9 +521,97 @@ export class ReadyHomePanel extends LitElement {
     this._savedHousehold = id;
     const pending = this._households.some((h) => h.config_entry_id === id && h.setup_pending === true);
     this._seenPending = pruneSeen(this._households, pending ? [...this._seenPending, id] : this._seenPending);
-    void setActiveHousehold(this.hass, id, this._seenPending);
+    void this._prefs.save({ household: id, seen: this._seenPending });
     this._showHousehold(id);
   };
+
+  /** The ids a link may name, whatever the household's state (a pending household ignores them later). */
+  private static readonly _ALL_VIEWS = DESTINATIONS.map((d) => d.id);
+
+  /** Take the view from the URL hash right away (a link needs no waiting for the user data). */
+  private _startRouting() {
+    const route = parseHash(this._route.hash, ReadyHomePanel._ALL_VIEWS);
+    if (route) this._applyRoute(route, { save: false });
+    this._route.start();
+  }
+
+  /** Hash first, then the remembered view, then the Dashboard. Writes nothing. */
+  private _resolveInitialView(remembered: ViewId | null) {
+    if (!this._viewReady) {
+      const fromUrl = parseHash(this._route.hash, ReadyHomePanel._ALL_VIEWS);
+      if (!fromUrl) this._view = remembered ?? DEFAULT_VIEW;
+    }
+    this._viewReady = true;
+  }
+
+  /** Back, Forward or a typed link: show what the hash names, ignore anything else. */
+  private _onHashChange(hash: string) {
+    const route = parseHash(hash, ReadyHomePanel._ALL_VIEWS);
+    if (route) this._applyRoute(route, { save: true });
+  }
+
+  /** The user picked a destination or followed a callout: a new history entry, then show it. */
+  _goTo(route: Route) {
+    if (this._isPending()) return;
+    this._route.navigate(route);
+    this._applyRoute(route, { save: true });
+  }
+
+  private _applyRoute(route: Route, opts: { save: boolean }) {
+    const changed = route.view !== this._view;
+    this._view = route.view;
+    this._viewReady = true;
+    this._closeMenu({ refocus: false });
+    if (route.status) {
+      this._arrivalStatus = route.status;
+      if (this._viewHydrated) this._applyArrivalStatus();
+    }
+    // Only a change the user made is remembered; opening the panel on a view writes nothing.
+    if (changed && opts.save) void this._prefs.save({ view: route.view });
+  }
+
+  /** A status from a link: the Inventory shows exactly that status, once, with no other filter. */
+  private _applyArrivalStatus() {
+    const status = this._arrivalStatus;
+    if (!status) return;
+    this._arrivalStatus = null;
+    this._search = "";
+    this._filterStatus = [status];
+    this._filterLocation = "";
+    this._filterCategory = "";
+    this._filterReadiness = "";
+    this._persistViewState();
+    // The filter is now ordinary view state: the URL goes back to plain `#inventory`.
+    if (!this._isPending()) this._route.replace({ view: "inventory" });
+  }
+
+  /** Keep the hash naming the view in use (also after the household leaves "pending"). */
+  private _syncHash() {
+    if (!this._viewReady || this._isPending() || this._arrivalStatus) return;
+    const wanted = formatRoute({ view: this._view });
+    if (this._route.hash !== wanted && !this._route.hash.startsWith(`${wanted}?`)) this._route.replace({ view: this._view });
+  }
+
+  /** A callout was activated: the Inventory, filtered to that status. */
+  _openCallout(callout: Callout) {
+    this._goTo({ view: "inventory", status: callout.status });
+  }
+
+  _openInventory() {
+    this._goTo({ view: "inventory" });
+  }
+
+  /** Dashboard call to action: the Inventory with the add dialog open. */
+  _addItemsFromDashboard() {
+    this._goTo({ view: "inventory" });
+    this._openAdd();
+  }
+
+  /** Dashboard call to action: the Inventory with the template wizard open. */
+  _addFromTemplateFromDashboard() {
+    this._goTo({ view: "inventory" });
+    this._openWizard();
+  }
 
   /** Service data for the active household (nothing added while it is unknown). */
   private _serviceData(data: Record<string, unknown>): Record<string, unknown> {
@@ -520,6 +636,7 @@ export class ReadyHomePanel extends LitElement {
     this._filterReadiness = saved.filterReadiness;
     this._sort = saved.sort;
     this._viewHydrated = true;
+    this._applyArrivalStatus();
   }
 
   private _persistViewState() {
@@ -551,7 +668,7 @@ export class ReadyHomePanel extends LitElement {
     return this._pendingRemoveIds.includes(itemId);
   }
 
-  private get _assessment() {
+  get _assessment() {
     return (this._snapshot?.assessment ?? {}) as Record<string, number | null>;
   }
 
@@ -559,6 +676,8 @@ export class ReadyHomePanel extends LitElement {
     const b = this._snapshot?.buckets;
     return {
       expired: b?.expired.length ?? 0,
+      urgent: b?.within_urgent.length ?? 0,
+      expiring_soon: b?.within_expiring.length ?? 0,
       expiring:
         (b?.within_urgent.length ?? 0) + (b?.within_expiring.length ?? 0),
       low_stock: b?.low_stock.length ?? 0,
@@ -618,7 +737,9 @@ export class ReadyHomePanel extends LitElement {
         multiple: true,
         options: [
           { value: "expired", label: this._t("status.expired"), count: counts.expired },
-          { value: "expiring", label: this._t("status.expiring"), count: counts.expiring },
+          { value: "urgent", label: this._t("filter.status_urgent"), count: counts.urgent },
+          { value: "expiring_soon", label: this._t("filter.status_expiring_soon"), count: counts.expiring_soon },
+          { value: "expiring", label: this._t("filter.status_expiring_all"), count: counts.expiring },
           { value: "low_stock", label: this._t("status.low"), count: counts.low_stock },
         ],
       },
@@ -686,7 +807,7 @@ export class ReadyHomePanel extends LitElement {
     return Number(raw);
   }
 
-  private _formatHours(hours: number | null | undefined): string {
+  _formatHours(hours: number | null | undefined): string {
     if (hours == null || Number.isNaN(Number(hours))) return "—";
     const h = Math.max(0, Math.round(Number(hours)));
     if (h < 48) return `${h}h`;
@@ -709,7 +830,7 @@ export class ReadyHomePanel extends LitElement {
   }
 
   /** Card (icon) tone from how long supplies last; primary when there is no figure. */
-  private _cardTone(hours: number | null | undefined) {
+  _cardTone(hours: number | null | undefined) {
     const tone = readinessTone(hours, this._durationHours());
     return tone === "ok"
       ? "success"
@@ -721,12 +842,12 @@ export class ReadyHomePanel extends LitElement {
   }
 
   /** Completeness tone: red below 20%, green above 90%, amber in between. */
-  private _completenessTone(percent: number) {
+  _completenessTone(percent: number) {
     return percent < 20 ? "danger" : percent > 90 ? "success" : "warning";
   }
 
   /** Tone of the time-on-hand line: only low values are coloured. */
-  private _detailTone(hours: number | null | undefined) {
+  _detailTone(hours: number | null | undefined) {
     const tone = readinessTone(hours, this._durationHours());
     return tone === "bad" ? "danger" : tone === "warn" ? "warning" : undefined;
   }
@@ -780,7 +901,7 @@ export class ReadyHomePanel extends LitElement {
     return sortedOptionList(options, current);
   }
 
-  private _runHeaderAction(action: HeaderAction) {
+  private _runInventoryAction(action: InventoryAction) {
     switch (action) {
       case "scan":
         void this._scanFromPanel();
@@ -797,46 +918,56 @@ export class ReadyHomePanel extends LitElement {
     }
   }
 
-  private _headerActionLabel(action: HeaderAction): string {
+  private _inventoryActionLabel(action: InventoryAction): string {
     return this._t(`action.${action}`);
   }
 
-  private _renderHeaderActions() {
-    // A household that is still being set up has nothing to act on yet.
-    if (this._isPending()) return nothing;
-    const { buttons, menu } = headerActions({
+  private get _actions() {
+    return inventoryActions({
       canWrite: this._canWrite(),
-      narrow: this.narrow,
+      phone: this._phone,
       hasRestockList: Boolean(this._settings?.todo_entity_id),
     });
+  }
+
+  /**
+   * The Inventory actions (Scan, Add from template, Push to restock list, Add item). They live
+   * on the Inventory page only: next to search, filters and sort on desktop, on a slim row above
+   * the list on a phone (Add item and a "More" menu). Nobody without write access sees any.
+   */
+  private _renderInventoryActions() {
+    const { buttons, menu } = this._actions;
+    if (!buttons.length && !menu.length) return nothing;
     return html`
-      ${buttons.map((action) =>
-        this._mdButton(this._headerActionLabel(action), {
-          variant: action === "add_item" ? "filled" : "outlined",
-          disabled: action === "scan" && this._scanning,
-          onClick: () => this._runHeaderAction(action),
-        }),
-      )}
-      ${menu.length ? this._renderMoreMenu(menu) : nothing}
+      <div class="inventory-actions ${this._phone ? "phone" : ""}" role="group" aria-label=${this._t("inventory.actions")}>
+        ${buttons.map((action) =>
+          this._mdButton(this._inventoryActionLabel(action), {
+            variant: action === "add_item" ? "filled" : "outlined",
+            disabled: action === "scan" && this._scanning,
+            onClick: () => this._runInventoryAction(action),
+          }),
+        )}
+        ${menu.length ? this._renderMoreMenu(menu) : nothing}
+      </div>
     `;
   }
 
-  private _renderMoreMenu(menu: HeaderAction[]) {
+  private _renderMoreMenu(menu: InventoryAction[]) {
     return html`
       <div class="more">
         <hpu-icon-button class="more-btn"
           path=${MDI_DOTS_VERTICAL}
           label=${this._t("action.more")}
           haspopup="menu"
-          expanded=${this._moreOpen ? "true" : "false"}
-          @hpu-click=${this._toggleMore}
+          expanded=${this._menu === "more" ? "true" : "false"}
+          @hpu-click=${() => this._toggleMenu("more")}
         ></hpu-icon-button>
-        ${this._moreOpen
+        ${this._menu === "more"
           ? html`
               <div
                 class="more-menu"
                 role="menu"
-                @keydown=${this._onMoreKeyDown}
+                @keydown=${this._onMenuKeyDown}
               >
                 ${menu.map(
                   (action) => html`
@@ -846,11 +977,11 @@ export class ReadyHomePanel extends LitElement {
                       role="menuitem"
                       ?disabled=${action === "scan" && this._scanning}
                       @click=${() => {
-                        this._closeMore();
-                        this._runHeaderAction(action);
+                        this._closeMenu();
+                        this._runInventoryAction(action);
                       }}
                     >
-                      ${this._headerActionLabel(action)}
+                      ${this._inventoryActionLabel(action)}
                     </button>
                   `,
                 )}
@@ -861,53 +992,155 @@ export class ReadyHomePanel extends LitElement {
     `;
   }
 
-  private _toggleMore = () => {
-    if (this._moreOpen) {
-      this._closeMore();
-      return;
-    }
-    this._moreOpen = true;
-    document.addEventListener("click", this._onDocumentClick);
-    void this.updateComplete.then(() => this._moreItems()[0]?.focus());
+  /** The destinations the header offers now (none while the household is being set up). */
+  private _destinations(): Destination[] {
+    return visibleDestinations({ pending: this._isPending(), canWrite: this._canWrite() });
+  }
+
+  /** Header navigation: tabs on desktop, a button with a dropdown on a phone. */
+  private _renderNavigation() {
+    const destinations = this._destinations();
+    if (!destinations.length) return nothing;
+    return this._phone ? this._renderNavMenu(destinations) : this._renderNavTabs(destinations);
+  }
+
+  private _onNavClick(e: MouseEvent, view: ViewId) {
+    // Let the browser handle modified clicks (new tab) and anything but a plain left click.
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    this._closeMenu({ refocus: false });
+    this._goTo({ view });
+  }
+
+  private _renderNavTabs(destinations: Destination[]) {
+    return html`
+      <nav class="nav-tabs" aria-label=${this._t("nav.label")} @keydown=${this._onTabKeyDown}>
+        ${destinations.map(
+          (d) => html`
+            <a
+              class="nav-tab"
+              href=${formatRoute({ view: d.id })}
+              data-nav=${d.id}
+              aria-current=${this._view === d.id ? "page" : nothing}
+              @click=${(e: MouseEvent) => this._onNavClick(e, d.id)}
+            >
+              <hpu-icon class="nav-icon" .path=${d.icon}></hpu-icon>
+              <span class="nav-label">${this._t(d.labelKey)}</span>
+            </a>
+          `,
+        )}
+      </nav>
+    `;
+  }
+
+  private _renderNavMenu(destinations: Destination[]) {
+    const current = destinations.find((d) => d.id === this._view) ?? destinations[0]!;
+    const open = this._menu === "nav";
+    return html`
+      <nav class="nav-menu-wrap" aria-label=${this._t("nav.label")}>
+        <button
+          type="button"
+          class="nav-btn"
+          aria-haspopup="menu"
+          aria-expanded=${open ? "true" : "false"}
+          aria-label=${this._t("nav.current", { page: this._t(current.labelKey) })}
+          @click=${() => this._toggleMenu("nav")}
+        >
+          <hpu-icon class="nav-icon" .path=${current.icon}></hpu-icon>
+          <span class="nav-label">${this._t(current.labelKey)}</span>
+          <hpu-icon class="nav-caret" .path=${MDI_CHEVRON_DOWN}></hpu-icon>
+        </button>
+        ${open
+          ? html`
+              <div class="nav-menu" role="menu" @keydown=${this._onMenuKeyDown}>
+                ${destinations.map(
+                  (d) => html`
+                    <a
+                      class="nav-item"
+                      role="menuitem"
+                      href=${formatRoute({ view: d.id })}
+                      data-nav=${d.id}
+                      aria-current=${d.id === this._view ? "page" : nothing}
+                      @click=${(e: MouseEvent) => this._onNavClick(e, d.id)}
+                    >
+                      <hpu-icon class="nav-icon" .path=${d.icon}></hpu-icon>
+                      <span>${this._t(d.labelKey)}</span>
+                    </a>
+                  `,
+                )}
+              </div>
+            `
+          : nothing}
+      </nav>
+    `;
+  }
+
+  /** Arrow keys, Home and End move between the header tabs (each one stays a normal link). */
+  private _onTabKeyDown = (e: KeyboardEvent) => {
+    const tabs = Array.from(this.shadowRoot?.querySelectorAll<HTMLElement>(".nav-tab") ?? []);
+    const at = tabs.indexOf(e.composedPath()[0] as HTMLElement);
+    if (at < 0) return;
+    const rtl = getComputedStyle(this).direction === "rtl";
+    const next =
+      e.key === "ArrowRight" ? at + (rtl ? -1 : 1)
+      : e.key === "ArrowLeft" ? at + (rtl ? 1 : -1)
+      : e.key === "Home" ? 0
+      : e.key === "End" ? tabs.length - 1
+      : null;
+    if (next == null) return;
+    e.preventDefault();
+    tabs[(next + tabs.length) % tabs.length]?.focus();
   };
 
-  private _closeMore(opts: { refocus?: boolean } = { refocus: true }) {
-    if (!this._moreOpen) return;
-    this._moreOpen = false;
+  private _menuParts(menu: "nav" | "more") {
+    return menu === "nav"
+      ? { wrap: ".nav-menu-wrap", trigger: ".nav-btn", items: '.nav-menu [role="menuitem"]' }
+      : { wrap: ".more", trigger: ".more-btn", items: '.more-menu [role="menuitem"]:not([disabled])' };
+  }
+
+  private _toggleMenu(menu: "nav" | "more") {
+    if (this._menu === menu) {
+      this._closeMenu();
+      return;
+    }
+    if (this._menu) this._closeMenu({ refocus: false });
+    this._menu = menu;
+    document.addEventListener("click", this._onDocumentClick);
+    void this.updateComplete.then(() => this._menuItems()[0]?.focus());
+  }
+
+  private _closeMenu(opts: { refocus?: boolean } = { refocus: true }) {
+    const menu = this._menu;
+    if (!menu) return;
+    this._menu = null;
     document.removeEventListener("click", this._onDocumentClick);
     if (opts.refocus !== false) {
       void this.updateComplete.then(() =>
-        this.shadowRoot
-          ?.querySelector<HTMLButtonElement>(".more-btn")
-          ?.focus(),
+        this.shadowRoot?.querySelector<HTMLElement>(this._menuParts(menu).trigger)?.focus(),
       );
     }
   }
 
   private _onDocumentClick = (e: Event) => {
-    const wrap = this.shadowRoot?.querySelector(".more");
+    if (!this._menu) return;
+    const wrap = this.shadowRoot?.querySelector(this._menuParts(this._menu).wrap);
     if (wrap && e.composedPath().includes(wrap)) return;
-    this._closeMore({ refocus: false });
+    this._closeMenu({ refocus: false });
   };
 
-  private _moreItems(): HTMLButtonElement[] {
-    return Array.from(
-      this.shadowRoot?.querySelectorAll<HTMLButtonElement>(
-        '.more-menu [role="menuitem"]:not([disabled])',
-      ) ?? [],
-    );
+  private _menuItems(): HTMLElement[] {
+    if (!this._menu) return [];
+    return Array.from(this.shadowRoot?.querySelectorAll<HTMLElement>(this._menuParts(this._menu).items) ?? []);
   }
 
-  private _onMoreKeyDown = (e: KeyboardEvent) => {
+  private _onMenuKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const items = this._moreItems();
+    const items = this._menuItems();
     if (!items.length) return;
     e.preventDefault();
-    const current = items.indexOf(
-      this.shadowRoot?.activeElement as HTMLButtonElement,
-    );
+    const current = items.indexOf(this.shadowRoot?.activeElement as HTMLElement);
     const step = e.key === "ArrowDown" ? 1 : -1;
-    items[(current + step + items.length) % items.length].focus();
+    items[(current + step + items.length) % items.length]!.focus();
   };
 
   _mdButton(
@@ -933,18 +1166,6 @@ export class ReadyHomePanel extends LitElement {
 
   protected render() {
     const items = this._items;
-    const a = this._assessment;
-    const overall = a.overall_percent;
-    const water = a.water_percent;
-    const food = a.food_percent;
-    const completeness = this._completenessPercent();
-    const supply = a.supply_hours;
-    const waterSupply = a.water_supply_hours;
-    const foodSupply = a.food_supply_hours;
-    // Pet food only shows when pets create a pet food target (older backends omit it).
-    const petFoodTarget = a.pet_food_target;
-    const hasPetFood = petFoodTarget != null && petFoodTarget > 0;
-    const petFoodSupply = a.pet_food_supply_hours;
     const pending = this._isPending();
     const darkLogo = this.hass?.themes?.darkMode === true;
     const logoSrc = darkLogo ? BRAND_DARK_LOGO_URL : BRAND_LOGO_URL;
@@ -973,11 +1194,7 @@ export class ReadyHomePanel extends LitElement {
       this._households.length >= 2 &&
       householdPlacement({
         phone: this._phone,
-        buttons: headerActions({
-          canWrite: this._canWrite(),
-          narrow: this.narrow,
-          hasRestockList: Boolean(this._settings?.todo_entity_id),
-        }).buttons.length,
+        destinations: this._destinations().length,
         width: this._width,
       }) === "header";
 
@@ -991,155 +1208,20 @@ export class ReadyHomePanel extends LitElement {
           ${inHeader
             ? html`<span slot="brand" class="brand">${logo(false)}${switcher(true)}</span>`
             : logo(true)}
-          <div slot="toolbar" class="header-actions">
-            ${this._renderHeaderActions()}
+          <div slot="toolbar" class="header-end">
+            <span class="bell-slot"></span>
+            ${this._renderNavigation()}
           </div>
 
           ${inHeader ? nothing : switcher(false)}
 
           ${pending
             ? this._renderPending()
-            : html`
-          <hpu-grid class="stats" gap="3">
-            <hpu-stat-card
-              data-stat="readiness"
-              label=${this._t("stat.readiness")}
-              value=${this._pct(overall)}
-              detail=${this._formatHours(supply)}
-              detail-tone=${this._detailTone(supply) ?? nothing}
-              tone=${this._cardTone(supply)}
-              accent="start"
-              .icon=${MDI_SHIELD_CHECK}
-              clickable
-              haspopup="dialog"
-              accessible-label=${this._t("readiness.open")}
-              @hpu-activate=${this._openReadiness}
-            ></hpu-stat-card>
-            <hpu-stat-card
-              data-stat="water"
-              label=${this._t("stat.water")}
-              value=${this._formatAmount(a.water_on_hand, "L")}
-              meta=${`${this._pct(water)} · ${this._formatAmount(a.water_target, "L")}`}
-              detail=${this._formatHours(waterSupply)}
-              detail-tone=${this._detailTone(waterSupply) ?? nothing}
-              tone=${this._cardTone(waterSupply)}
-              accent="start"
-              .icon=${MDI_WATER}
-              clickable
-              haspopup="dialog"
-              accessible-label=${this._t("household.open_water")}
-              @hpu-activate=${() => this._openHousehold("water")}
-            ></hpu-stat-card>
-            <hpu-stat-card
-              data-stat="food"
-              label=${this._t("stat.food")}
-              value=${this._formatAmount(a.food_on_hand, "kcal")}
-              meta=${`${this._pct(food)} · ${this._formatAmount(a.food_target, "kcal")}`}
-              detail=${this._formatHours(foodSupply)}
-              detail-tone=${this._detailTone(foodSupply) ?? nothing}
-              tone=${this._cardTone(foodSupply)}
-              accent="start"
-              .icon=${MDI_FOOD}
-              clickable
-              haspopup="dialog"
-              accessible-label=${this._t("household.open_food")}
-              @hpu-activate=${() => this._openHousehold("food")}
-            ></hpu-stat-card>
-            ${hasPetFood
-              ? html`
-                  <hpu-stat-card
-                    data-stat="pet_food"
-                    label=${this._t("stat.pet_food")}
-                    value=${this._formatAmount(a.pet_food_on_hand, "g")}
-                    meta=${`${this._pct(a.pet_food_percent)} · ${this._formatAmount(petFoodTarget, "g")}`}
-                    detail=${this._formatHours(petFoodSupply)}
-                    detail-tone=${this._detailTone(petFoodSupply) ?? nothing}
-                    tone=${this._cardTone(petFoodSupply)}
-                    accent="start"
-                    .icon=${MDI_PAW}
-                    clickable
-                    haspopup="dialog"
-                    accessible-label=${this._t("household.open_pet_food")}
-                    @hpu-activate=${() => this._openHousehold("pet_food")}
-                  ></hpu-stat-card>
-                `
-              : nothing}
-            ${completeness != null
-              ? html`
-                  <hpu-stat-card
-                    data-stat="completeness"
-                    label=${this._t("stat.completeness")}
-                    value=${this._pct(completeness)}
-                    tone=${this._completenessTone(completeness)}
-                    accent="start"
-                    .icon=${MDI_CLIPBOARD_CHECK}
-                    clickable
-                    haspopup="dialog"
-                    accessible-label=${this._t("completeness.open")}
-                    @hpu-activate=${this._openCompleteness}
-                  ></hpu-stat-card>
-                `
-              : nothing}
-          </hpu-grid>
-
-          <section class="inventory">
-            <div class="toolbar">
-              <div class="toolbar-row">
-                <hpu-filter-bar
-                  class="filter-bar"
-                  .filters=${this._filterDefs()}
-                  .value=${this._filterValue}
-                  search-label=${this._t("filter.search_placeholder")}
-                  search-placeholder=${this._t("filter.search_placeholder")}
-                  @hpu-filter-change=${this._onFilterChange}
-                ></hpu-filter-bar>
-                ${renderSelect({
-                  touch: this._touch,
-                  className: "sort",
-                  hideLabel: true,
-                  label: this._t("filter.sort"),
-                  options: SORTS.map((value) => ({
-                    value,
-                    label: `${this._t("filter.sort")}: ${value}`,
-                  })),
-                  value: this._sort,
-                  searchable: false,
-                  onChange: (value) => {
-                    this._sort = value as PanelSort;
-                    this._persistViewState();
-                  },
-                })}
-              </div>
-              <div class="inventory-meta">
-                <span class="item-count"
-                  >${items.length}/${this._snapshot?.items.length ?? 0}</span
-                >
-              </div>
-            </div>
-
-            ${this._templateNotice
-              ? html`<div class="field-hint" role="status">${this._templateNotice}</div>`
-              : nothing}
-            ${this._error
-              ? html`<div class="error" role="alert">${this._error}</div>`
-              : nothing}
-
-            <hpu-data-table
-              class="inventory-table"
-              empty-cell="—"
-              label=${this._t("action.inventory")}
-              manual-sort
-              rows-clickable
-              ?loading=${!this._snapshot}
-              .columns=${this._columns()}
-              .rows=${items}
-              @hpu-row-click=${(e: CustomEvent<{ row: InventoryItemDto }>) =>
-                this._openEdit(e.detail.row)}
-            >
-              ${this._renderEmpty()}
-            </hpu-data-table>
-          </section>
-          `}
+            : !this._viewReady
+              ? nothing
+              : this._view === "inventory"
+                ? this._renderInventory(items)
+                : renderDashboard(this)}
         </hpu-page>
       </div>
 
@@ -1162,6 +1244,71 @@ export class ReadyHomePanel extends LitElement {
             @wizard-close=${this._closeWizard}
           ></ready-home-wizard>`
         : nothing}
+    `;
+  }
+
+  /** The Inventory view: actions, search, filters, sort and the table. */
+  private _renderInventory(items: InventoryItemDto[]) {
+    return html`
+      <section class="inventory" data-view="inventory">
+        ${this._phone ? this._renderInventoryActions() : nothing}
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <hpu-filter-bar
+              class="filter-bar"
+              .filters=${this._filterDefs()}
+              .value=${this._filterValue}
+              search-label=${this._t("filter.search_placeholder")}
+              search-placeholder=${this._t("filter.search_placeholder")}
+              @hpu-filter-change=${this._onFilterChange}
+            ></hpu-filter-bar>
+            ${renderSelect({
+              touch: this._touch,
+              className: "sort",
+              hideLabel: true,
+              label: this._t("filter.sort"),
+              options: SORTS.map((value) => ({
+                value,
+                label: `${this._t("filter.sort")}: ${this._t(`filter.sort_${value}`)}`,
+              })),
+              value: this._sort,
+              searchable: false,
+              onChange: (value) => {
+                this._sort = value as PanelSort;
+                this._persistViewState();
+              },
+            })}
+            ${this._phone ? nothing : this._renderInventoryActions()}
+          </div>
+          <div class="inventory-meta">
+            <span class="item-count"
+              >${items.length}/${this._snapshot?.items.length ?? 0}</span
+            >
+          </div>
+        </div>
+
+        ${this._templateNotice
+          ? html`<div class="field-hint" role="status">${this._templateNotice}</div>`
+          : nothing}
+        ${this._error
+          ? html`<div class="error" role="alert">${this._error}</div>`
+          : nothing}
+
+        <hpu-data-table
+          class="inventory-table"
+          empty-cell="—"
+          label=${this._t("action.inventory")}
+          manual-sort
+          rows-clickable
+          ?loading=${!this._snapshot}
+          .columns=${this._columns()}
+          .rows=${items}
+          @hpu-row-click=${(e: CustomEvent<{ row: InventoryItemDto }>) =>
+            this._openEdit(e.detail.row)}
+        >
+          ${this._renderEmpty()}
+        </hpu-data-table>
+      </section>
     `;
   }
 
@@ -1289,7 +1436,7 @@ export class ReadyHomePanel extends LitElement {
     >`;
   }
 
-  private _openHousehold(which: "water" | "food" | "pet_food") {
+  _openHousehold(which: "water" | "food" | "pet_food") {
     this._householdModal = which;
   }
 
@@ -1393,14 +1540,14 @@ export class ReadyHomePanel extends LitElement {
   }
 
   /** "Add from template": the item-only dialog on a household that is already set up. */
-  private _openWizard() {
+  _openWizard() {
     if (!this.hass || !this._canWrite() || this._isPending()) return;
     this._error = "";
     this._setTemplateNotice("");
     this._wizardOpen = true;
   }
 
-  private _openReadiness = () => {
+  _openReadiness = () => {
     this._readinessOpen = true;
   };
 
@@ -1413,7 +1560,7 @@ export class ReadyHomePanel extends LitElement {
     );
   };
 
-  private _openCompleteness = () => {
+  _openCompleteness = () => {
     this._completenessOpen = true;
   };
 
@@ -1498,7 +1645,7 @@ export class ReadyHomePanel extends LitElement {
     }
   }
 
-  private _openAdd = () => {
+  _openAdd = () => {
     if (!this._canWrite()) return;
     this._editing = null;
     this._form = this._blankForm();
@@ -1560,9 +1707,9 @@ export class ReadyHomePanel extends LitElement {
   };
 
   private _onWindowKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "Escape" || !this._moreOpen) return;
+    if (e.key !== "Escape" || !this._menu) return;
     e.preventDefault();
-    this._closeMore();
+    this._closeMenu();
   };
 
   private _abortScan() {

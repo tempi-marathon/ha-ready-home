@@ -64,6 +64,8 @@ async function mount(): Promise<PanelEl> {
     },
     localize: (key: string) => key,
   } as unknown as HomeAssistant;
+  // These tests are about the Inventory: open the panel on it, the way a link does.
+  history.replaceState(null, "", "#inventory");
   const el = document.createElement("ready-home-panel") as PanelEl;
   el.panel = { config: { config_entry_id: "entry1" } };
   el.hass = hass;
@@ -89,6 +91,8 @@ describe("filter bar", () => {
     const status = bar(el).filters.find((f) => f.key === "status")!;
     expect(status.options.map((o) => [o.value, o.count])).toEqual([
       ["expired", 1],
+      ["urgent", 0],
+      ["expiring_soon", 0],
       ["expiring", 0],
       ["low_stock", 0],
     ]);

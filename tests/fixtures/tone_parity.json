@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "hours": null,
+      "duration_hours": 72,
+      "tone": ""
+    },
+    {
+      "hours": 0,
+      "duration_hours": 72,
+      "tone": "bad"
+    },
+    {
+      "hours": -1,
+      "duration_hours": 72,
+      "tone": "bad"
+    },
+    {
+      "hours": 1,
+      "duration_hours": 72,
+      "tone": "warn"
+    },
+    {
+      "hours": 71.9,
+      "duration_hours": 72,
+      "tone": "warn"
+    },
+    {
+      "hours": 72,
+      "duration_hours": 72,
+      "tone": "ok"
+    },
+    {
+      "hours": 200,
+      "duration_hours": 72,
+      "tone": "ok"
+    },
+    {
+      "hours": 0,
+      "duration_hours": 0,
+      "tone": "bad"
+    },
+    {
+      "hours": 1,
+      "duration_hours": 0,
+      "tone": "ok"
+    }
+  ]
+}

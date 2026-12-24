@@ -275,6 +275,14 @@ export function itemStatus(
   return "";
 }
 
+/**
+ * Status filter values: `expired`, `urgent` (urgent window only), `expiring_soon` (the wider
+ * window without the urgent ones), `expiring` (both windows together, the original value) and
+ * `low_stock`. An item matches a value by bucket membership, so the count a dashboard callout
+ * shows for a value equals the rows of that filter.
+ */
+export const STATUS_FILTER_VALUES = ["expired", "urgent", "expiring_soon", "expiring", "low_stock"] as const;
+
 export function filterAndSortItems(
   items: InventoryItemDto[],
   buckets: Snapshot["buckets"] | null | undefined,
@@ -320,6 +328,10 @@ export function filterAndSortItems(
     for (const status of statuses) {
       if (status === "expired") {
         buckets?.expired.forEach((i) => ids.add(i.id));
+      } else if (status === "urgent") {
+        buckets?.within_urgent.forEach((i) => ids.add(i.id));
+      } else if (status === "expiring_soon") {
+        buckets?.within_expiring.forEach((i) => ids.add(i.id));
       } else if (status === "expiring") {
         buckets?.within_urgent.forEach((i) => ids.add(i.id));
         buckets?.within_expiring.forEach((i) => ids.add(i.id));

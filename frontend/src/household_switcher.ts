@@ -9,26 +9,27 @@ import { countryName } from "./views/settings_help";
 /** The phone layout: the same breakpoint the panel styles use (`@media (max-width: 720px)`). */
 export const PHONE_QUERY = "(max-width: 720px)";
 
-/** Panel width the header needs for the logo, the compact picker (about 8rem) and the right-hand buttons. */
+/** Panel width the header needs for the logo and the compact picker (about 8rem). */
 const HEADER_BASE_WIDTH = 400;
-const HEADER_WIDTH_PER_BUTTON = 120;
+/** ... and for each tab of the navigation on the right (icon, label and padding). */
+const HEADER_WIDTH_PER_TAB = 130;
 
 export type SwitcherPlacement = "header" | "row";
 
 /**
  * Where the picker goes: next to the logo in the header when there is room, otherwise (a
- * phone, or a header that would squeeze the action buttons) on its own row above the cards.
+ * phone, or a header that would squeeze the navigation) on its own slim row below the header.
  * `width` is the panel's own width; 0 means not measured yet.
  */
 export function householdPlacement(opts: {
   phone: boolean;
-  /** Number of always-visible buttons on the right of the header. */
-  buttons: number;
+  /** Number of tabs in the navigation on the right of the header. */
+  destinations: number;
   width: number;
 }): SwitcherPlacement {
   if (opts.phone) return "row";
   if (opts.width <= 0) return "header";
-  const needed = HEADER_BASE_WIDTH + HEADER_WIDTH_PER_BUTTON * opts.buttons;
+  const needed = HEADER_BASE_WIDTH + HEADER_WIDTH_PER_TAB * opts.destinations;
   return opts.width >= needed ? "header" : "row";
 }
 

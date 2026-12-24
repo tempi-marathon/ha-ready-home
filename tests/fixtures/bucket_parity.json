@@ -1,0 +1,204 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "every bucket",
+      "today": "2026-06-15",
+      "urgent_days": 7,
+      "expiring_days": 30,
+      "items": [
+        {
+          "id": "a",
+          "name": "Old milk",
+          "quantity": 1,
+          "desired_quantity": 1,
+          "expiry_date": "2026-06-14"
+        },
+        {
+          "id": "b",
+          "name": "Yoghurt",
+          "quantity": 1,
+          "desired_quantity": 1,
+          "expiry_date": "2026-06-15"
+        },
+        {
+          "id": "c",
+          "name": "Rice",
+          "quantity": 2,
+          "desired_quantity": 1,
+          "expiry_date": "2026-06-22"
+        },
+        {
+          "id": "d",
+          "name": "Pasta",
+          "quantity": 2,
+          "desired_quantity": 1,
+          "expiry_date": "2026-06-23"
+        },
+        {
+          "id": "e",
+          "name": "Tuna",
+          "quantity": 1,
+          "desired_quantity": 1,
+          "expiry_date": "2026-07-15"
+        },
+        {
+          "id": "f",
+          "name": "Beans",
+          "quantity": 1,
+          "desired_quantity": 1,
+          "expiry_date": "2026-07-16"
+        },
+        {
+          "id": "g",
+          "name": "Water",
+          "quantity": 1,
+          "desired_quantity": 6,
+          "expiry_date": null
+        },
+        {
+          "id": "h",
+          "name": "Gauze",
+          "quantity": 3,
+          "desired_quantity": 0,
+          "expiry_date": null
+        }
+      ],
+      "expected": {
+        "expired": [
+          "a"
+        ],
+        "within_urgent": [
+          "b",
+          "c"
+        ],
+        "within_expiring": [
+          "d",
+          "e"
+        ],
+        "low_stock": [
+          "g"
+        ]
+      }
+    },
+    {
+      "name": "nothing needs attention",
+      "today": "2026-06-15",
+      "urgent_days": 7,
+      "expiring_days": 30,
+      "items": [
+        {
+          "id": "a",
+          "name": "Rice",
+          "quantity": 5,
+          "desired_quantity": 5,
+          "expiry_date": "2027-01-01"
+        },
+        {
+          "id": "b",
+          "name": "Gauze",
+          "quantity": 3,
+          "desired_quantity": 0,
+          "expiry_date": null
+        }
+      ],
+      "expected": {
+        "expired": [],
+        "within_urgent": [],
+        "within_expiring": [],
+        "low_stock": []
+      }
+    },
+    {
+      "name": "fresh household, nothing stocked",
+      "today": "2026-06-15",
+      "urgent_days": 7,
+      "expiring_days": 30,
+      "items": [
+        {
+          "id": "a",
+          "name": "Water",
+          "quantity": 0,
+          "desired_quantity": 10,
+          "expiry_date": null
+        },
+        {
+          "id": "b",
+          "name": "Rice",
+          "quantity": 0,
+          "desired_quantity": 4,
+          "expiry_date": null
+        }
+      ],
+      "expected": {
+        "expired": [],
+        "within_urgent": [],
+        "within_expiring": [],
+        "low_stock": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "own windows",
+      "today": "2026-06-15",
+      "urgent_days": 2,
+      "expiring_days": 5,
+      "items": [
+        {
+          "id": "a",
+          "name": "A",
+          "quantity": 1,
+          "desired_quantity": 1,
+          "expiry_date": "2026-06-17"
+        },
+        {
+          "id": "b",
+          "name": "B",
+          "quantity": 1,
+          "desired_quantity": 1,
+          "expiry_date": "2026-06-18"
+        },
+        {
+          "id": "c",
+          "name": "C",
+          "quantity": 1,
+          "desired_quantity": 1,
+          "expiry_date": "2026-06-20"
+        },
+        {
+          "id": "d",
+          "name": "D",
+          "quantity": 1,
+          "desired_quantity": 1,
+          "expiry_date": "2026-06-21"
+        }
+      ],
+      "expected": {
+        "expired": [],
+        "within_urgent": [
+          "a"
+        ],
+        "within_expiring": [
+          "b",
+          "c"
+        ],
+        "low_stock": []
+      }
+    },
+    {
+      "name": "empty",
+      "today": "2026-06-15",
+      "urgent_days": 7,
+      "expiring_days": 30,
+      "items": [],
+      "expected": {
+        "expired": [],
+        "within_urgent": [],
+        "within_expiring": [],
+        "low_stock": []
+      }
+    }
+  ]
+}

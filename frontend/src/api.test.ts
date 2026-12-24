@@ -1,12 +1,9 @@
 import { describe, expect, it, vi, type Mock } from "vitest";
 import {
-  getActiveHousehold,
   getSettings,
   listHouseholds,
   listKitTemplates,
   parseHouseholds,
-  getHouseholdPrefs,
-  setActiveHousehold,
   setKitTemplateItemsIgnored,
   subscribeHouseholds,
   listItems,
@@ -134,63 +131,5 @@ describe("households", () => {
     push({ items: [] });
     expect(seen).toEqual([[{ config_entry_id: "a", name: "Home" }]]);
     expect(sub.mock.calls[0][1]).toEqual({ type: "ready_home/households/subscribe" });
-  });
-
-  it("reads the remembered household from the user data and never throws", async () => {
-    const send = vi.fn().mockResolvedValue({ value: { household: "a" } });
-    expect(await getActiveHousehold(mockHass(send))).toBe("a");
-    expect(send).toHaveBeenCalledWith({ type: "frontend/get_user_data", key: "ready_home" });
-    expect(await getActiveHousehold(mockHass(vi.fn().mockResolvedValue({ value: null })))).toBeNull();
-    expect(await getActiveHousehold(mockHass(vi.fn().mockResolvedValue({ value: { household: 5 } })))).toBeNull();
-    expect(await getActiveHousehold(mockHass(vi.fn().mockRejectedValue(new Error("x"))))).toBeNull();
-  });
-
-  it("writes the choice under the ready_home key and reports failure instead of throwing", async () => {
-    const send = vi.fn().mockResolvedValue(null);
-    expect(await setActiveHousehold(mockHass(send), "b")).toBe(true);
-    expect(send).toHaveBeenCalledWith({
-      type: "frontend/set_user_data",
-      key: "ready_home",
-      value: { household: "b", seen: [] },
-    });
-    await setActiveHousehold(mockHass(send), "b", ["p1", "p2"]);
-    expect(send).toHaveBeenLastCalledWith({
-      type: "frontend/set_user_data",
-      key: "ready_home",
-      value: { household: "b", seen: ["p1", "p2"] },
-    });
-    expect(await setActiveHousehold(mockHass(vi.fn().mockRejectedValue(new Error("x"))), "b")).toBe(false);
-  });
-
-  it("reads the old value format ({ household } only) and the new one", async () => {
-    const get = (value: unknown) =>
-      getHouseholdPrefs(mockHass(vi.fn().mockResolvedValue({ value })));
-    expect(await get({ household: "a" })).toEqual({ household: "a", seen: [] });
-    expect(await get({ household: "a", seen: ["p", "q", "p", 3, ""] })).toEqual({
-      household: "a",
-      seen: ["p", "q"],
-    });
-    expect(await get({ seen: ["p"] })).toEqual({ household: null, seen: ["p"] });
-    for (const junk of [null, undefined, "x", 4, { household: 5, seen: "p" }, []]) {
-      expect(await get(junk)).toEqual({ household: null, seen: [] });
-    }
-    expect(await getHouseholdPrefs(mockHass(vi.fn().mockRejectedValue(new Error("x"))))).toEqual({
-      household: null,
-      seen: [],
-    });
-  });
-
-  it("never stores more than 50 seen ids", async () => {
-    const send = vi.fn().mockResolvedValue(null);
-    const many = Array.from({ length: 80 }, (_, i) => `id${i}`);
-    await setActiveHousehold(mockHass(send), "b", many);
-    expect(send.mock.calls[0]![0].value.seen).toHaveLength(50);
-    expect((await getHouseholdPrefs(mockHass(vi.fn().mockResolvedValue({ value: { seen: many } })))).seen).toHaveLength(50);
-  });
-
-  it("can store the seen list without a household choice", async () => {
-    const send = vi.fn().mockResolvedValue(null);
-    await setActiveHousehold(mockHass(send), null, ["p"]);
-    expect(send.mock.calls[0]![0].value).toEqual({ seen: ["p"] });
   });
 });

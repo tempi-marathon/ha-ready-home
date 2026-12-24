@@ -28,3 +28,12 @@ describe("readinessTone", () => {
     expect(readinessTone(100, duration)).toBe("ok");
   });
 });
+
+describe("tone parity with the shared fixture", () => {
+  it("matches tests/fixtures/tone_parity.json (the backend reads the same file in a later slice)", async () => {
+    const { default: fixture } = await import("../../tests/fixtures/tone_parity.json");
+    for (const c of fixture.cases) {
+      expect(readinessTone(c.hours, c.duration_hours), JSON.stringify(c)).toBe(c.tone);
+    }
+  });
+});

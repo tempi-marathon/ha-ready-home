@@ -1,8 +1,9 @@
 import { panelStyles } from "./panel_styles";
+import { PHONE_QUERY } from "./household_switcher";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SettingsDto } from "./api";
 import "./panel";
-import { CABIN, HOME, createFake, itemNames, mountWith, pickHousehold, settle, switcherOf } from "./household_test_utils";
+import { CABIN, HOME, createFake, itemNames, mountWith, pickHousehold, settle, showView, switcherOf } from "./household_test_utils";
 import { panelViewState } from "./view_state";
 import type { HomeAssistant } from "./types";
 
@@ -280,6 +281,7 @@ describe("pet food filter", () => {
         updateComplete: Promise<boolean>;
       };
       el.hass = hassFor(lang, PET_SETTINGS, PET_ASSESSMENT);
+      history.replaceState(null, "", "#inventory");
       document.body.appendChild(el);
       await new Promise((resolve) => setTimeout(resolve, 0));
       await el.updateComplete;
@@ -416,15 +418,27 @@ describe("completeness dialog", () => {
   });
 });
 
-describe("header actions", () => {
+describe("header and Inventory actions", () => {
   type HeaderPanel = HTMLElement & {
     hass: HomeAssistant;
     narrow: boolean;
     updateComplete: Promise<boolean>;
   };
 
+  /** The panel's phone layout follows its own media query, not Home Assistant's `narrow` flag. */
+  const stubPhone = (matches: boolean) =>
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: matches && query === PHONE_QUERY,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  afterEach(() => vi.unstubAllGlobals());
+
   async function mount(opts: {
-    narrow: boolean;
+    narrow?: boolean;
+    phone?: boolean;
+    view?: "inventory" | "dashboard";
     admin?: boolean;
     todo?: string | null;
     language?: string;
@@ -443,7 +457,9 @@ describe("header actions", () => {
       return undefined;
     }) as never;
     el.hass = hass;
-    el.narrow = opts.narrow;
+    el.narrow = opts.narrow ?? opts.phone ?? false;
+    stubPhone(opts.phone ?? false);
+    history.replaceState(null, "", `#${opts.view ?? "inventory"}`);
     document.body.appendChild(el);
     await new Promise((resolve) => setTimeout(resolve, 0));
     await el.updateComplete;
@@ -452,7 +468,7 @@ describe("header actions", () => {
 
   const actions = (el: HeaderPanel) =>
     Array.from(
-      el.shadowRoot?.querySelectorAll(".header-actions hpu-button") ?? [],
+      el.shadowRoot?.querySelectorAll(".inventory-actions hpu-button") ?? [],
     ).map((b) => b.textContent?.trim());
   const trigger = (el: HeaderPanel) =>
     el.shadowRoot?.querySelector<HTMLElement>(".more-btn") ?? null;
@@ -484,7 +500,7 @@ describe("header actions", () => {
     expect(logo?.getAttribute("alt")).toBe("Ready Home");
     wide.remove();
 
-    const narrow = await mount({ narrow: true });
+    const narrow = await mount({ phone: true });
     const page = narrow.shadowRoot!.querySelector("hpu-page")!;
     expect(page.hasAttribute("narrow")).toBe(true);
     await (page as unknown as { updateComplete: Promise<boolean> }).updateComplete;
@@ -497,16 +513,22 @@ describe("header actions", () => {
     narrow.remove();
   });
 
-  it("shows all three buttons and no menu on wide screens", async () => {
-    const el = await mount({ narrow: false });
+  it("shows all three buttons next to the filters and no menu on desktop", async () => {
+    const el = await mount({ phone: false });
+    expect(el.shadowRoot?.querySelector(".toolbar-row .inventory-actions")).not.toBeNull();
+    // Add item is the filled primary one, last.
+    const buttons = Array.from(el.shadowRoot!.querySelectorAll(".inventory-actions hpu-button"));
+    expect(buttons.map((b) => b.getAttribute("variant"))).toEqual(["outlined", "outlined", "filled"]);
     expect(actions(el)).toEqual(["Scan", "Add from template", "Add item"]);
     expect(trigger(el)).toBeNull();
     el.remove();
   });
 
-  it("shows Add item plus a More actions trigger on narrow screens", async () => {
-    const el = await mount({ narrow: true });
+  it("shows Add item (filled) plus a More actions trigger on a slim row above the list on a phone", async () => {
+    const el = await mount({ phone: true });
     expect(actions(el)).toEqual(["Add item"]);
+    expect(el.shadowRoot?.querySelector(".inventory-actions")?.classList.contains("phone")).toBe(true);
+    expect(el.shadowRoot?.querySelector(".toolbar-row .inventory-actions")).toBeNull();
     const t = trigger(el);
     expect(t?.getAttribute("label")).toBe("More actions");
     expect(t?.getAttribute("haspopup")).toBe("menu");
@@ -515,9 +537,19 @@ describe("header actions", () => {
     el.remove();
   });
 
+  it("shows no Inventory actions on the Dashboard, and none in the header", async () => {
+    for (const phone of [true, false]) {
+      const el = await mount({ phone, view: "dashboard" });
+      expect(el.shadowRoot?.querySelector(".inventory-actions")).toBeNull();
+      expect(el.shadowRoot?.querySelector(".header-end hpu-button")).toBeNull();
+      expect(el.shadowRoot?.querySelector('[slot="toolbar"] .more-btn')).toBeNull();
+      el.remove();
+    }
+  });
+
   it("shows no actions to users who cannot change inventory", async () => {
-    for (const narrow of [true, false]) {
-      const el = await mount({ narrow, admin: false });
+    for (const phone of [true, false]) {
+      const el = await mount({ phone, admin: false });
       expect(actions(el)).toEqual([]);
       expect(trigger(el)).toBeNull();
       el.remove();
@@ -525,12 +557,12 @@ describe("header actions", () => {
   });
 
   it("lists Scan and Add from template in the menu, plus Push restock when configured", async () => {
-    const el = await mount({ narrow: true });
+    const el = await mount({ phone: true });
     await openMenu(el);
     expect(trigger(el)?.getAttribute("expanded")).toBe("true");
     expect(menuLabels(el)).toEqual(["Scan", "Add from template"]);
     el.remove();
-    const withList = await mount({ narrow: true, todo: "todo.restock" });
+    const withList = await mount({ phone: true, todo: "todo.restock" });
     await openMenu(withList);
     expect(menuLabels(withList)).toEqual([
       "Scan",
@@ -541,7 +573,7 @@ describe("header actions", () => {
   });
 
   it("translates the menu", async () => {
-    const el = await mount({ narrow: true, language: "nl" });
+    const el = await mount({ phone: true, language: "nl" });
     expect(trigger(el)?.getAttribute("label")).toBe("Meer acties");
     await openMenu(el);
     expect(menuLabels(el)).toEqual(["Scannen", "Uit sjabloon"]);
@@ -549,7 +581,7 @@ describe("header actions", () => {
   });
 
   it("closes on Escape and returns focus to the trigger", async () => {
-    const el = await mount({ narrow: true });
+    const el = await mount({ phone: true });
     await openMenu(el);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await el.updateComplete;
@@ -559,7 +591,7 @@ describe("header actions", () => {
   });
 
   it("closes on an outside click", async () => {
-    const el = await mount({ narrow: true });
+    const el = await mount({ phone: true });
     await openMenu(el);
     document.body.click();
     await el.updateComplete;
@@ -569,7 +601,7 @@ describe("header actions", () => {
 
   it("closes after choosing an entry and runs it", async () => {
     const calls: unknown[][] = [];
-    const el = await mount({ narrow: true, todo: "todo.restock", calls });
+    const el = await mount({ phone: true, todo: "todo.restock", calls });
     await openMenu(el);
     const push = Array.from(
       el.shadowRoot?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
@@ -584,7 +616,7 @@ describe("header actions", () => {
   });
 
   it("moves between entries with the arrow keys", async () => {
-    const el = await mount({ narrow: true });
+    const el = await mount({ phone: true });
     await openMenu(el);
     await new Promise((resolve) => setTimeout(resolve, 0));
     const items = () =>
@@ -818,6 +850,7 @@ describe("one household (nothing changes for existing installs)", () => {
       sort: "expiry",
     });
     const fake = createFake({ households: [HOME] });
+    showView("inventory");
     const el = await mountWith(fake.hass);
     const bar = el.shadowRoot!.querySelector("hpu-filter-bar") as unknown as { value: unknown };
     expect(bar.value).toEqual({

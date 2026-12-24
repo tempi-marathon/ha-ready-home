@@ -197,6 +197,8 @@ export interface FakeOptions {
   failHouseholdSubscribes?: number;
   /** Extra saved settings (for example `age_categories`) merged into every household's settings. */
   settings?: Partial<SettingsDto>;
+  /** The inventory snapshot per household (default: one item). */
+  snapshot?: (id: string) => Snapshot;
   /** Answer wizard calls with these (mutable through `fake.wizard`). */
   wizard?: {
     preview?: WizardPreviewDto;
@@ -292,8 +294,8 @@ export function createFake(opts: FakeOptions) {
         subs.push(sub);
         if (message.type === "ready_home/households/subscribe") cb({ households });
         else {
-          const snap = snapshotFor(entry ?? "none");
-          cb({ ...snap, settings: { ...snap.settings, ...opts.settings } });
+          const snap = opts.snapshot?.(entry ?? "none") ?? snapshotFor(entry ?? "none");
+          cb({ ...snap, settings: { ...(snap.settings ?? settingsFor(entry ?? "none")), ...opts.settings } });
         }
         return () => {
           sub.closed = true;
@@ -310,6 +312,14 @@ export function createFake(opts: FakeOptions) {
     userData,
     ofType: (type: string) => sent.filter((m) => m.type === type),
     inventorySubs: () => subs.filter((s) => s.message.type === "ready_home/subscribe"),
+    /** An inventory change on the server: everyone subscribed to that household gets it. */
+    pushSnapshot(id: string, snap: Snapshot) {
+      for (const sub of subs) {
+        if (!sub.closed && sub.message.type === "ready_home/subscribe" && sub.message.config_entry_id === id) {
+          sub.cb({ ...snap, settings: { ...settingsFor(id), ...opts.settings } });
+        }
+      }
+    },
     /** The server list changes but nothing is pushed (a missed push). */
     setHouseholdsSilently(next: HouseholdDto[]) {
       households = [...next];
@@ -339,6 +349,11 @@ export async function settle(el?: { updateComplete: Promise<boolean> }) {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await el?.updateComplete;
   }
+}
+
+/** Open the panel on a view the way a link does: the URL hash (it wins over anything remembered). */
+export function showView(view: "dashboard" | "inventory", status?: string): void {
+  history.replaceState(null, "", `${location.pathname}#${view}${status ? `?status=${status}` : ""}`);
 }
 
 export async function mountWith(hass: HomeAssistant): Promise<PanelEl> {

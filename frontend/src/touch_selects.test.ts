@@ -37,6 +37,8 @@ async function mount(): Promise<PanelEl> {
     connection: { sendMessagePromise: async () => SETTINGS as never, subscribeMessage: async () => () => undefined },
     localize: (key: string) => key,
   } as unknown as HomeAssistant;
+  // These tests are about the Inventory: open the panel on it, the way a link does.
+  history.replaceState(null, "", "#inventory");
   const el = document.createElement("ready-home-panel") as PanelEl;
   el.hass = hass;
   document.body.appendChild(el);
@@ -46,7 +48,7 @@ async function mount(): Promise<PanelEl> {
 }
 
 async function openAdd(el: PanelEl) {
-  const add = Array.from(el.shadowRoot!.querySelectorAll(".header-actions hpu-button")).find(
+  const add = Array.from(el.shadowRoot!.querySelectorAll(".inventory-actions hpu-button")).find(
     (b) => b.textContent?.trim() === "Add item",
   ) as HTMLElement;
   (add.shadowRoot?.querySelector<HTMLElement>("button") ?? add).click();

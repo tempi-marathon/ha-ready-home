@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   DIALOG_MAX,
   DIALOG_WIDTH,
+  HEADER_HEIGHT,
+  HEADER_PAD_END,
+  HEADER_PAD_START,
+  HEADER_PAD_TOP,
+  PAGE_CSS,
   PANEL_MAX,
   PANEL_SHEET_MAX,
   POPUP_MAX,
@@ -35,6 +40,7 @@ function px(expr: string, c: Screen): number {
     .replace(/(\d+(?:\.\d+)?)rem/g, (_, n: string) => String(Number(n) * 16))
     .replace(/(\d+(?:\.\d+)?)px/g, "$1")
     .replace(/min\(/g, "Math.min(")
+    .replace(/max\(/g, "Math.max(")
     .replace(/calc\(/g, "(");
   return Function(`"use strict"; return (${js});`)() as number;
 }
@@ -118,5 +124,26 @@ describe("viewport fit", () => {
       // The bug: a sheet limited to the bare visible height reaches under the status bar.
       expect(VIEWPORT_CSS).not.toMatch(/dialog\[open\] \{ max-block-size: min\(100dvh, var\(--rh-vvh, 100dvh\)\); \}/);
     });
+  });
+
+  it("keeps the page header below the status bar and clear of the side insets", () => {
+    // The beta.5 bug: something reached the top of the screen and sat under the clock.
+    expect(px(HEADER_PAD_TOP, PORTRAIT)).toBe(59);
+    expect(px(HEADER_HEIGHT, PORTRAIT)).toBe(56 + 59);
+    expect(px(HEADER_PAD_TOP, NO_INSETS)).toBe(0);
+    expect(px(HEADER_HEIGHT, NO_INSETS)).toBe(56);
+    expect(px(HEADER_PAD_START, NO_INSETS)).toBe(16);
+    expect(px(HEADER_PAD_START, LANDSCAPE)).toBe(59);
+    expect(px(HEADER_PAD_END, LANDSCAPE)).toBe(59);
+    expect(PAGE_CSS).toContain(HEADER_PAD_TOP);
+  });
+
+  it("adds the page rules next to the dialog rules without replacing them", () => {
+    const host = document.createElement("div");
+    const root = host.attachShadow({ mode: "open" });
+    fitShadowRoot(root);
+    fitShadowRoot(root, PAGE_CSS);
+    fitShadowRoot(root, PAGE_CSS);
+    expect(root.adoptedStyleSheets).toHaveLength(2);
   });
 });
