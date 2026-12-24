@@ -130,10 +130,13 @@ jobs:
           python3 -I tooling/scripts/release/check_versions.py src "$BASE"
 
       - name: Check What's new entry
+        env:
+          KIND: ${{ steps.tag.outputs.kind }}
         run: |
           set -euo pipefail
-          # Release lines from 0.6 need an English and Dutch entry in whats_new.json.
-          python3 -I tooling/scripts/release/check_whats_new.py src
+          # Final releases of line 0.6 and later need an English and Dutch entry in
+          # whats_new.json; betas and release candidates are exempt (a broken file still fails).
+          python3 -I tooling/scripts/release/check_whats_new.py src "$KIND"
 
       - name: Stamp manifest version
         env:
