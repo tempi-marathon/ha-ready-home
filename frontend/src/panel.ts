@@ -922,6 +922,7 @@ export class ReadyHomePanel extends LitElement {
         t: (key, vars) => this._t(key, vars),
         onChange: this._switchHousehold,
         compact,
+        native: this._phone,
       });
     const inHeader =
       this._households.length >= 2 &&
