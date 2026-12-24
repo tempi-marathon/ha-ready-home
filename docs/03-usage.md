@@ -36,6 +36,21 @@ The header has the same layout on every screen: on the left the Home Assistant m
 - **The last page you used is remembered per Home Assistant user, on the server**, together with your household choice, so you return to where you were on every device. A link in the address wins over what is remembered. Your choice is only saved when you change page yourself. An unknown or unreadable value means the Dashboard.
 - Pages follow the household you picked: switching household keeps you on the same page.
 
+### The bell and the notification center
+
+The bell in the header shows how many notifications you have not read yet. On a desktop it sits at the far right, after the page tabs; on a phone it sits just before the page button. It is there on every page. If the number is above 99 it shows **99+**. Screen readers hear the count as part of its name ("Notifications, 3 unread"). The bell is hidden when the installed Ready Home integration is older than the panel and has no notifications yet.
+
+Select the bell to open the **notification center**: a dialog on a desktop and a full-height sheet on a phone. Close it with the **✕** button or the Escape key; focus returns to the bell.
+
+- **What you see**: the notifications of the household you are looking at, plus the ones that belong to Ready Home itself (such as "What's new"). With two or more households a switch at the top lets you change to **All households**, where each notification also names its household. The bell counts the unread notifications of the household you are looking at and the Ready Home ones.
+- **Order**: most important first (Critical, then Warning, then Info), newest first within each. The importance is always shown as an icon and a word, never by colour alone.
+- **Kinds**: expired items, items expiring soon, low stock, readiness below your target, and "What's new in Ready Home" after an upgrade. A notification stands for a situation, not for a single item: "3 items are past their expiry date". It disappears by itself when the situation is over. If it gets worse after you read or dismissed it (more expired items, a more urgent warning), it comes back as unread.
+- **Actions**: **Show items** opens the Inventory showing exactly those items (switching household first when needed); **Show readiness** opens the readiness explanation; **Read more** opens a documentation page in a new tab.
+- **Mark as read**, **Mark all as read** (everything in the scope you are looking at) and **Dismiss** only change your own view. They are kept on the server for your Home Assistant user, so they follow you to other devices, and other users keep their own. Notifications that arrive while the panel is open show up at once.
+- **Nothing to show**: the center says "You are all caught up".
+
+Ready Home notifications are separate from Home Assistant's own notifications and are never copied there. To get them on your phone, use the `ready_home_notification_created` event in an automation (see [Automations](06-automations.md)).
+
 ![Desktop panel](images/panel-desktop.png)
 
 ![Mobile panel](images/panel-mobile.png)

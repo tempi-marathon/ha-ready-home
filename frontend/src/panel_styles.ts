@@ -25,15 +25,277 @@ export const panelStyles = css`
       object-fit: contain;
       object-position: left center;
     }
-    /* Right-hand end of the header: room for the bell (a later release), then the navigation. */
+    /* Right-hand end of the header: on desktop the navigation then the bell, on a phone the bell then the navigation button. */
     .header-end {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
     }
-    .bell-slot:empty {
-      display: none;
+    /* The bell: a 44 px touch target; the badge sits on its corner and is not the only signal
+       (the accessible name carries the count). */
+    .bell {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      min-block-size: 44px;
+      min-inline-size: 44px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--hpu-radius-md);
+      background: transparent;
+      color: var(--hpu-text);
+      cursor: pointer;
+    }
+    .bell:hover {
+      background: var(--hpu-hover);
+    }
+    .bell[aria-expanded='true'] {
+      background: var(--hpu-selected);
+    }
+    .bell:focus-visible,
+    .nc-btn:focus-visible,
+    .nc-scope-btn:focus-visible,
+    .critical-dismiss:focus-visible {
+      outline: var(--hpu-focus-ring, 2px solid var(--hpu-primary-text));
+      outline-offset: 2px;
+    }
+    .bell-badge {
+      position: absolute;
+      inset-block-start: 3px;
+      inset-inline-end: 1px;
+      box-sizing: border-box;
+      min-inline-size: 20px;
+      block-size: 20px;
+      padding: 0 5px;
+      border-radius: 10px;
+      background: var(--hpu-danger-text);
+      color: var(--hpu-surface);
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 20px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .sr-only {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    /* Notification centre (inside the library's modal: a dialog on desktop, a full-height sheet
+       on phones; the modal keeps clear of the status bar and the home indicator). */
+    .nc-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block-end: 12px;
+    }
+    .nc-scope {
+      display: inline-flex;
+      max-inline-size: 100%;
+      border: 1px solid var(--hpu-border);
+      border-radius: var(--hpu-radius-md);
+      overflow: hidden;
+    }
+    .nc-scope-btn {
+      min-block-size: 44px;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      color: var(--hpu-text);
+      font: inherit;
+      cursor: pointer;
+    }
+    .nc-scope-btn + .nc-scope-btn {
+      border-inline-start: 1px solid var(--hpu-border);
+    }
+    .nc-scope-btn[aria-pressed='true'] {
+      background: var(--hpu-selected);
+      color: var(--hpu-primary-text);
+      font-weight: 600;
+    }
+    .nc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-block-size: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--hpu-border);
+      border-radius: var(--hpu-radius-md);
+      background: transparent;
+      color: var(--hpu-text);
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .nc-btn:hover:not([disabled]) {
+      background: var(--hpu-hover);
+    }
+    .nc-btn[disabled] {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .nc-action {
+      border-color: var(--hpu-primary-text);
+      color: var(--hpu-primary-text);
+      font-weight: 600;
+    }
+    .nc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .nc-item {
+      --_tone: var(--hpu-info);
+      --_tone-text: var(--hpu-info-text);
+      --_tone-tint: var(--hpu-info-tint);
+      --_tone-border: var(--hpu-info-border);
+      padding: 12px 14px;
+      border: 1px solid var(--hpu-border);
+      border-inline-start: 4px solid var(--_tone-border);
+      border-radius: var(--hpu-radius-md);
+      background: var(--hpu-surface-raised);
+      overflow-wrap: anywhere;
+    }
+    .nc-item[data-severity='warning'] {
+      --_tone-text: var(--hpu-warning-text);
+      --_tone-tint: var(--hpu-warning-tint);
+      --_tone-border: var(--hpu-warning-border);
+    }
+    .nc-item[data-severity='critical'] {
+      --_tone-text: var(--hpu-danger-text);
+      --_tone-tint: var(--hpu-danger-tint);
+      --_tone-border: var(--hpu-danger-border);
+    }
+    .nc-item[data-unread='true'] {
+      background: var(--_tone-tint);
+    }
+    .nc-item[data-unread='false'] .nc-title {
+      font-weight: 500;
+    }
+    .nc-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 8px;
+      font-size: 0.8125rem;
+      color: var(--hpu-text-muted);
+    }
+    .nc-icon {
+      color: var(--_tone-text);
+    }
+    .nc-severity {
+      color: var(--_tone-text);
+      font-weight: 700;
+    }
+    .nc-household {
+      font-weight: 600;
+      color: var(--hpu-text);
+    }
+    .nc-unread {
+      margin-inline-start: auto;
+      padding: 0 8px;
+      border-radius: 10px;
+      background: var(--_tone-text);
+      color: var(--hpu-surface);
+      font-weight: 600;
+    }
+    .nc-title {
+      margin: 6px 0 2px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .nc-line {
+      margin: 4px 0 0;
+      color: var(--hpu-text);
+    }
+    .nc-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-block-start: 10px;
+    }
+    .nc-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 32px 12px;
+      text-align: center;
+      color: var(--hpu-text-muted);
+    }
+    .nc-empty-icon {
+      --hpu-icon-size: 40px;
+    }
+    .nc-empty-title {
+      margin: 8px 0 0;
+      color: var(--hpu-text);
+      font-weight: 600;
+    }
+    .nc-empty-body {
+      margin: 0;
+    }
+    /* Critical banner on the Dashboard (nothing produces one yet; emergency mode will). */
+    .critical-banners {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-block-end: 16px;
+    }
+    .critical-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--hpu-danger-border);
+      border-inline-start-width: 4px;
+      border-radius: var(--hpu-radius-md);
+      background: var(--hpu-danger-tint);
+      overflow-wrap: anywhere;
+    }
+    .critical-icon {
+      flex: 0 0 auto;
+      color: var(--hpu-danger-text);
+    }
+    .critical-body {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    .critical-title {
+      margin: 0;
+      font-weight: 700;
+    }
+    .critical-banner .nc-severity {
+      color: var(--hpu-danger-text);
+      margin-inline-end: 6px;
+    }
+    .critical-dismiss {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 44px;
+      min-inline-size: 44px;
+      margin: -8px -8px 0 0;
+      border: 0;
+      border-radius: var(--hpu-radius-md);
+      background: transparent;
+      color: var(--hpu-text);
+      cursor: pointer;
     }
     /* Desktop navigation: links that look like tabs, the current one underlined. */
     .nav-tabs {

@@ -353,3 +353,100 @@ export async function wizardComplete(
     forHousehold({ type: "ready_home/wizard/complete" }, configEntryId),
   );
 }
+
+// ---- Notifications (ready_home/notifications/*; absent on backends older than 0.6) ----
+
+export interface NotificationActionDto {
+  id?: string;
+  kind: string;
+  status?: string;
+  dialog?: string;
+  href?: string;
+  label_key?: string;
+}
+
+export interface NotificationTextsDto {
+  title?: Record<string, string>;
+  body?: Record<string, string[]>;
+  link?: string | null;
+}
+
+export interface NotificationDto {
+  id: string;
+  type: string;
+  kind?: string;
+  source?: string;
+  severity: string;
+  config_entry_id: string | null;
+  household: string | null;
+  created_at?: string;
+  updated_at?: string;
+  rev?: number;
+  params: Record<string, unknown>;
+  actions: NotificationActionDto[];
+  /** System notifications only (what's new, migration notes): title and lines per language. */
+  texts: NotificationTextsDto | null;
+  read: boolean;
+  dismissed: boolean;
+}
+
+export interface NotificationsPayload {
+  notifications: NotificationDto[];
+  unread_count: number;
+  supported_action_kinds: string[];
+}
+
+/** True for the answer of a backend that does not know the command (older integration). */
+export function isUnknownCommand(err: unknown): boolean {
+  return (err as { code?: unknown } | null | undefined)?.code === "unknown_command";
+}
+
+export async function listNotifications(
+  hass: HomeAssistant,
+  opts: { configEntryId?: string | null; includeDismissed?: boolean } = {},
+): Promise<NotificationsPayload> {
+  return hass.connection.sendMessagePromise<NotificationsPayload>(
+    forHousehold(
+      {
+        type: "ready_home/notifications/list",
+        ...(opts.includeDismissed ? { include_dismissed: true } : {}),
+      },
+      opts.configEntryId,
+    ),
+  );
+}
+
+/** Live list for every household plus the system notifications (the panel filters by scope). */
+export async function subscribeNotifications(
+  hass: HomeAssistant,
+  callback: (payload: unknown) => void,
+): Promise<() => void> {
+  return hass.connection.subscribeMessage<unknown>(callback, {
+    type: "ready_home/notifications/subscribe",
+  });
+}
+
+/** Mark notifications read for the calling user: some ids, or everything in a scope. */
+export async function markNotificationsRead(
+  hass: HomeAssistant,
+  target: { ids: string[] } | { all: true; configEntryId?: string | null },
+): Promise<{ unread_count: number }> {
+  const message =
+    "ids" in target
+      ? { type: "ready_home/notifications/mark_read", ids: target.ids }
+      : forHousehold(
+          { type: "ready_home/notifications/mark_read", all: true },
+          target.configEntryId,
+        );
+  return hass.connection.sendMessagePromise(message);
+}
+
+export async function dismissNotifications(
+  hass: HomeAssistant,
+  ids: string[],
+): Promise<{ unread_count: number }> {
+  return hass.connection.sendMessagePromise({
+    type: "ready_home/notifications/dismiss",
+    ids,
+  });
+}

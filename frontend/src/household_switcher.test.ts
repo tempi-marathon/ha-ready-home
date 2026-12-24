@@ -207,7 +207,9 @@ describe("panel with several households", () => {
       (m) =>
         typeof m.type === "string" &&
         m.type.startsWith("ready_home/") &&
-        !m.type.startsWith("ready_home/households/"),
+        !m.type.startsWith("ready_home/households/") &&
+        // One subscription for every household; the panel filters by scope (never re-sent per household).
+        !m.type.startsWith("ready_home/notifications/"),
     );
     expect(scoped.map((m) => [m.type, m.config_entry_id])).toEqual([
       ["ready_home/settings", "home1"],

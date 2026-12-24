@@ -40,8 +40,13 @@ import {
   type InventoryItemDto,
   type SettingsDto,
   type Snapshot,
+  type NotificationDto,
+  dismissNotifications,
   getSettings,
+  isUnknownCommand,
   listHouseholds,
+  markNotificationsRead,
+  subscribeNotifications,
   lookupBarcode,
   subscribeHouseholds,
   subscribeInventory,
@@ -93,6 +98,16 @@ import {
 import { readinessTone } from "./readiness_tone";
 import { renderCompletenessDialog, renderReadinessDialog } from "./views/explain_dialogs";
 import { renderDashboard } from "./views/dashboard_view";
+import { renderBell, renderNotificationCenter } from "./views/notification_center";
+import {
+  inScope,
+  isUnread,
+  parsePayload,
+  unreadCount,
+  unreadKeys,
+  type ResolvedAction,
+  type Scope,
+} from "./notifications_state";
 import { renderHouseholdDialog } from "./views/household_dialog";
 import { renderItemDialog } from "./views/item_dialog";
 import { renderPendingNotice } from "./views/pending_notice";
@@ -169,6 +184,20 @@ export class ReadyHomePanel extends LitElement {
   @state() _templateNotice = "";
   private _templateNoticeTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Notifications of every household plus the system ones (the panel filters by scope). */
+  @state() _notifications: NotificationDto[] = [];
+  /** null: not known yet; false: the backend has no notifications (older integration), no bell. */
+  @state() _notifSupported: boolean | null = null;
+  @state() _centerOpen = false;
+  @state() _notifScope: Scope = "household";
+  /** Text for the polite live region (new notifications while the panel is open). */
+  @state() _liveMessage = "";
+  private _notifUnsub: (() => void) | null = null;
+  private _notifGeneration = 0;
+  private _notifStarting = false;
+  private _notifSeen: Set<string> | null = null;
+  private _notifConnection: ConnectionEvents | null = null;
+
   private _unsub: (() => void) | null = null;
   private _unsubHouseholds: (() => void) | null = null;
   private _householdsStarted = false;
@@ -226,6 +255,8 @@ export class ReadyHomePanel extends LitElement {
     window.removeEventListener("keydown", this._onWindowKeyDown);
     document.removeEventListener("visibilitychange", this._onVisibilityChange);
     this._stopWatchingReconnect();
+    this._stopNotifications();
+    this._centerOpen = false;
     this._stopWatchingLayout();
     this._stopBarWatch?.();
     this._stopBarWatch = null;
@@ -274,9 +305,153 @@ export class ReadyHomePanel extends LitElement {
     this._connecting = true;
     try {
       await this._startHouseholds();
+      if (this._connected) void this._startNotifications();
       if (this._connected && !this._unsub) await this._startInventory();
     } finally {
       this._connecting = false;
+    }
+  }
+
+  /**
+   * Follow the notifications. An older backend answers `unknown_command`: the bell stays hidden
+   * and nothing is retried until the panel reloads. Any other failure is silent and retried when
+   * the connection returns or the tab becomes visible again.
+   */
+  private async _startNotifications() {
+    if (this._notifSupported === false || this._notifUnsub || this._notifStarting || !this.hass) return;
+    this._notifStarting = true;
+    const generation = ++this._notifGeneration;
+    try {
+      const unsub = await subscribeNotifications(this.hass, (raw) => {
+        if (generation === this._notifGeneration) this._applyNotifications(raw);
+      });
+      if (generation !== this._notifGeneration || !this._connected) {
+        unsub();
+        return;
+      }
+      this._notifUnsub = unsub;
+      const connection = this.hass.connection as unknown as ConnectionEvents;
+      if (!this._notifConnection && connection?.addEventListener) {
+        connection.addEventListener("ready", this._onNotifReady);
+        this._notifConnection = connection;
+      }
+    } catch (err) {
+      if (generation === this._notifGeneration && isUnknownCommand(err)) {
+        this._notifSupported = false;
+        this._notifications = [];
+      }
+    } finally {
+      this._notifStarting = false;
+    }
+  }
+
+  private _stopNotifications() {
+    this._notifGeneration++;
+    this._notifStarting = false;
+    this._notifUnsub?.();
+    this._notifUnsub = null;
+    this._notifConnection?.removeEventListener?.("ready", this._onNotifReady);
+    this._notifConnection = null;
+    this._notifSeen = null;
+    this._liveMessage = "";
+  }
+
+  /** The connection came back: subscribe afresh, so the list is current at once. */
+  private _onNotifReady = () => {
+    if (!this._connected || this._notifSupported === false) return;
+    this._notifGeneration++;
+    this._notifUnsub?.();
+    this._notifUnsub = null;
+    this._notifStarting = false;
+    void this._startNotifications();
+  };
+
+  private _applyNotifications(raw: unknown) {
+    const payload = parsePayload(raw);
+    if (!payload) return;
+    this._notifSupported = true;
+    const previous = this._notifSeen;
+    this._notifications = payload.notifications;
+    const inView = inScope(payload.notifications, "household", this._activeId);
+    const keys = unreadKeys(inView);
+    if (previous) {
+      let fresh = 0;
+      for (const key of keys) if (!previous.has(key)) fresh++;
+      if (fresh > 0) {
+        this._liveMessage = this._t(fresh === 1 ? "notifications.live_new_one" : "notifications.live_new_other", { count: fresh });
+      }
+    }
+    this._notifSeen = keys;
+  }
+
+  /** The number on the bell: unread notifications of the household in use and the system ones. */
+  _bellCount(): number {
+    return unreadCount(inScope(this._notifications, "household", this._activeId));
+  }
+
+  _openNotifications = () => {
+    this._closeMenu({ refocus: false });
+    this._liveMessage = "";
+    this._centerOpen = true;
+  };
+
+  _closeNotifications = () => {
+    if (!this._centerOpen) return;
+    this._centerOpen = false;
+    void this.updateComplete.then(() =>
+      this.shadowRoot?.querySelector<HTMLElement>("[data-notifications-bell]")?.focus(),
+    );
+  };
+
+  _setNotifScope(scope: Scope) {
+    this._notifScope = scope;
+  }
+
+  /** Run a notification call for the user; a failure is shown once, a stale id is not an error. */
+  private async _notifCall(run: () => Promise<unknown>) {
+    try {
+      await run();
+    } catch (err) {
+      const code = (err as { code?: unknown } | null)?.code;
+      if (code === "not_found" || isUnknownCommand(err)) return;
+      this._toast(formatHassError(err), "danger");
+    }
+  }
+
+  async _markNotificationRead(n: NotificationDto) {
+    if (!isUnread(n)) return;
+    await this._notifCall(() => markNotificationsRead(this.hass, { ids: [n.id] }));
+  }
+
+  async _dismissNotification(n: NotificationDto) {
+    await this._notifCall(() => dismissNotifications(this.hass, [n.id]));
+  }
+
+  _markAllNotificationsRead = async () => {
+    const target =
+      this._notifScope === "all" || !this._activeId
+        ? ({ all: true } as const)
+        : ({ all: true, configEntryId: this._activeId } as const);
+    await this._notifCall(() => markNotificationsRead(this.hass, target));
+  };
+
+  /** Run a notification's action: mark it read, move to its household, then open what it names. */
+  _runNotificationAction(n: NotificationDto, action: ResolvedAction) {
+    if (action.kind === "open_link") return;
+    const household = n.config_entry_id;
+    if (household && household !== this._activeId) {
+      if (!hasHousehold(this._households, household)) {
+        this._toast(this._t("notifications.household_gone"), "danger");
+        return;
+      }
+      this._switchHousehold(household);
+    }
+    void this._markNotificationRead(n);
+    this._centerOpen = false;
+    if (action.kind === "open_inventory") this._goTo({ view: "inventory", status: action.status });
+    else if (!this._isPending()) {
+      if (action.dialog === "readiness") this._openReadiness();
+      else this._openCompleteness();
     }
   }
 
@@ -372,7 +547,10 @@ export class ReadyHomePanel extends LitElement {
   };
 
   private _onVisibilityChange = () => {
-    if (document.visibilityState === "visible") void this._refreshHouseholds();
+    if (document.visibilityState === "visible") {
+      void this._refreshHouseholds();
+      void this._startNotifications();
+    }
   };
 
   private _onPhoneChange = (e: { matches: boolean }) => {
@@ -1209,8 +1387,7 @@ export class ReadyHomePanel extends LitElement {
             ? html`<span slot="brand" class="brand">${logo(false)}${switcher(true)}</span>`
             : logo(true)}
           <div slot="toolbar" class="header-end">
-            <span class="bell-slot"></span>
-            ${this._renderNavigation()}
+            ${this._phone ? renderBell(this) : nothing} ${this._renderNavigation()} ${this._phone ? nothing : renderBell(this)}
           </div>
 
           ${inHeader ? nothing : switcher(false)}
@@ -1226,6 +1403,7 @@ export class ReadyHomePanel extends LitElement {
       </div>
 
       <div class="overlays"></div>
+      ${this._centerOpen && this._notifSupported ? renderNotificationCenter(this) : nothing}
       ${this._dialogOpen ? renderItemDialog(this) : nothing}
       ${this._completenessOpen ? renderCompletenessDialog(this) : nothing}
       ${this._readinessOpen ? renderReadinessDialog(this) : nothing}
