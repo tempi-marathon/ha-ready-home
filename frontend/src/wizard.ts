@@ -314,3 +314,65 @@ export function applyErrorKey(code: string | undefined): string {
       return "wizard.error_generic";
   }
 }
+
+
+// ---- guidance, details and units -------------------------------------------
+
+/**
+ * Is the official minimum guidance verified for this household's country? The server
+ * decides (EU member states); a preview without the flag counts as not verified.
+ */
+export function guidanceVerified(preview: Pick<WizardPreviewDto, "guidance"> | null | undefined): boolean {
+  return preview?.guidance?.verified === true;
+}
+
+/** A row gets the "Official minimum" badge only when its basis is official AND the country is verified. */
+export function rowIsOfficial(row: Pick<WizardRowDto, "basis">, verified: boolean): boolean {
+  return verified && row.basis === "official";
+}
+
+/** Hours as typed days for the live "= N hours" preview, or null when the days are not valid. */
+export function customHours(form: Pick<WizardForm, "durationChoice" | "customDuration">): number | null {
+  if (form.durationChoice !== CUSTOM) return null;
+  const days = integer(form.customDuration);
+  return days !== null && days >= DAYS_MIN && days <= DAYS_MAX ? days * 24 : null;
+}
+
+export interface DetailTexts {
+  /** "Listed by:" prefix. */
+  listedBy: string;
+  noSource: string;
+  estimate: string;
+  official: string;
+  /** Text of the row's own note (`hint`), already in the user's language. */
+  hint: string;
+}
+
+/**
+ * Lines of the collapsed row detail: where the row comes from, whether the quantity is ours
+ * and the row's own note. Nothing here says more than the template data does.
+ */
+export function rowDetailLines(
+  row: Pick<WizardRowDto, "basis" | "sources">,
+  verified: boolean,
+  texts: DetailTexts,
+): string[] {
+  const labels = sourceLabels(row.sources);
+  const lines = [labels.length ? `${texts.listedBy} ${labels.join(", ")}` : texts.noSource];
+  lines.push(rowIsOfficial(row, verified) ? texts.official : texts.estimate);
+  if (texts.hint) lines.push(texts.hint);
+  return lines;
+}
+
+/** Units the panel has plural strings for (`unit.<unit>_one` and `_other`). */
+export const KNOWN_UNITS = ["piece", "pack", "box", "gram", "kilogram", "liter", "milliliter"] as const;
+
+/** Which plural string to use for a quantity (`one` or `other`) in a language. */
+export function pluralForm(n: number, language: string): "one" | "other" {
+  return new Intl.PluralRules(language).select(n) === "one" ? "one" : "other";
+}
+
+/** Localize key of a unit for a quantity, or null when the unit has no translation. */
+export function unitKey(unit: string, n: number, language: string): string | null {
+  return (KNOWN_UNITS as readonly string[]).includes(unit) ? `unit.${unit}_${pluralForm(n, language)}` : null;
+}

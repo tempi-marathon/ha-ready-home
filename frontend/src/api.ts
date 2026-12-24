@@ -374,6 +374,8 @@ export interface WizardPreviewDto {
   cash: { amount: number; currency: string };
   default_duration_hours?: number;
   duration_note?: string;
+  /** Whether the official minimum guidance is verified for the household's country. */
+  guidance?: { verified: boolean; country: string };
   /** Texts for every hint key, the duration note and the review lines, per language. */
   texts: Record<string, { en: string; nl?: string }>;
 }

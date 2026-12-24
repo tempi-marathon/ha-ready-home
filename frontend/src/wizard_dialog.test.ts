@@ -5,6 +5,7 @@ import {
   HOME,
   PREVIEW,
   createFake,
+  unverifiedPreview,
   mountWith,
   pickHousehold,
   settle,
@@ -63,10 +64,15 @@ async function typeInto(el: PanelEl, name: string, value: string, index = 0) {
 }
 
 async function chooseDuration(el: PanelEl, value: string) {
-  const group = rootOf(el).querySelector(".duration-choice") as HTMLElement;
-  group.dispatchEvent(new CustomEvent("hpu-change", { detail: { value }, bubbles: true }));
+  const radio = rootOf(el).querySelector(`.duration-choice input[value="${value}"]`) as HTMLInputElement;
+  expect(radio, value).not.toBeNull();
+  radio.checked = true;
+  radio.dispatchEvent(new Event("change", { bubbles: true }));
   await flush(el);
 }
+
+const checkedDuration = (el: PanelEl) =>
+  (rootOf(el).querySelector(".duration-choice input:checked") as HTMLInputElement | null)?.value;
 
 const ofType = (fake: ReturnType<typeof createFake>, type: string) => fake.ofType(type);
 
@@ -202,33 +208,60 @@ describe("first run on a pending household (admin)", () => {
     expect(ofType(fake, "ready_home/wizard/apply")).toEqual([]);
   });
 
-  it("offers the four presets (in days) and a custom number of days from 1 to 365", async () => {
+  it("offers four presets in hours and days and a custom number of days from 1 to 365", async () => {
     const fake = createFake({ households: [PENDING] });
     const el = await mountWith(fake.hass);
     await click(el, ".wizard-continue");
     await click(el, ".wizard-next");
-    const group = rootOf(el).querySelector(".duration-choice") as HTMLElement & {
-      options: { value: string; label: string }[];
-      value: string;
-    };
-    expect(group.options.map((o) => o.value)).toEqual(["72", "168", "336", "720", "custom"]);
-    expect(group.value).toBe("72");
-    // The 72 hour note comes from the server texts.
-    expect(text(el)).toContain("72 hours is the official Dutch and EU minimum; longer is optional.");
+    const radios = Array.from(rootOf(el).querySelectorAll<HTMLInputElement>(".duration-choice input"));
+    expect(radios.map((r) => r.value)).toEqual(["72", "168", "336", "720", "custom"]);
+    expect(checkedDuration(el)).toBe("72");
+    expect(
+      Array.from(rootOf(el).querySelectorAll(".duration-choice .radio-label")).map((l) => l.textContent),
+    ).toEqual(["72 hours (3 days)", "1 week (168 hours)", "2 weeks (336 hours)", "1 month (720 hours)", "Custom"]);
+    // The question is asked once: the step title.
+    expect(text(el).split("How long do you want to be prepared for?")).toHaveLength(2);
+    // Badge and note sit under the 72 hour option only.
+    const options = Array.from(rootOf(el).querySelectorAll(".duration-option"));
+    expect(options[0]!.querySelector("hpu-badge")!.textContent).toContain("Official minimum");
+    expect(options[0]!.textContent).toContain("Minimum recommended by the Dutch government and the EU.");
+    for (const other of options.slice(1)) {
+      expect(other.querySelector("hpu-badge")).toBeNull();
+      expect(other.querySelector(".option-note")).toBeNull();
+    }
     await chooseDuration(el, "custom");
-    expect(group.options.map((o) => o.label)).toEqual(["3 days", "1 week", "2 weeks", "1 month", "Custom"]);
     // The label and hint do not advertise the maximum; only the error does.
     const field = rootOf(el).querySelector('hpu-input[name="custom_duration"]')!;
     expect(field.getAttribute("label")).toBe("Number of days");
     expect(field.getAttribute("hint") ?? "").not.toContain("365");
+    expect(rootOf(el).querySelector(".custom-hours")).toBeNull();
     for (const bad of ["0", "366", "", "2.5", "x"]) {
       await typeInto(el, "custom_duration", bad);
       await click(el, ".wizard-next");
       expect(text(el)).toContain("Choose a number of days between 1 and 365.");
+      expect(rootOf(el).querySelector(".custom-hours")).toBeNull();
     }
+    await typeInto(el, "custom_duration", "2");
+    expect(rootOf(el).querySelector(".custom-hours")!.textContent).toContain("= 48 hours");
     await typeInto(el, "custom_duration", "1");
     await click(el, ".wizard-next");
     expect(text(el)).toContain("Step 3 of 5");
+  });
+
+  it("shows no badge and neutral wording for a country whose guidance is not verified", async () => {
+    const fake = createFake({ households: [PENDING], wizard: { preview: unverifiedPreview() } });
+    const el = await mountWith(fake.hass);
+    await click(el, ".wizard-continue");
+    await click(el, ".wizard-next");
+    const first = rootOf(el).querySelector(".duration-option")!;
+    expect(first.querySelector("hpu-badge")).toBeNull();
+    expect(first.textContent).toContain("A common minimum is 72 hours.");
+    expect(text(el)).not.toContain("Official");
+    expect(text(el)).not.toContain("Dutch government");
+    await click(el, ".wizard-next");
+    await click(el, ".wizard-next");
+    expect(rootOf(el).querySelector("hpu-badge")).toBeNull();
+    expect(text(el)).not.toContain("Official minimum");
   });
 
   it("sends a custom number of days as hours", async () => {
@@ -271,15 +304,32 @@ describe("first run on a pending household (admin)", () => {
     const el = await mountWith(fake.hass);
     await toItems(el);
     const badge = (id: string) =>
-      rootOf(el).querySelector(`[data-row="${id}"] hpu-badge`)!.textContent!.trim();
-    expect(badge("water_food/drinking_water")).toBe("Official advice");
-    expect(badge("water_food/food_ready_to_eat")).toBe("Our suggestion");
-    expect(badge("go_bag/emergency_cash")).toBe("Official advice");
+      rootOf(el).querySelector(`[data-row="${id}"] hpu-badge`)?.textContent?.trim() ?? null;
+    // Only rows with an official quantity carry the badge; nothing says "Our suggestion".
+    expect(badge("water_food/drinking_water")).toBe("Official minimum");
+    expect(badge("water_food/food_ready_to_eat")).toBeNull();
+    expect(badge("go_bag/emergency_cash")).toBe("Official minimum");
+    expect(text(el)).not.toContain("Our suggestion");
+    // Sources and notes live in a collapsed detail with a real toggle button.
     const water = rootOf(el).querySelector('[data-row="water_food/drinking_water"]')!;
-    expect(water.textContent).toContain("Includes cooking and hygiene.");
-    expect(water.textContent).toContain("Rijksoverheid");
-    expect(rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"]')!.textContent).toContain(
-      "Our own suggestion",
+    const toggle = water.querySelector<HTMLButtonElement>("button.detail-toggle")!;
+    const detail = water.querySelector<HTMLElement>(".row-detail")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(detail.hidden).toBe(true);
+    expect(toggle.getAttribute("aria-controls")).toBe(detail.id);
+    toggle.click();
+    await flush(el);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(detail.hidden).toBe(false);
+    expect(detail.textContent).toContain("Includes cooking and hygiene.");
+    expect(detail.textContent).toContain("Listed by:");
+    expect(detail.textContent).toContain("Rijksoverheid");
+    expect(detail.textContent).toContain("Minimum recommended by the Dutch government and the EU.");
+    const food = rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-detail')!;
+    expect(food.textContent).toContain("Our addition, not on public lists.");
+    expect(food.textContent).toContain("Quantity is an estimate, adjust as needed.");
+    expect(rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-qty')!.textContent).toBe(
+      "17 packs",
     );
     expect(rootOf(el).querySelector('[data-row="go_bag/emergency_cash"] .row-qty')!.textContent).toBe(
       "EUR 170",
@@ -300,7 +350,10 @@ describe("first run on a pending household (admin)", () => {
     expect(text(el)).toContain("Welkom bij je nieuwe huishouden");
     await toItems(el);
     expect(rootOf(el).querySelector('[data-row="water_food/drinking_water"] hpu-badge')!.textContent).toContain(
-      "Officieel advies",
+      "Officieel minimum",
+    );
+    expect(rootOf(el).querySelector('[data-row="water_food/food_ready_to_eat"] .row-qty')!.textContent).toBe(
+      "17 pakken",
     );
     await click(el, ".wizard-next");
     expect(text(el)).toContain("Algemeen advies, geen medisch advies.");
@@ -317,7 +370,61 @@ describe("first run on a pending household (admin)", () => {
     const seniors = rootOf(el).querySelector('hpu-input[name="count_seniors"]') as HTMLElement & { value: string };
     expect(seniors.value).toBe("1");
     await click(el, ".wizard-next");
-    expect((rootOf(el).querySelector(".duration-choice") as HTMLElement & { value: string }).value).toBe("336");
+    expect(checkedDuration(el)).toBe("336");
+  });
+
+  it("has no big heading, a small household label, and no filler lines", async () => {
+    const fake = createFake({ households: [PENDING] });
+    const el = await mountWith(fake.hass);
+    const root = rootOf(el);
+    expect(root.querySelector("hpu-section")).toBeNull();
+    expect(root.querySelector("h1, h2")).toBeNull();
+    expect(root.querySelector(".household-label")!.textContent).toBe("Home");
+    expect(root.querySelector(".wizard-inline")!.getAttribute("aria-label")).toBe("Set up your household");
+    expect(text(el)).not.toContain("Set up your household");
+    // The skip explanation is a small muted line after the buttons.
+    const note = root.querySelector(".skip-hint")!;
+    expect(note.textContent).toContain("The wizard will not come back.");
+    expect(note.classList.contains("field-hint")).toBe(true);
+    const actions = root.querySelector(".inline-actions")!;
+    expect(actions.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(actions.textContent).not.toContain("will not come back");
+    await click(el, ".wizard-continue");
+    expect(text(el)).not.toContain("Number of people per age group.");
+    expect(root.querySelector(".skip-hint")).toBeNull();
+  });
+
+  it("has no 'No pets added.' text and a destructive Remove button", async () => {
+    const fake = createFake({ households: [PENDING] });
+    const el = await mountWith(fake.hass);
+    await click(el, ".wizard-continue");
+    await click(el, ".wizard-next");
+    await click(el, ".wizard-next");
+    expect(text(el)).not.toContain("No pets added.");
+    await click(el, ".pet-add");
+    expect(rootOf(el).querySelector(".pet-remove")!.getAttribute("tone")).toBe("danger");
+  });
+
+  it("writes unit plurals correctly in English and Dutch", async () => {
+    const preview = JSON.parse(JSON.stringify(PREVIEW));
+    const rows = preview.templates[0].items;
+    rows[0].unit = "piece";
+    rows[0].desired_quantity = 1;
+    rows[1].unit = "piece";
+    rows[1].desired_quantity = 2;
+    const qtys = async (lang: string) => {
+      const fake = createFake({ households: [PENDING], wizard: { preview } });
+      (fake.hass as unknown as { language: string }).language = lang;
+      (fake.hass as unknown as { locale: { language: string } }).locale = { language: lang };
+      const el = await mountWith(fake.hass);
+      await toItems(el);
+      const q = (id: string) => rootOf(el).querySelector(`[data-row="${id}"] .row-qty`)!.textContent;
+      const out = [q("water_food/drinking_water"), q("water_food/food_ready_to_eat")];
+      el.remove();
+      return out;
+    };
+    expect(await qtys("en")).toEqual(["1 piece", "2 pieces"]);
+    expect(await qtys("nl")).toEqual(["1 stuk", "2 stuks"]);
   });
 
   it("closing the panel mid-wizard saves nothing and the wizard shows again", async () => {
@@ -733,7 +840,7 @@ describe("Add from template (item-only dialog on a household that is set up)", (
     expect(text(el)).toContain("Minimum set");
     // Grouped by template with the basis badge, hint and a quantity per row.
     const row = rootOf(el).querySelector('[data-row="water_food/drinking_water"]')!;
-    expect(row.querySelector("hpu-badge")!.textContent).toContain("Official advice");
+    expect(row.querySelector("hpu-badge")!.textContent).toContain("Official minimum");
     expect(row.textContent).toContain("Includes cooking and hygiene.");
     expect(row.querySelector(".row-qty")!.textContent).toBe("12 bottle");
     // The preview was asked with the saved settings, once, without any extra step.

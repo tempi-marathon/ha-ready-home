@@ -1125,6 +1125,7 @@ export class ReadyHomePanel extends LitElement {
       html`<ready-home-wizard
         .hass=${this.hass}
         .configEntryId=${this._activeId}
+        .householdName=${this._households.find((h) => h.config_entry_id === this._activeId)?.name ?? ""}
         mode="first"
         @wizard-done=${this._onWizardDone}
       ></ready-home-wizard>`,
