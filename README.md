@@ -16,7 +16,7 @@ Track household emergency supplies, measure readiness against water and calorie 
 ## Features
 
 - **Several households** — Add Ready Home more than once (home, cabin, parents' house). Each household is separate: its own inventory, targets, pets, sensors and country. One sidebar panel with a **Household** picker, remembered per user
-- **Setup wizard** — A new household opens with a short wizard in the panel that suggests a minimum set of supplies scaled to the people, days and pets. Items are marked **Official advice** or **Our suggestion**; you can ignore items you never want suggested
+- **Setup wizard** — A new household opens with a short wizard in the panel that suggests a minimum set of supplies scaled to the people, days and pets. Each item has a short note on where it comes from. Quantities that come from official guidance are marked **Official minimum** (for the Netherlands and EU countries); everything else is an estimate you can change later. You can ignore items you never want suggested
 - **Inventory** — Items with quantity, desired quantity, expiry, priority, location, and category
 - **Readiness** — Water (liters) and food (calories) on-hand vs per-person targets over a configurable duration (default 72 hours). Optionally add **pets**: their water joins the water target and their food is a separate target in grams
 - **Category completeness** — Checklist scoring for non–food/water categories; kit templates (first aid, go bag, tools, water and food, hygiene and warmth, baby care, pet care) seed checklist items

@@ -393,7 +393,7 @@ def test_first_run_without_pets_leaves_pet_categories_alone() -> None:
 
 
 def test_preview_payload_rows_carry_basis_sources_and_hint() -> None:
-    payload = preview_payload(plan_for(answers(2, babies=1, pets=[DOG])))
+    payload = preview_payload(plan_for(answers(2, babies=1, pets=[DOG]), country="NL"))
     assert set(payload["targets"]) == {"water_liters", "food_kcal", "pet_food_g"}
     assert payload["cash"] == {"amount": 170, "currency": "EUR"}
     assert payload["default_duration_hours"] == 72
@@ -558,8 +558,8 @@ def test_long_durations_up_to_a_year_scale_and_load() -> None:
 # --- country guidance --------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("country", ["NL", "DE", "AT", "ES", None])
-def test_verified_countries_keep_official_rows(country: str | None) -> None:
+@pytest.mark.parametrize("country", ["NL", "DE", "AT", "ES"])
+def test_verified_countries_keep_official_rows(country: str) -> None:
     payload = preview_payload(plan_for(answers(2), country=country))
     assert payload["guidance"]["verified"] is True
     rows = {r["key"]: r for t in payload["templates"] for r in t["items"]}
@@ -570,6 +570,13 @@ def test_verified_countries_keep_official_rows(country: str | None) -> None:
     assert "duration_min_verified" in payload["texts"]
     assert "detail_official" in payload["texts"]
     assert "duration_min_common" not in payload["texts"]
+
+
+def test_missing_country_reads_as_other_without_official_rows() -> None:
+    payload = preview_payload(plan_for(answers(2), country=None))
+    assert payload["guidance"] == {"verified": False, "country": "OTHER"}
+    rows = {r["key"]: r for t in payload["templates"] for r in t["items"]}
+    assert not any(r["basis"] == "official" for r in rows.values())
 
 
 @pytest.mark.parametrize("country", ["CH", "GB", "US", "CA", "AU", "OTHER"])

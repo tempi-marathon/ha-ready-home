@@ -67,9 +67,9 @@ def _store_file(hass_storage: dict[str, Any], name: str) -> None:
 def test_migration_adds_only_country_to_v0_4_1_options(fixture: str) -> None:
     raw = _load(fixture)
     assert (raw["version"], raw["minor_version"]) == (1, 1)
-    options, changed = migrate_entry_options(1, 1, copy.deepcopy(raw["options"]))
+    options, changed = migrate_entry_options(1, 1, copy.deepcopy(raw["options"]), "BE")
     assert changed is True
-    assert options == {**raw["options"], "country": "NL"}
+    assert options == {**raw["options"], "country": "BE"}
     assert "setup_pending" not in options
     # Every v0.4.1 key keeps exactly its value.
     assert all(options[k] == v for k, v in raw["options"].items())
@@ -77,6 +77,7 @@ def test_migration_adds_only_country_to_v0_4_1_options(fixture: str) -> None:
 
 @pytest.mark.parametrize("fixture", ["entry.json", "entry_legacy.json"])
 async def test_real_migration_keeps_everything(hass: HomeAssistant, fixture: str) -> None:
+    hass.config.country = "BE"
     raw = _load(fixture)
     entry = _entry_from_fixture(fixture)
     entry.add_to_hass(hass)
@@ -84,7 +85,7 @@ async def test_real_migration_keeps_everything(hass: HomeAssistant, fixture: str
     assert await async_migrate_entry(hass, entry) is True
 
     assert (entry.version, entry.minor_version) == (1, 2)
-    assert dict(entry.options) == {**raw["options"], "country": "NL"}
+    assert dict(entry.options) == {**raw["options"], "country": "BE"}
     assert dict(entry.data) == raw["data"]
     assert entry.title == raw["title"]
     assert entry.unique_id == raw["unique_id"] == DOMAIN
@@ -102,6 +103,7 @@ async def test_full_upgrade_of_the_main_install(
     hass: HomeAssistant, hass_storage: dict[str, Any], store_fixture: str
 ) -> None:
     """Start the integration with a v0.4.1 entry and store: nothing may change."""
+    hass.config.country = "BE"
     raw_entry = _load("entry.json")
     raw_store = _load(store_fixture)
     _store_file(hass_storage, store_fixture)
@@ -113,12 +115,12 @@ async def test_full_upgrade_of_the_main_install(
 
     assert entry.state is ConfigEntryState.LOADED
     assert (entry.version, entry.minor_version) == (1, 2)
-    assert dict(entry.options) == {**raw_entry["options"], "country": "NL"}
+    assert dict(entry.options) == {**raw_entry["options"], "country": "BE"}
     assert dict(entry.data) == raw_entry["data"]
     assert entry.unique_id == DOMAIN
 
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    assert coordinator.settings.country == "NL"
+    assert coordinator.settings.country == "BE"
     assert coordinator.settings.setup_pending is False
 
     # Items: same ids, names and quantities; the legacy 'resource' item survives.
@@ -197,6 +199,7 @@ async def test_legacy_shaped_entry_still_loads(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
     """Options from before age categories and pets, and data without a name."""
+    hass.config.country = "BE"
     raw = _load("entry_legacy.json")
     entry = _entry_from_fixture("entry_legacy.json")
     entry.add_to_hass(hass)
@@ -205,7 +208,7 @@ async def test_legacy_shaped_entry_still_loads(
     await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.LOADED
-    assert entry.options["country"] == "NL"
+    assert entry.options["country"] == "BE"
     assert entry.options["number_of_people"] == raw["options"]["number_of_people"]
     assert "count_adults" not in entry.options, "no age categories invented"
     assert "pets" not in entry.options
@@ -218,6 +221,7 @@ async def test_migration_failure_leaves_the_entry_loadable(
     hass_storage: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    hass.config.country = "BE"
     raw = _load("entry.json")
     entry = _entry_from_fixture("entry.json")
     entry.add_to_hass(hass)
@@ -233,7 +237,14 @@ async def test_migration_failure_leaves_the_entry_loadable(
     assert entry.state is ConfigEntryState.LOADED
     assert (entry.version, entry.minor_version) == (1, 1)
     assert dict(entry.options) == raw["options"]
-    assert hass.data[DOMAIN][entry.entry_id].settings.country == "NL"
+    # Never labelled Dutch (or Belgian) by guess: reads as Other until the retry works.
+    assert hass.data[DOMAIN][entry.entry_id].settings.country == "OTHER"
+
+    # The next start retries and now uses Home Assistant's country.
+    monkeypatch.undo()
+    assert await async_migrate_entry(hass, entry) is True
+    assert (entry.version, entry.minor_version) == (1, 2)
+    assert dict(entry.options) == {**raw["options"], "country": "BE"}
 
 
 async def test_future_major_version_is_refused(hass: HomeAssistant) -> None:

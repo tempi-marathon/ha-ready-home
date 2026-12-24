@@ -23,7 +23,7 @@ from .const import (
     conf_count,
     conf_water,
 )
-from .countries import DEFAULT_MIGRATED, normalize_country
+from .countries import OTHER, normalize_country
 
 
 class InventoryUnit(StrEnum):
@@ -415,7 +415,7 @@ class ReadinessSettings:
     pets: tuple[PetTarget, ...] = ()
     pet_food_categories: tuple[str, ...] = ()
     # Absent in options (installs that predate countries) reads as the migrated default.
-    country: str = DEFAULT_MIGRATED
+    country: str = OTHER
     # Only ever present (true) on households waiting for the panel wizard.
     setup_pending: bool = False
 

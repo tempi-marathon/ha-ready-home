@@ -25,10 +25,6 @@ COUNTRIES: Final[tuple[str, ...]] = (*EU_COUNTRIES, *EXTRA_COUNTRIES, OTHER)
 # Everywhere else the panel shows neutral wording and no "official" label.
 GUIDANCE_VERIFIED_COUNTRIES: Final[frozenset[str]] = frozenset(EU_COUNTRIES)
 
-# Households that existed before countries were introduced are treated as Dutch.
-DEFAULT_MIGRATED: Final = "NL"
-
-
 def is_supported_country(code: object) -> bool:
     """True when ``code`` is exactly one of the listed codes."""
     return isinstance(code, str) and code in COUNTRIES
@@ -46,15 +42,17 @@ def default_country(ha_country: str | None) -> str:
 
 
 def normalize_country(value: object) -> str:
-    """Read a stored country: absent means ``DEFAULT_MIGRATED``, unknown ``OTHER``."""
-    if value is None:
-        return DEFAULT_MIGRATED
+    """Read a stored country: absent or unknown means ``OTHER``.
+
+    A household without a stored country (its migration could not be saved yet) reads
+    the same as the migration's fallback: neutral wording, no "official" label.
+    """
     return default_country(value if isinstance(value, str) else None)
 
 
 def is_guidance_verified(code: object) -> bool:
     """True when the official minimum guidance is verified for this country code.
 
-    ``None`` (no country stored) reads as ``DEFAULT_MIGRATED``, like a legacy household.
+    ``None`` (no country stored) reads as ``OTHER``, which is not verified.
     """
     return normalize_country(code) in GUIDANCE_VERIFIED_COUNTRIES
