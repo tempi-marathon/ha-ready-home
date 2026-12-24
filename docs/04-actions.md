@@ -209,6 +209,22 @@ Three commands serve the panel's setup wizard. All take an optional `config_entr
 
 **`ready_home/wizard/complete`** (admin or automation). Marks a pending household as set up without creating anything (Skip). Repeating it is harmless. Out: `{ setup_pending: false }`.
 
+## Notifications (websocket)
+
+The panel's notification centre uses four websocket commands. They are new and only add to what exists; nothing else changed. **Any logged-in user** may use all four: read and dismissed state belongs to the person asking, so you can only change your own, and it is kept on the server, so it follows you to your other devices.
+
+`config_entry_id` is optional on all four. Leave it out for every household plus the system notifications; give it for one household plus the system notifications. Unlike the other commands, leaving it out with several households is **not** an error. A household that does not exist (or is not loaded) answers `unknown_household`.
+
+**`ready_home/notifications/list`**. In: optional `config_entry_id`, optional `include_dismissed` (default `false`). Out: `{ notifications, unread_count, supported_action_kinds }`. Each notification has `id`, `type`, `kind` (`condition` or `one_shot`), `source`, `severity` (`info`, `warning` or `critical`), `config_entry_id` and `household` (both `null` for system notifications), `created_at`, `updated_at`, `rev`, `params` (for example `count` and a few `item_ids`), `actions`, `texts` (only for `whats_new` and `migration_note`: `{ title: { en, nl }, body: { en: [...], nl: [...] }, link }`, otherwise `null`), and `read` and `dismissed` for the caller. Sorted by severity (critical, warning, info), then newest first. `unread_count` counts what is neither read nor dismissed. Dismissed notifications are left out unless `include_dismissed` is set.
+
+**`ready_home/notifications/subscribe`**. In: optional `config_entry_id`. Sends the same object as `list` now and again after every change that affects the caller: a notification appears, is raised again, clears or expires, the caller reads or dismisses one on any device, or a household is removed. Several changes at once give one message. Unsubscribe the usual way.
+
+**`ready_home/notifications/mark_read`**. In: exactly one of `ids` (a list) or `all: true` (everything `list` would show for the same `config_entry_id`), plus optional `config_entry_id`. Out: `{ unread_count }`. Giving both or neither is `invalid_format`.
+
+**`ready_home/notifications/dismiss`**. In: `ids`, optional `config_entry_id` (only used to work out `unread_count`). Dismissing also marks read. Out: `{ unread_count }`.
+
+An id that does not exist is `not_found` and **nothing** is changed, even for the ids that do exist. A notification that is raised again becomes unread (and undismissed) for everybody. An older panel that does not know these commands is unaffected, and the new panel treats `unknown_command` as "not supported" and hides the bell.
+
 ## Settings (websocket)
 
 The panel reads the household's settings with the `ready_home/settings` websocket command (`config_entry_id` is optional with one household and required with several); the same object is the `settings` part of every `ready_home/subscribe` snapshot. Besides the readiness targets and lists it carries `country`: the household's country code from the supported list (two-letter ISO code, or `OTHER`). Households that existed before countries got their country from Home Assistant's own country setting when they were upgraded (`OTHER` when it is unknown); a household with no stored country reports `OTHER`. It also carries `config_entry_id`, `household_name` and `setup_pending` (always `false` for households created before this release). The fields are additive; older panels ignore them. `ready_home/households/list` reports `setup_pending` per household too.

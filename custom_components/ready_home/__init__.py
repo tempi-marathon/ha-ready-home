@@ -195,6 +195,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if migrated is not None:
         hass.config_entries.async_update_entry(entry, options=migrated)
 
+    # One "What's new" notification per release line, for existing installs only.
+    from .whats_new import async_announce_whats_new
+
+    await async_announce_whats_new(hass)
+
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     _async_notify_households_changed(hass)
     return True

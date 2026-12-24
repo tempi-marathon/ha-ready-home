@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.ready_home.const import (
     NOTIFICATION_HUB_KEY,
+    NOTIFICATION_MAX_ITEM_IDS,
     NOTIFICATION_MAX_ONE_SHOTS,
     NOTIFICATION_MAX_STATE_PER_USER,
     NOTIFICATION_STORAGE_KEY,
@@ -94,7 +95,7 @@ async def test_the_file_has_the_documented_key_and_version(
     saved = hass_storage[NOTIFICATION_STORAGE_KEY]
     assert saved["version"] == 1
     assert set(saved["data"]) == {"notifications", "user_state", "meta"}
-    assert set(saved["data"]["meta"]) == {"announced_line", "first_seen"}
+    assert set(saved["data"]["meta"]) == {"announced_line", "first_seen", "one_shot_keys"}
     entry = saved["data"]["notifications"]["e1:stock_expired"]
     assert entry["rev"] == 1
     assert entry["raised_count"] == 2
@@ -404,9 +405,9 @@ async def test_the_one_shot_cap_evicts_expired_first_then_read_then_oldest_never
     assert "e1:stock_expired" in ids
 
     # An expired one is picked before anything else.
-    store._notifications["sys:whats_new:k30"].expires_at = (NOW - timedelta(days=1)).isoformat()
+    store._notifications["sys:whats_new:k10"].expires_at = (NOW - timedelta(days=1)).isoformat()
     store.add_one_shot(_one_shot("new2", at=NOW + timedelta(hours=3)), NOW)
-    assert "sys:whats_new:k30" not in {n.id for n in store.notifications}
+    assert "sys:whats_new:k10" not in {n.id for n in store.notifications}
     ones = [n for n in store.notifications if n.kind == "one_shot"]
     assert len(ones) == NOTIFICATION_MAX_ONE_SHOTS
 
@@ -433,7 +434,7 @@ async def test_params_are_capped(hass: HomeAssistant) -> None:
         }
     )
     assert len(note.params["text"]) == 200
-    assert len(note.params["item_ids"]) == 20
+    assert len(note.params["item_ids"]) == NOTIFICATION_MAX_ITEM_IDS
 
 
 # -- households -----------------------------------------------------------------------
@@ -535,3 +536,102 @@ async def test_removal_of_a_household_without_notifications_writes_nothing(
 ) -> None:
     await async_remove_household_notifications(hass, "nobody")
     assert NOTIFICATION_STORAGE_KEY not in hass_storage
+
+
+# -- size (SC-010) ---------------------------------------------------------------------------
+
+SIZE_LIMIT_BYTES = 100 * 1024
+
+
+def _worst_case_store(hass: HomeAssistant) -> NotificationStore:
+    """The spec's worst case, at the limits: 10 households, 50 one-shots, 5 users.
+
+    Every household has all four condition notifications with the maximum item ids (real 32 hex
+    character ids, real ULID-sized household ids); the one-shot slots are full with real
+    what's-new-sized notifications (link action included); five users with 32 character
+    ids have read AND dismissed state for every live notification.
+    """
+    from uuid import uuid4
+
+    from custom_components.ready_home.whats_new import build_whats_new, read_whats_new
+
+    store = NotificationStore(hass)
+    store._loaded = True  # no file to read: this is about what we write
+    texts = read_whats_new().entries["0.6"]
+    for _ in range(10):
+        entry_id = "01" + uuid4().hex[:24].upper()  # 26 characters, like a ULID
+        conditions = {
+            t: Condition(
+                type=t,
+                source="stock",
+                severity="warning",
+                count=20,
+                params={
+                    "count": 20,
+                    "item_ids": [uuid4().hex for _ in range(NOTIFICATION_MAX_ITEM_IDS)],
+                },
+                actions=(
+                    {
+                        "id": "show",
+                        "kind": "open_inventory",
+                        "status": "expired",
+                        "label_key": "notifications.action.show_items",
+                    },
+                ),
+            )
+            for t in ("stock_expired", "stock_expiring", "stock_low")
+        }
+        conditions["stock_expiring"].params["urgent_count"] = 5
+        conditions["readiness_low"] = Condition(
+            type="readiness_low",
+            source="readiness",
+            severity="warning",
+            count=1,
+            params={"tone": "bad", "supply_hours": 12.5, "duration_hours": 72.0},
+            actions=(
+                {
+                    "id": "why",
+                    "kind": "open_dialog",
+                    "dialog": "readiness",
+                    "label_key": "notifications.action.show_readiness",
+                },
+            ),
+        )
+        store.reconcile_household(entry_id, conditions, NOW)
+    for n in range(NOTIFICATION_MAX_ONE_SHOTS):
+        note = build_whats_new(f"0.{n}", "0.6.0-beta.2", texts, NOW)
+        assert store.add_one_shot(note, NOW)
+    assert len(store.notifications) == 10 * 4 + NOTIFICATION_MAX_ONE_SHOTS
+    for _ in range(5):
+        user = uuid4().hex
+        everything = [n.id for n in store.notifications]
+        store.mark_read(user, everything)
+        store.dismiss(user, everything[::2])
+    return store
+
+
+async def test_the_worst_case_store_stays_under_100_kb(hass: HomeAssistant) -> None:
+    """SC-010: the notification file never grows past 100 KB, even at every limit."""
+    from homeassistant.helpers.json import json_bytes, prepare_save_json
+
+    store = _worst_case_store(hass)
+    data = store._data_to_save()
+
+    # Every limit is really at its maximum in this fixture.
+    assert len(data["notifications"]) == 40 + NOTIFICATION_MAX_ONE_SHOTS
+    assert len(data["user_state"]) == 5
+    assert all(len(v) == 40 + NOTIFICATION_MAX_ONE_SHOTS for v in data["user_state"].values())
+
+    # Exactly what Home Assistant puts on disk for this store (its own serialiser,
+    # envelope included), and for comparison the compact form.
+    envelope = {
+        "version": NOTIFICATION_STORAGE_VERSION,
+        "minor_version": 1,
+        "key": NOTIFICATION_STORAGE_KEY,
+        "data": data,
+    }
+    _mode, on_disk = prepare_save_json(envelope)
+    written = len(on_disk)
+    compact = len(json_bytes(data))
+    print(f"worst-case notification store: {written} bytes on disk, {compact} compact")
+    assert written < SIZE_LIMIT_BYTES

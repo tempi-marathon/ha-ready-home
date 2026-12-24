@@ -112,13 +112,17 @@ async def test_an_upgraded_install_starts_with_no_notification_file_and_raises_e
     }
     # Readiness waits for the 7-day grace period after the upgrade.
     assert "readiness_low" not in notes
+    # The three conditions, plus the one-off "What's new" (covered in test_whats_new.py).
     assert sorted(e.data["type"] for e in events) == [
         "stock_expired",
         "stock_expiring",
         "stock_low",
+        "whats_new",
     ]
     assert all(e.data["rev"] == 1 for e in events)
-    assert all(e.data["household"] == "Ready Home" for e in events)
+    assert all(
+        e.data["household"] == "Ready Home" for e in events if e.data["type"] != "whats_new"
+    )
 
     # Another refresh and a full restart add nothing.
     coordinator = hass.data[DOMAIN][entry.entry_id]
@@ -128,7 +132,7 @@ async def test_an_upgraded_install_starts_with_no_notification_file_and_raises_e
     await hass.async_block_till_done()
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert len(events) == 3
+    assert len(events) == 4
     assert {n.type for n in get_hub(hass).for_entry(entry.entry_id)} == set(notes)  # type: ignore[union-attr]
 
 
@@ -288,4 +292,4 @@ async def test_an_install_without_inventory_raises_nothing(
     entry = _entry()
     await _start(hass, entry)
     assert _notes(hass, entry) == {}
-    assert events == []
+    assert [e.data["type"] for e in events] == ["whats_new"]  # an existing install

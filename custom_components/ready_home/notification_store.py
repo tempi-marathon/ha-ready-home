@@ -23,6 +23,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import (
     NOTIFICATION_HUB_KEY,
+    NOTIFICATION_MAX_ONE_SHOT_KEYS,
     NOTIFICATION_MAX_ONE_SHOTS,
     NOTIFICATION_MAX_STATE_PER_USER,
     NOTIFICATION_STORAGE_KEY,
@@ -64,6 +65,8 @@ class NotificationStore:
         self._user_state: dict[str, dict[str, dict[str, Any]]] = {}
         self._first_seen: dict[str, str] = {}
         self._announced_line: str | None = None
+        # Keys of one-shot notifications ever created (so expiry never re-creates one).
+        self._one_shot_keys: list[str] = []
         self._listeners: list[Listener] = []
         self._loaded = False
         self._load_lock = asyncio.Lock()
@@ -111,6 +114,7 @@ class NotificationStore:
             self._user_state = {}
             self._first_seen = {}
             self._announced_line = None
+            self._one_shot_keys = []
 
     def _ingest(self, data: Any) -> None:
         if not isinstance(data, dict):
@@ -146,6 +150,11 @@ class NotificationStore:
         if isinstance(meta, dict):
             line = meta.get("announced_line")
             self._announced_line = line if isinstance(line, str) else None
+            keys = meta.get("one_shot_keys")
+            if isinstance(keys, list):
+                self._one_shot_keys = [k for k in keys if isinstance(k, str)][
+                    -NOTIFICATION_MAX_ONE_SHOT_KEYS:
+                ]
             seen = meta.get("first_seen")
             if isinstance(seen, dict):
                 self._first_seen = {
@@ -222,6 +231,7 @@ class NotificationStore:
             "meta": {
                 "announced_line": self._announced_line,
                 "first_seen": dict(self._first_seen),
+                "one_shot_keys": list(self._one_shot_keys),
             },
         }
 
@@ -243,6 +253,21 @@ class NotificationStore:
     @property
     def announced_line(self) -> str | None:
         return self._announced_line
+
+    def set_announced_line(self, line: str) -> None:
+        """Remember the last announced release line (``major.minor``)."""
+        if self._announced_line != line:
+            self._announced_line = line
+            self._changed()
+
+    def has_one_shot_key(self, key: str) -> bool:
+        return key in self._one_shot_keys
+
+    def remember_one_shot_key(self, key: str) -> None:
+        if key not in self._one_shot_keys:
+            self._one_shot_keys.append(key)
+            del self._one_shot_keys[:-NOTIFICATION_MAX_ONE_SHOT_KEYS]
+            self._changed()
 
     # -- conditions --------------------------------------------------------
 

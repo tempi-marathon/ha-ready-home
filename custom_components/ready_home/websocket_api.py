@@ -36,6 +36,7 @@ from .kit_templates import (
     template_items_dicts,
 )
 from .models import ReadinessAssessment, ReadinessSettings
+from .notification_ws import async_register_notification_websocket
 from .readiness import assess
 from .services import required_barcode
 from .wizard import (
@@ -614,4 +615,5 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_wizard_preview)
     websocket_api.async_register_command(hass, ws_wizard_apply)
     websocket_api.async_register_command(hass, ws_wizard_complete)
+    async_register_notification_websocket(hass)
     hass.data[key] = True

@@ -15,7 +15,7 @@ import pytest
 
 from custom_components.ready_home import notifications as engine
 from custom_components.ready_home.attention import build_buckets
-from custom_components.ready_home.const import NOTIFICATION_GRACE_DAYS
+from custom_components.ready_home.const import NOTIFICATION_GRACE_DAYS, NOTIFICATION_MAX_ITEM_IDS
 from custom_components.ready_home.models import InventoryItem
 from custom_components.ready_home.notifications import (
     ConditionInput,
@@ -80,7 +80,7 @@ def test_item_ids_are_capped_oldest_expiry_first_but_the_count_stays_exact() -> 
     pairs = tuple((f"i{n}", f"2026-01-{(n % 28) + 1:02d}") for n in range(60))
     cond = _one(_input(expired=pairs), "stock_expired")
     assert cond.count == 60
-    assert len(cond.params["item_ids"]) == 20
+    assert len(cond.params["item_ids"]) == NOTIFICATION_MAX_ITEM_IDS
     dates = dict(pairs)
     shown = [dates[i] for i in cond.params["item_ids"]]
     assert shown == sorted(shown)

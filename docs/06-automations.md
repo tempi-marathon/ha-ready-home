@@ -161,6 +161,30 @@ sequence:
 
 The same action accepts `status: expired`, `expiring`, or `ok`.
 
+## Forward Ready Home notifications to your phone
+
+Ready Home's in-app notifications (the bell in the panel) fire one event, `ready_home_notification_created`, when a notification appears or is raised again. This automation sends the warnings to a phone with the Home Assistant app; change `notify.mobile_app_my_phone` to your own phone's notify action.
+
+```yaml
+alias: Forward Ready Home warnings to my phone
+triggers:
+  - trigger: event
+    event_type: ready_home_notification_created
+    event_data:
+      severity: warning
+actions:
+  - action: notify.mobile_app_my_phone
+    data:
+      title: >-
+        Ready Home{% if trigger.event.data.household %} · {{ trigger.event.data.household }}{% endif %}
+      message: "{{ trigger.event.data.type }}: {{ trigger.event.data.count }}"
+```
+
+- `type` is one of `stock_expired`, `stock_expiring`, `stock_low`, `readiness_low` (and `whats_new` or `migration_note` for system notifications, which have no `count`). Swap the `message` for your own wording, for example with a `choose` on `trigger.event.data.type`.
+- Drop the `severity` line to hear about everything, or use `severity: info` for the quieter ones such as low stock.
+- The event only fires when a notification appears or gets worse, so you are not notified every day about the same expired item. See [5. Sensors and events](05-sensors-and-events.md#notification-event) for what makes it fire.
+- The event never contains item names. To list the items in the message, call `ready_home.list_items` in the same automation.
+
 ---
 
 **Previous:** [5. Sensors and events](05-sensors-and-events.md) · **Next:** [7. Readiness math](07-readiness.md)
