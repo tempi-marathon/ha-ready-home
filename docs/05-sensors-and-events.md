@@ -49,7 +49,7 @@ A household that is still set up pending (waiting for the panel's setup wizard) 
 | `expired_count` | Items past expiry |
 | `urgent_count` | Items inside the urgent window |
 | `expiring_count` | Items inside the wider expiring window (excluding urgent) |
-| `low_stock_count` | Items at or below desired quantity |
+| `low_stock_count` | Items below their desired quantity (strictly below: an item at exactly its desired quantity is not low) |
 | `causes` | List of active cause keys, e.g. `["expired","low_stock"]` |
 | `cause` | Short human string, e.g. `"1 expired, 2 low stock"` |
 
@@ -115,6 +115,43 @@ item:   # lean item summary (no notes/barcode)
 **Expired / expiring cleared:** same shape as enter events (`item` + `bucket`).
 
 See [6. Automations](06-automations.md) for examples.
+
+## Notification event
+
+Besides the six item events above, Ready Home fires one more event for its own in-app notifications: `ready_home_notification_created`. Use it to forward a warning to your phone or to flash a light.
+
+In-app notifications are grouped, not per item: each household has at most one for **expired** items, one for items **expiring soon**, one for **low stock** and one for **low readiness**. They clear by themselves when the situation ends.
+
+| What happens | Event fires? |
+|--------------|--------------|
+| A notification appears for the first time | Yes |
+| The same notification is raised again: more items are affected than when it was last raised, or it became more serious (for example expiring stock now includes an urgent item, or readiness went from "below target" to "nothing on hand") | Yes, with a higher `rev` |
+| The situation is unchanged, Home Assistant restarts, items are fixed (fewer affected), or the notification clears | No |
+
+One edge case: if one item is fixed and another becomes affected in the same moment, the count stays the same, so the notification is not raised again.
+
+How serious each notification is:
+
+| Notification | Severity | Appears when |
+|--------------|----------|--------------|
+| Expired items | `warning` | at least one item is past its expiry date |
+| Expiring soon | `warning` when at least one item is inside the urgent window, otherwise `info` | at least one item is inside the urgent or the wider expiring window |
+| Low stock | `info` | at least one item is below its desired quantity, and at least one item in the household has stock (a household where nothing has been stocked yet is not told every item is low) |
+| Low readiness | `info` when the supply is below your target duration, `warning` when it is zero | the household has people set, has stock, and was first seen by this feature at least 7 days ago; see [7. Readiness math](07-readiness.md#the-low-readiness-notification) |
+
+`critical` is a third severity level that is reserved for later features; nothing fires it today. A household that is still being set up (waiting for the setup wizard) has no notifications.
+
+```yaml
+notification_id: "01HXYZ...:stock_expired"
+type: stock_expired       # stock_expired, stock_expiring, stock_low or readiness_low
+severity: warning         # info, warning or critical
+count: 3                  # how many items are affected (stock types)
+config_entry_id: "01HXYZ..."   # the household's id
+household: "Home"         # the household's name
+rev: 1                    # 2, 3, ... each time it is raised again
+```
+
+The event never contains item names, notes or barcodes, and no text: only the type, the count and the household, so it is safe in the recorder. Ready Home does **not** create Home Assistant persistent notifications, services or entities for these notifications; the event is the way to automate on them. The Activity / logbook shows a short line for each one (for example "3 items expired").
 
 ---
 

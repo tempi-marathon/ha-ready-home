@@ -20,6 +20,7 @@ from .const import (
     EVENT_ITEM_EXPIRING_CLEARED,
     EVENT_ITEM_LOW_STOCK,
     EVENT_ITEM_LOW_STOCK_CLEARED,
+    EVENT_NOTIFICATION_CREATED,
 )
 
 
@@ -97,6 +98,28 @@ def async_describe_events(
             ATTR_NAME: name,
         }
 
+    @callback
+    def _describe_notification(event: Event) -> dict[str, Any]:
+        type_ = event.data.get("type")
+        count = event.data.get("count")
+        count = count if isinstance(count, int) else None
+        if type_ == "stock_expired" and count is not None:
+            message = f"{count} {'item' if count == 1 else 'items'} expired"
+        elif type_ == "stock_expiring" and count is not None:
+            message = f"{count} {'item' if count == 1 else 'items'} expiring soon"
+        elif type_ == "stock_low" and count is not None:
+            message = f"{count} {'item' if count == 1 else 'items'} running low"
+        elif type_ == "readiness_low":
+            message = "Readiness is below the target"
+        elif type_ == "whats_new":
+            message = "What's new in Ready Home"
+        else:
+            message = "New notification"
+        return {
+            LOGBOOK_ENTRY_NAME: _source(hass, event),
+            LOGBOOK_ENTRY_MESSAGE: message,
+        }
+
     async_describe_event(DOMAIN, EVENT_ITEM_EXPIRED, _describe_expired)
     async_describe_event(DOMAIN, EVENT_ITEM_EXPIRING, _describe_expiring)
     async_describe_event(DOMAIN, EVENT_ITEM_LOW_STOCK, _describe_low_stock)
@@ -107,3 +130,4 @@ def async_describe_events(
     async_describe_event(
         DOMAIN, EVENT_ITEM_LOW_STOCK_CLEARED, _describe_low_stock_cleared
     )
+    async_describe_event(DOMAIN, EVENT_NOTIFICATION_CREATED, _describe_notification)

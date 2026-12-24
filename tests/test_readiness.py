@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -12,7 +14,7 @@ from custom_components.ready_home.models import (
     InventoryUnit,
     ReadinessSettings,
 )
-from custom_components.ready_home.readiness import assess
+from custom_components.ready_home.readiness import assess, supply_tone
 
 
 def test_empty_assessment_without_people() -> None:
@@ -317,3 +319,32 @@ def test_mixed_household_changes_targets() -> None:
     )
     assert result.food_target == 2200 + 1900
     assert result.water_target == 6.0
+
+
+# -- supply_tone: the Python mirror of readinessTone in frontend/src/readiness_tone.ts --
+
+_TONE_FIXTURE = json.loads(
+    (Path(__file__).parent / "fixtures" / "tone_parity.json").read_text()
+)
+
+
+@pytest.mark.parametrize(
+    "case", _TONE_FIXTURE["cases"], ids=lambda c: f"{c['hours']}-{c['duration_hours']}"
+)
+def test_supply_tone_matches_the_shared_parity_fixture(case: dict) -> None:
+    assert supply_tone(case["hours"], case["duration_hours"]) == case["tone"]
+
+
+def test_supply_tone_has_no_figure_for_nan() -> None:
+    assert supply_tone(float("nan"), 72) == ""
+
+
+def test_supply_tone_edges() -> None:
+    assert supply_tone(0, 72) == "bad"
+    assert supply_tone(0.0001, 72) == "warn"
+    assert supply_tone(72, 72) == "ok"
+
+
+def test_the_assessment_without_people_has_no_tone() -> None:
+    result = assess([], ReadinessSettings(number_of_people=None))
+    assert supply_tone(result.supply_hours, result.duration_hours) == ""

@@ -10,6 +10,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import DOMAIN, PLATFORMS, SIGNAL_HOUSEHOLDS_CHANGED
+from .notification_store import (
+    async_attach_household,
+    async_detach_household,
+    async_remove_household_notifications,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -151,8 +156,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = ReadyHomeCoordinator(hass, store, settings)
     coordinator.entry_id = entry.entry_id
     coordinator.config_entry = entry
-    # Store already loaded; coordinator.async_setup must not load again.
-    await coordinator.async_setup(skip_store_load=True)
+    # The notification hub has its own hass.data key: hass.data[DOMAIN] counts households.
+    coordinator.notifications = await async_attach_household(hass, entry.entry_id)
+    try:
+        # Store already loaded; coordinator.async_setup must not load again.
+        await coordinator.async_setup(skip_store_load=True)
+    except BaseException:
+        await async_detach_household(hass, entry.entry_id)
+        raise
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = coordinator
@@ -175,6 +186,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
         await coordinator.async_shutdown()
         await store.async_flush()
+        await async_detach_household(hass, entry.entry_id)
         _async_notify_households_changed(hass)
         raise
 
@@ -212,6 +224,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await coordinator.async_shutdown()
         # No delayed write may outlive the entry (it could recreate a removed file).
         await coordinator.store.async_flush()
+        await async_detach_household(hass, entry.entry_id)
         if not hass.data[DOMAIN]:
             async_unregister_services(hass)
             async_unregister_panel(hass)
@@ -229,6 +242,12 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await Store(
         hass, STORAGE_VERSION, storage_key_for_entry(entry.entry_id)
     ).async_remove()
+    try:
+        await async_remove_household_notifications(hass, entry.entry_id)
+    except Exception:  # noqa: BLE001 - a notification file problem must not block removal
+        _LOGGER.exception(
+            "Could not remove the notifications of Ready Home entry %s", entry.entry_id
+        )
     # HA drops the entry from its list right after this hook returns.
     _async_notify_households_changed(hass, exclude_entry_id=entry.entry_id)
 

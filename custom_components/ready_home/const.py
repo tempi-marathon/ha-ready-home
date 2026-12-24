@@ -120,6 +120,27 @@ EVENT_ITEM_LOW_STOCK: Final = f"{DOMAIN}_item_low_stock"
 EVENT_ITEM_EXPIRED_CLEARED: Final = f"{DOMAIN}_item_expired_cleared"
 EVENT_ITEM_EXPIRING_CLEARED: Final = f"{DOMAIN}_item_expiring_cleared"
 EVENT_ITEM_LOW_STOCK_CLEARED: Final = f"{DOMAIN}_item_low_stock_cleared"
+# Fired once when an in-app notification is created or raised again.
+EVENT_NOTIFICATION_CREATED: Final = f"{DOMAIN}_notification_created"
+
+# In-app notifications: one new store file for the whole integration. Older versions
+# never read or write it, so a downgrade leaves it on disk, unused.
+NOTIFICATION_STORAGE_KEY: Final = f"{DOMAIN}.notifications"
+NOTIFICATION_STORAGE_VERSION: Final = 1
+# The notification hub lives under its own key. ``hass.data[DOMAIN]`` maps entry id ->
+# coordinator and its length means "number of loaded households".
+NOTIFICATION_HUB_KEY: Final = f"{DOMAIN}_notifications"
+# The only new threshold: no readiness notification within this many days of a
+# household first being seen by the notification engine (e.g. straight after the wizard).
+NOTIFICATION_GRACE_DAYS: Final = 7
+# One-shot notifications (what's new, migration notes) expire after this many days.
+NOTIFICATION_ONE_SHOT_TTL_DAYS: Final = 90
+NOTIFICATION_MAX_ONE_SHOTS: Final = 50
+NOTIFICATION_MAX_ITEM_IDS: Final = 20
+NOTIFICATION_MAX_ACTIONS: Final = 3
+NOTIFICATION_MAX_STATE_PER_USER: Final = 120
+NOTIFICATION_MAX_PARAM_STRING: Final = 200
+NOTIFICATION_MAX_ID_LENGTH: Final = 128
 
 # Import/export payload version
 EXPORT_FORMAT_VERSION: Final = 1
