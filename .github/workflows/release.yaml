@@ -129,6 +129,12 @@ jobs:
           set -euo pipefail
           python3 -I tooling/scripts/release/check_versions.py src "$BASE"
 
+      - name: Check What's new entry
+        run: |
+          set -euo pipefail
+          # Release lines from 0.6 need an English and Dutch entry in whats_new.json.
+          python3 -I tooling/scripts/release/check_whats_new.py src
+
       - name: Stamp manifest version
         env:
           VERSION: ${{ steps.tag.outputs.version }}

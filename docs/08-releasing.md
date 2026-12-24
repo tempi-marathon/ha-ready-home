@@ -23,6 +23,31 @@ version (`0.3.0-beta.4`) into the zip's `manifest.json` only, and changes nothin
 file. A stable release ships exactly what is committed. The workflow refuses to release if the
 three files disagree or do not match the tag's base version.
 
+## What's new entry for every new release line
+
+Every new **major or minor release line** (0.6, 0.7, 1.0, ...) needs a "What's new" entry in
+English and Dutch in `custom_components/ready_home/whats_new.json`. The integration shows it
+once to users when they first run that line. This applies from line 0.6; earlier lines are not
+checked.
+
+- **When:** in a normal PR before the version bump PR for the new line, so the first beta
+  already ships it. Patch releases, and betas or release candidates of a line that already has
+  its entry, need nothing new.
+- **How to write it:** the same plain, human style as the release notes (v0.4.0 is the
+  reference): say what users can do now, in everyday words. No PR numbers, no internal
+  jargon, no list of pull requests.
+- **Shape:** an object in `entries` with `line` (`"0.6"`), `kind` (`"whats_new"`), `title` and
+  `body`. `title` and `body` each need non-empty `en` and `nl`; `body` is a list of short
+  plain-text lines.
+- **Who checks:** the reviewer of the version bump PR confirms the text reads well in both
+  languages. The machine check below only proves that it exists.
+- **The check:** `scripts/release/check_whats_new.py` reads the manifest's `major.minor` (beta
+  and rc suffixes are ignored) and fails when the line has no complete entry. The release
+  workflow runs it right after the version check, also in a dry run, and the normal test
+  suite runs it against the repository (`tests/test_whats_new_line.py`).
+- **If it fails:** add the entry for the manifest's line to `whats_new.json` (both languages,
+  every field non-empty) in a PR, merge it, then run the release again with the new SHA.
+
 ## Cut a release
 
 Always ship a **commit SHA**, never a moving branch.
