@@ -8,6 +8,7 @@ import {
 } from "../household";
 import { html } from "lit";
 import type { ReadyHomePanel } from "../panel";
+import { modalFocusAnchor } from "./modal_focus";
 import { renderSettingsHelp } from "./settings_help";
 
 export function renderHouseholdDialog(host: ReadyHomePanel, which: "water" | "food" | "pet_food") {
@@ -26,6 +27,7 @@ export function renderHouseholdDialog(host: ReadyHomePanel, which: "water" | "fo
       heading=${title}
       @hpu-close=${host._closeHousehold}
     >
+      ${modalFocusAnchor()}
       ${!h
         ? html`<p class="field-hint">${host._t("household.not_configured")}</p>`
         : which === "water"

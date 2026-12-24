@@ -715,6 +715,23 @@ describe("readiness and completeness explanations", () => {
     el.remove();
   });
 
+  it("starts focus on a silent anchor, never on the integration link, in the explain dialogs", async () => {
+    const el = await mountWithCompleteness("en");
+    for (const which of ["readiness", "completeness"]) {
+      press(el.shadowRoot?.querySelector(`[data-stat="${which}"]`));
+      await el.updateComplete;
+      const dialog = el.shadowRoot!.querySelector(`.${which === "readiness" ? "explain" : "completeness"}-dialog`)!;
+      // The library modal focuses `[autofocus]` first; the first one must not be the link.
+      const first = dialog.querySelector("[autofocus]")!;
+      expect(first.classList.contains("modal-focus")).toBe(true);
+      expect(first.getAttribute("tabindex")).toBe("-1");
+      expect(dialog.querySelector("a[autofocus]")).toBeNull();
+      closeModal(dialog, "button");
+      await el.updateComplete;
+    }
+    el.remove();
+  });
+
   it("closes the Readiness explanation with Escape and returns focus to the card", async () => {
     const el = await mountWithCompleteness("en");
     const card = () =>
