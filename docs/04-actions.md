@@ -211,7 +211,7 @@ Three commands serve the panel's setup wizard. All take an optional `config_entr
 
 ## Settings (websocket)
 
-The panel reads the household's settings with the `ready_home/settings` websocket command (`config_entry_id` is optional with one household and required with several); the same object is the `settings` part of every `ready_home/subscribe` snapshot. Besides the readiness targets and lists it carries `country`: the household's country code from the supported list (two-letter ISO code, or `OTHER`). Households that existed before countries report `NL`. It also carries `config_entry_id`, `household_name` and `setup_pending` (always `false` for households created before this release). The fields are additive; older panels ignore them. `ready_home/households/list` reports `setup_pending` per household too.
+The panel reads the household's settings with the `ready_home/settings` websocket command (`config_entry_id` is optional with one household and required with several); the same object is the `settings` part of every `ready_home/subscribe` snapshot. Besides the readiness targets and lists it carries `country`: the household's country code from the supported list (two-letter ISO code, or `OTHER`). Households that existed before countries got their country from Home Assistant's own country setting when they were upgraded (`OTHER` when it is unknown); a household with no stored country reports `OTHER`. It also carries `config_entry_id`, `household_name` and `setup_pending` (always `false` for households created before this release). The fields are additive; older panels ignore them. `ready_home/households/list` reports `setup_pending` per household too.
 
 ---
 

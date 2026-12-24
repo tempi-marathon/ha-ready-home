@@ -15,17 +15,17 @@ Ready Home's built-in kit templates and the setup wizard's suggestions are based
 | S8 | IFAW: emergency plan for your pet | https://www.ifaw.org/nl/journal/voorbereid-op-rampen-noodplan-huisdier |
 | S9 | ready.gov: build a kit (also /pets, /water, /food) | https://www.ready.gov/kit |
 | S11 | European Commission: preparedness | https://commission.europa.eu/topics/preparedness_en |
-| S12 | Swedish Civil Contingencies Agency (MCF): home preparedness | https://www.mcf.se/en/advice-for-individuals/home-preparedness--prepping-for-at-least-a-week/basics-of-home-emergency-preparedness/ |
+| S12 | Swedish Civil Defence and Resilience Agency (MCF, Myndigheten för civilt försvar): home preparedness | https://www.mcf.se/en/advice-for-individuals/home-preparedness--prepping-for-at-least-a-week/basics-of-home-emergency-preparedness/ |
 | S13 | Norwegian Directorate for Civil Protection (DSB): self-preparedness FAQ | https://www.dsb.no/en/Safe-everyday-life/Self-preparedness/Frequently-asked-questions-about-self-preparedness/ |
 
 In the app, an item's details say "Listed by" and name each organisation once, followed by its country code, always in the same order: S1, S2 and S3 appear as "Denk Vooruit / Rijksoverheid (NL)", then Red Cross (NL), IFAW (NL), European Commission (EU), DSB (NO), MCF (SE) and ready.gov (US). For example: "Denk Vooruit / Rijksoverheid (NL), Red Cross (NL), ready.gov (US)". In Dutch the Red Cross and the European Commission are written "Rode Kruis" and "Europese Commissie".
 
 ## Official advice and our suggestions
 
-Every template row has two markers. **Item sources** are the sources above that list the item (no source means the item is ours). The **quantity basis** is one of:
+Internally, every template row has a list of **item sources** (the sources above that list the item; no source means the item is ours) and a **quantity basis**: *official* (a public source states that quantity) or *suggestion* (the quantity is ours). What the app shows is simpler:
 
-- **Official minimum**: a public source states that quantity. Shown as a label in the app, only for households in the Netherlands and the other EU member states, where this guidance has been checked. For other countries no quantity is labelled official.
-- **Our suggestion**: the quantity is ours and you can change it freely (the app calls it an estimate and says you can change it by editing the item).
+- **Official minimum** badge: only on rows with an official quantity (drinking water, emergency cash) and on the 72-hour duration, and only for households in the Netherlands and the other EU member states, where this guidance has been checked. For other countries nothing is labelled official.
+- **Every other item has no marker.** Its detail line says "Listed by" followed by the organisations, or "Our addition, not on public lists.", plus a note that the quantity is an estimate you can change by editing the item. There is no "Our suggestion" label on rows.
 
 Only these quantities are official advice:
 

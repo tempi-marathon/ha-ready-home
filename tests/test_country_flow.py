@@ -63,6 +63,7 @@ async def test_setup_rejects_a_country_outside_the_list(hass: HomeAssistant) -> 
 
 
 async def test_options_profile_edits_the_country(hass: HomeAssistant) -> None:
+    hass.config.country = "NL"
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Home",
@@ -74,7 +75,7 @@ async def test_options_profile_edits_the_country(hass: HomeAssistant) -> None:
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.options["country"] == "NL"  # migrated
+    assert entry.options["country"] == "NL"  # migrated from Home Assistant
 
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     menu = await hass.config_entries.options.async_configure(
@@ -95,7 +96,7 @@ async def test_options_profile_edits_the_country(hass: HomeAssistant) -> None:
 def test_settings_payload_includes_the_country() -> None:
     coordinator = MagicMock()
     coordinator.settings = ReadinessSettings.from_options({"number_of_people": 2})
-    assert _settings_dict(coordinator)["country"] == "NL"
+    assert _settings_dict(coordinator)["country"] == "OTHER"  # none stored
     coordinator.settings = ReadinessSettings.from_options({"country": "US"})
     assert _settings_dict(coordinator)["country"] == "US"
 

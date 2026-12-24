@@ -78,11 +78,15 @@ def _migrate_category_mapping(
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate a config entry to the current version (1.2: adds the country).
 
+    The country comes from Home Assistant's own country setting (``Other`` when it is
+    not set or not in our list), the same way a new household's country is preselected.
+
     The inventory store (version 1) is not touched. A future major version is
     refused. If saving the migration fails the entry is still loaded: the
-    country reads as the default and the migration is retried on the next start.
+    country reads as ``Other`` and the migration is retried on the next start.
     """
     from .config_flow import ReadyHomeConfigFlow
+    from .countries import default_country
     from .helpers import migrate_entry_options
 
     if entry.version > ReadyHomeConfigFlow.VERSION:
@@ -93,7 +97,10 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return True
     try:
         options, _ = migrate_entry_options(
-            entry.version, entry.minor_version, dict(entry.options)
+            entry.version,
+            entry.minor_version,
+            dict(entry.options),
+            default_country(hass.config.country),
         )
         hass.config_entries.async_update_entry(
             entry, options=options, minor_version=ReadyHomeConfigFlow.MINOR_VERSION

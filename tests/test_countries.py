@@ -6,7 +6,6 @@ import pytest
 
 from custom_components.ready_home.countries import (
     COUNTRIES,
-    DEFAULT_MIGRATED,
     GUIDANCE_VERIFIED_COUNTRIES,
     OTHER,
     default_country,
@@ -29,9 +28,8 @@ def test_list_is_eu27_plus_five_plus_other() -> None:
     assert set(COUNTRIES) == EU27 | {"CH", "CA", "AU", "GB", "US", OTHER}
 
 
-def test_migrated_default_is_listed_netherlands() -> None:
-    assert DEFAULT_MIGRATED == "NL"
-    assert DEFAULT_MIGRATED in COUNTRIES
+def test_other_is_listed() -> None:
+    assert OTHER in COUNTRIES
 
 
 @pytest.mark.parametrize(
@@ -54,7 +52,7 @@ def test_default_country(ha_country: str | None, expected: str) -> None:
 
 @pytest.mark.parametrize(
     ("stored", "expected"),
-    [(None, "NL"), ("DE", "DE"), ("OTHER", "OTHER"), ("ZZ", OTHER), (5, OTHER)],
+    [(None, OTHER), ("DE", "DE"), ("OTHER", "OTHER"), ("ZZ", OTHER), (5, OTHER)],
 )
 def test_normalize_country(stored: object, expected: str) -> None:
     assert normalize_country(stored) == expected
@@ -71,7 +69,7 @@ def test_guidance_verified_set_is_the_27_eu_members_including_nl() -> None:
     assert not GUIDANCE_VERIFIED_COUNTRIES & {"CH", "CA", "AU", "GB", "US", OTHER}
 
 
-def test_guidance_verified_reads_missing_country_as_legacy_netherlands() -> None:
-    assert is_guidance_verified(None) is True
+def test_guidance_verified_reads_missing_country_as_other() -> None:
+    assert is_guidance_verified(None) is False
     assert is_guidance_verified("XX") is False
     assert is_guidance_verified(5) is False

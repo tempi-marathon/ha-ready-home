@@ -20,6 +20,7 @@ from .const import (
     VERSION,
     storage_key_for_entry,
 )
+from .countries import OTHER
 
 if TYPE_CHECKING:
     from .coordinator import ReadyHomeCoordinator
@@ -29,20 +30,22 @@ _EPOCH = datetime.min.replace(tzinfo=UTC)
 
 
 def migrate_entry_options(
-    version: int, minor_version: int, options: dict[str, Any]
+    version: int,
+    minor_version: int,
+    options: dict[str, Any],
+    default_country: str = OTHER,
 ) -> tuple[dict[str, Any], bool]:
     """Migrate entry options from minor version 1 to 2 (pure).
 
-    Adds only ``country`` (``NL``, the migrated default) when it is missing and
-    never touches any other key; in particular ``setup_pending`` is not added, so
-    existing households are never sent to the wizard. Returns the options and
-    whether anything changed. Idempotent.
+    Adds only ``country`` (``default_country``, already normalised by the caller from
+    Home Assistant's country) when it is missing; an existing country is never
+    overwritten and no other key is touched. In particular ``setup_pending`` is not
+    added, so existing households are never sent to the wizard. Returns the options
+    and whether anything changed. Idempotent.
     """
-    from .countries import DEFAULT_MIGRATED
-
     updated = dict(options)
     if version == 1 and minor_version < 2 and CONF_COUNTRY not in updated:
-        updated[CONF_COUNTRY] = DEFAULT_MIGRATED
+        updated[CONF_COUNTRY] = default_country
     return updated, updated != options
 
 

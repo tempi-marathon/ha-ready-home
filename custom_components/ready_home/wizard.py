@@ -580,9 +580,9 @@ class WizardPlan:
     rows: tuple[PlanRow, ...]
     default_duration_hours: int = 72
     on_hand: Targets = Targets(0.0, 0.0, 0.0)
-    country: str = "NL"
+    country: str = "OTHER"
     # The official minimum guidance is verified for this country (see countries.py).
-    guidance_verified: bool = True
+    guidance_verified: bool = False
 
     def templates(self) -> list[tuple[KitTemplate, list[PlanRow]]]:
         """Rows grouped by template in template order; templates without rows left out."""
