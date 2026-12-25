@@ -47,6 +47,12 @@ Rationale: users build automations and dashboards on top of these contracts.
 - Backend: Python 3.12+, linted with ruff (line length 100; rules E, F, I, UP, B, SIM).
 - Frontend: TypeScript and Lit, built with Vite into `custom_components/ready_home/dist`; the
   built bundle MUST be committed/shipped consistently with the source it was built from.
+- Panel UI (callouts, dialogs, sheets, buttons, cards, and similar) MUST be built with
+  components from the shared package `@tempi-marathon/ha-panel-ui` by default. If the package
+  lacks something needed, the agent MUST stop and ask the owner before building anything custom.
+  The owner then chooses: (a) add it to the package, or (b) a local fix with a short code comment
+  saying what is missing from the package and why it is local, plus a note in the PR description
+  so it can move into the package later. Silent workarounds are not allowed.
 - Minimum supported Home Assistant version is declared in `hacs.json` (currently 2024.12.0) and
   MUST NOT be raised without a documented reason and release note.
 - Distribution is via HACS and the Home Assistant Marketplace (zip release `ready_home.zip`);
@@ -84,4 +90,4 @@ clarifications. Reviewers MUST verify compliance with these principles on every 
 deviation MUST be recorded and justified in the PR description. `README.md` and `docs/` serve as
 runtime guidance for contributors and users.
 
-**Version**: 1.2.1 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-12-24
+**Version**: 1.3.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-12-25
