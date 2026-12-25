@@ -115,8 +115,14 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
             self._unsub_store()
             self._unsub_store = None
 
-    def _schedule_refresh(self) -> None:
-        """Request a refresh via the config entry when available."""
+    def _request_refresh(self) -> None:
+        """Request a debounced refresh via the config entry when available.
+
+        Not named ``_schedule_refresh``: that is Home Assistant's own hook, called
+        after every refresh to plan the next poll. Overriding it made each refresh
+        request another one, forever. This coordinator has no poll interval; it
+        refreshes after changes (here) and at 00:05 (``_on_daily``).
+        """
         entry = self.config_entry
         if entry is not None and hasattr(entry, "async_create_task"):
             entry.async_create_task(
@@ -130,15 +136,15 @@ class ReadyHomeCoordinator(DataUpdateCoordinator[ReadyHomeData]):
     def update_settings(self, settings: ReadinessSettings) -> None:
         """Replace settings (e.g. after options flow) and request refresh."""
         self.settings = settings
-        self._schedule_refresh()
+        self._request_refresh()
 
     @callback
     def _on_store_changed(self) -> None:
-        self._schedule_refresh()
+        self._request_refresh()
 
     @callback
     def _on_daily(self, _now: datetime) -> None:
-        self._schedule_refresh()
+        self._request_refresh()
 
     async def _async_update_data(self) -> ReadyHomeData:
         # One context per refresh so Activity can chain related state changes
