@@ -146,7 +146,7 @@ notification_id: "01HXYZ...:stock_expired"
 type: stock_expired       # stock_expired, stock_expiring, stock_low, readiness_low,
                           # whats_new or migration_note
 severity: warning         # info, warning or critical
-count: 3                  # how many items are affected (stock types only)
+count: 3                  # how many items are affected (the three stock types only)
 config_entry_id: "01HXYZ..."   # the household's id (null for system notifications)
 household: "Home"         # the household's name (null for system notifications)
 rev: 1                    # 2, 3, ... each time it is raised again
