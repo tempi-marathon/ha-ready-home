@@ -160,29 +160,13 @@ export const panelStyles = css`
       list-style: none;
     }
     .nc-item {
-      --_tone: var(--hpu-info);
       --_tone-text: var(--hpu-info-text);
-      --_tone-tint: var(--hpu-info-tint);
-      --_tone-border: var(--hpu-info-border);
-      padding: 12px 14px;
-      border: 1px solid var(--hpu-border);
-      border-inline-start: 4px solid var(--_tone-border);
-      border-radius: var(--hpu-radius-md);
-      background: var(--hpu-surface-raised);
-      overflow-wrap: anywhere;
     }
     .nc-item[data-severity='warning'] {
       --_tone-text: var(--hpu-warning-text);
-      --_tone-tint: var(--hpu-warning-tint);
-      --_tone-border: var(--hpu-warning-border);
     }
     .nc-item[data-severity='critical'] {
       --_tone-text: var(--hpu-danger-text);
-      --_tone-tint: var(--hpu-danger-tint);
-      --_tone-border: var(--hpu-danger-border);
-    }
-    .nc-item[data-unread='true'] {
-      background: var(--_tone-tint);
     }
     .nc-item[data-unread='false'] .nc-title {
       font-weight: 500;
@@ -195,9 +179,6 @@ export const panelStyles = css`
       font-size: 0.8125rem;
       color: var(--hpu-text-muted);
     }
-    .nc-icon {
-      color: var(--_tone-text);
-    }
     .nc-severity {
       color: var(--_tone-text);
       font-weight: 700;
@@ -206,13 +187,14 @@ export const panelStyles = css`
       font-weight: 600;
       color: var(--hpu-text);
     }
+    /* Dot between the parts of the meta line (decorative, not read out). */
+    .nc-head > :is(.nc-origin, .nc-household, .nc-time)::before {
+      content: '·' / '';
+      margin-inline-end: 8px;
+      font-weight: 400;
+    }
     .nc-unread {
       margin-inline-start: auto;
-      padding: 0 8px;
-      border-radius: 10px;
-      background: var(--_tone-text);
-      color: var(--hpu-surface);
-      font-weight: 600;
     }
     .nc-title {
       margin: 6px 0 2px;
@@ -227,7 +209,6 @@ export const panelStyles = css`
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-block-start: 10px;
     }
     .nc-empty {
       display: flex;

@@ -1,10 +1,12 @@
 /** Ready Home panel views: the notification centre (dialog on desktop, sheet on phones) and the critical banner. */
 
 import { html, nothing } from "lit";
+import "@tempi-marathon/ha-panel-ui/components/badge/badge.js";
+import "@tempi-marathon/ha-panel-ui/components/callout/callout.js";
 import "@tempi-marathon/ha-panel-ui/components/icon/icon.js";
 import type { NotificationDto } from "../api";
 import type { ReadyHomePanel } from "../panel";
-import { MDI_ALERT, MDI_ALERT_OCTAGON, MDI_BELL, MDI_CHECK_ALL, MDI_CLOSE, MDI_INFORMATION } from "../panel_constants";
+import { MDI_ALERT_OCTAGON, MDI_BELL, MDI_CHECK_ALL, MDI_CLOSE } from "../panel_constants";
 import {
   asSeverity,
   badgeText,
@@ -22,10 +24,11 @@ import {
 import { pluralForm } from "../wizard";
 import { modalFocusAnchor } from "./modal_focus";
 
-const SEVERITY_ICON: Record<Severity, string> = {
-  critical: MDI_ALERT_OCTAGON,
-  warning: MDI_ALERT,
-  info: MDI_INFORMATION,
+/** The library's tones for our severities (the callout picks its icon and colours from the tone). */
+const SEVERITY_TONE: Record<Severity, "danger" | "warning" | "info"> = {
+  critical: "danger",
+  warning: "warning",
+  info: "info",
 };
 
 /** The bell in the header: global, with an unread badge and the count in its accessible name. */
@@ -84,6 +87,12 @@ function renderActionButton(host: ReadyHomePanel, n: NotificationDto, action: Re
   </button>`;
 }
 
+/** Where a notification comes from: the household's name (all-households scope only) or "Ready Home" for system notifications. */
+function originLabel(host: ReadyHomePanel, n: NotificationDto, showHousehold: boolean) {
+  if (n.config_entry_id === null) return html`<span class="nc-origin" data-origin="system">${host._t("notifications.origin_system")}</span>`;
+  return showHousehold && n.household ? html`<span class="nc-household" data-origin="household">${n.household}</span>` : nothing;
+}
+
 function renderItem(host: ReadyHomePanel, n: NotificationDto, showHousehold: boolean, now: number) {
   const severity = asSeverity(n.severity);
   const text = textOf(host, n);
@@ -98,26 +107,29 @@ function renderItem(host: ReadyHomePanel, n: NotificationDto, showHousehold: boo
       data-severity=${severity}
       data-unread=${unread ? "true" : "false"}
     >
-      <div class="nc-head">
-        <hpu-icon class="nc-icon" .path=${SEVERITY_ICON[severity]}></hpu-icon>
-        <span class="nc-severity">${severityLabel(host, severity)}</span>
-        ${showHousehold && n.household ? html`<span class="nc-household">${n.household}</span>` : nothing}
-        ${when ? html`<span class="nc-time">${when}</span>` : nothing}
-        ${unread ? html`<span class="nc-unread" data-unread-mark>${host._t("notifications.unread")}</span>` : nothing}
-      </div>
-      <h3 class="nc-title">${text.title}</h3>
-      ${text.lines.map((line) => html`<p class="nc-line">${line}</p>`)}
-      <div class="nc-actions">
-        ${actions.map((a) => renderActionButton(host, n, a))}
-        ${unread
-          ? html`<button type="button" class="nc-btn" data-action="mark_read" @click=${() => host._markNotificationRead(n)}>
-              ${host._t("notifications.mark_read")}
-            </button>`
-          : nothing}
-        <button type="button" class="nc-btn nc-dismiss" data-action="dismiss" @click=${() => host._dismissNotification(n)}>
-          ${host._t("notifications.dismiss")}
-        </button>
-      </div>
+      <hpu-callout class="nc-callout" tone=${SEVERITY_TONE[severity]}>
+        <div class="nc-head">
+          <span class="nc-severity">${severityLabel(host, severity)}</span>
+          ${originLabel(host, n, showHousehold)}
+          ${when ? html`<span class="nc-time">${when}</span>` : nothing}
+          ${unread
+            ? html`<hpu-badge class="nc-unread" data-unread-mark tone=${SEVERITY_TONE[severity]}>${host._t("notifications.unread")}</hpu-badge>`
+            : nothing}
+        </div>
+        <h3 class="nc-title">${text.title}</h3>
+        ${text.lines.map((line) => html`<p class="nc-line">${line}</p>`)}
+        <div slot="actions" class="nc-actions">
+          ${actions.map((a) => renderActionButton(host, n, a))}
+          ${unread
+            ? html`<button type="button" class="nc-btn" data-action="mark_read" @click=${() => host._markNotificationRead(n)}>
+                ${host._t("notifications.mark_read")}
+              </button>`
+            : nothing}
+          <button type="button" class="nc-btn nc-dismiss" data-action="dismiss" @click=${() => host._dismissNotification(n)}>
+            ${host._t("notifications.dismiss")}
+          </button>
+        </div>
+      </hpu-callout>
     </li>
   `;
 }

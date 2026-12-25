@@ -256,7 +256,9 @@ describe("the notification centre", () => {
     expect(text(item("sys:whats_new:0.6"))).toContain("There is a new Dashboard.");
     // Severity is an icon plus a word, never colour alone.
     for (const n of qa(el, ".nc-item")) {
-      expect(n.querySelector(".nc-icon")).not.toBeNull();
+      const callout = n.querySelector("hpu-callout")!;
+      expect(callout.hasAttribute("no-icon")).toBe(false);
+      expect(callout.getAttribute("tone")).toBe({ info: "info", warning: "warning", critical: "danger" }[n.getAttribute("data-severity") as "info"]);
       expect(text(n.querySelector(".nc-severity"))).toMatch(/Info|Warning|Critical/);
     }
     // An unknown type and an unknown action kind render safely.
@@ -316,10 +318,12 @@ describe("the notification centre", () => {
     const fake = createFake({ households: [HOME, CABIN], notifications: [...ALL, CABIN_EXPIRED], snapshot: withData });
     const el = await mountWith(fake.hass);
     await open(el);
-    expect(qa(el, ".nc-scope-btn").map(text)).toEqual(["This household and system", "All households"]);
+    expect(qa(el, ".nc-scope-btn").map(text)).toEqual(["This household and Ready Home", "All households"]);
     expect(q(el, '[data-scope="household"]')!.getAttribute("aria-pressed")).toBe("true");
     expect(ids(el)).not.toContain("cabin1:stock_expired");
     expect(qa(el, ".nc-household")).toHaveLength(0);
+    // System notifications name Ready Home in this scope too.
+    expect(text(q(el, '[data-notification="sys:whats_new:0.6"] .nc-origin'))).toBe("Ready Home");
     await click(el, '[data-scope="all"]');
     expect(q(el, '[data-scope="all"]')!.getAttribute("aria-pressed")).toBe("true");
     expect(ids(el)).toContain("cabin1:stock_expired");
@@ -520,6 +524,92 @@ describe("tolerates what the backend might send", () => {
     await open(el);
     expect(ids(el)).toEqual(["home1:stock_low"]);
     expect(text(q(el, ".nc-severity"))).toBe("Info");
+    el.remove();
+  });
+});
+
+describe("origin label", () => {
+  const LONG = "Het zomerhuis van de familie Van der Heijden-Oosterhuis aan het meer";
+  const origins = (el: PanelEl, id: string) => qa(el, `[data-notification="${id}"] .nc-head [data-origin]`).map(text);
+  const twoHouseholds = (extra = {}) =>
+    createFake({ households: [HOME, CABIN], notifications: [...ALL, { ...CABIN_EXPIRED, household: LONG }], snapshot: withData, ...extra });
+
+  it("shows Ready Home for system notifications in both scopes and the household name only in the all scope", async () => {
+    const el = await mountWith(twoHouseholds().hass);
+    await open(el);
+    expect(origins(el, "sys:whats_new:0.6")).toEqual(["Ready Home"]);
+    expect(origins(el, "home1:stock_expired")).toEqual([]);
+    await click(el, '[data-scope="all"]');
+    expect(origins(el, "sys:whats_new:0.6")).toEqual(["Ready Home"]);
+    expect(origins(el, "home1:stock_expired")).toEqual(["Home"]);
+    expect(origins(el, "cabin1:stock_expired")).toEqual([LONG]);
+    el.remove();
+  });
+
+  it("is plain text in the meta line, between the severity and the time, never in the Unread badge", async () => {
+    const el = await mountWith(twoHouseholds().hass);
+    await open(el);
+    const head = q(el, '[data-notification="sys:whats_new:0.6"] .nc-head')!;
+    expect(Array.from(head.children).map((c) => c.className.split(" ").find((k) => k !== "")).filter((k) => k !== "nc-icon")).toEqual([
+      "nc-severity",
+      "nc-origin",
+      "nc-time",
+      "nc-unread",
+    ]);
+    expect(q(el, '[data-notification="sys:whats_new:0.6"] .nc-origin')!.matches("button, [role], [data-unread-mark]")).toBe(false);
+    expect(text(q(el, '[data-notification="sys:whats_new:0.6"] .nc-unread'))).toBe("Unread");
+    el.remove();
+  });
+
+  it("is the same in Dutch, with the Dutch toggle text", async () => {
+    const fake = twoHouseholds();
+    (fake.hass as { language: string }).language = "nl";
+    (fake.hass as { locale: { language: string } }).locale = { language: "nl" };
+    const el = await mountWith(fake.hass);
+    await open(el);
+    expect(qa(el, ".nc-scope-btn").map(text)).toEqual(["Dit huishouden en Ready Home", "Alle huishoudens"]);
+    expect(origins(el, "sys:whats_new:0.6")).toEqual(["Ready Home"]);
+    await click(el, '[data-scope="all"]');
+    expect(origins(el, "sys:whats_new:0.6")).toEqual(["Ready Home"]);
+    expect(origins(el, "cabin1:stock_expired")).toEqual([LONG]);
+    el.remove();
+  });
+
+  it("shows Ready Home with a single household too", async () => {
+    const el = await mountWith(createFake({ households: [HOME], notifications: ALL, snapshot: withData }).hass);
+    await open(el);
+    expect(origins(el, "sys:whats_new:0.6")).toEqual(["Ready Home"]);
+    el.remove();
+  });
+});
+
+describe("cards are shared hpu-callout components", () => {
+  it("builds every card on hpu-callout with the severity as tone, the buttons in the actions slot and the title as a heading", async () => {
+    const fake = createFake({ households: [HOME], notifications: [...ALL, CRITICAL], snapshot: withData });
+    const el = await mountWith(fake.hass);
+    await open(el);
+    const items = qa(el, ".nc-item");
+    expect(items.length).toBeGreaterThan(2);
+    for (const item of items) {
+      const callout = item.querySelector(":scope > hpu-callout")!;
+      expect(callout).not.toBeNull();
+      expect(callout.querySelector("h3.nc-title")).not.toBeNull();
+      expect(callout.querySelector(':scope > [slot="actions"] [data-action=dismiss]')).not.toBeNull();
+    }
+    const tones = Object.fromEntries(items.map((i) => [i.getAttribute("data-severity"), i.querySelector("hpu-callout")!.getAttribute("tone")]));
+    expect(tones).toMatchObject({ critical: "danger", warning: "warning", info: "info" });
+    el.remove();
+  });
+
+  it("shows the Unread label as an hpu-badge only on unread cards and keeps it after the time", async () => {
+    const fake = createFake({ households: [HOME], notifications: ALL, snapshot: withData });
+    const el = await mountWith(fake.hass);
+    await open(el);
+    const card = '[data-notification="home1:stock_expired"]';
+    expect(q(el, `${card} hpu-badge.nc-unread`)).not.toBeNull();
+    await click(el, `${card} [data-action=mark_read]`);
+    expect(q(el, `${card} .nc-unread`)).toBeNull();
+    expect(q(el, `${card}[data-unread="false"] hpu-callout`)).not.toBeNull();
     el.remove();
   });
 });
