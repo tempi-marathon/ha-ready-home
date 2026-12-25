@@ -84,6 +84,12 @@ function renderActionButton(host: ReadyHomePanel, n: NotificationDto, action: Re
   </button>`;
 }
 
+/** Where a notification comes from: the household's name (all-households scope only) or "Ready Home" for system notifications. */
+function originLabel(host: ReadyHomePanel, n: NotificationDto, showHousehold: boolean) {
+  if (n.config_entry_id === null) return html`<span class="nc-origin" data-origin="system">${host._t("notifications.origin_system")}</span>`;
+  return showHousehold && n.household ? html`<span class="nc-household" data-origin="household">${n.household}</span>` : nothing;
+}
+
 function renderItem(host: ReadyHomePanel, n: NotificationDto, showHousehold: boolean, now: number) {
   const severity = asSeverity(n.severity);
   const text = textOf(host, n);
@@ -101,7 +107,7 @@ function renderItem(host: ReadyHomePanel, n: NotificationDto, showHousehold: boo
       <div class="nc-head">
         <hpu-icon class="nc-icon" .path=${SEVERITY_ICON[severity]}></hpu-icon>
         <span class="nc-severity">${severityLabel(host, severity)}</span>
-        ${showHousehold && n.household ? html`<span class="nc-household">${n.household}</span>` : nothing}
+        ${originLabel(host, n, showHousehold)}
         ${when ? html`<span class="nc-time">${when}</span>` : nothing}
         ${unread ? html`<span class="nc-unread" data-unread-mark>${host._t("notifications.unread")}</span>` : nothing}
       </div>
