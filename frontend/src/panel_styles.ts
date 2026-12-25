@@ -205,17 +205,12 @@ export const panelStyles = css`
     .nc-household {
       font-weight: 600;
       color: var(--hpu-text);
-      overflow-wrap: anywhere;
-      min-width: 0;
     }
-    .nc-origin {
-      color: var(--hpu-text-muted);
-    }
+    /* Dot between the parts of the meta line (decorative, not read out). */
     .nc-head > :is(.nc-origin, .nc-household, .nc-time)::before {
       content: '·' / '';
       margin-inline-end: 8px;
       font-weight: 400;
-      color: var(--hpu-text-muted);
     }
     .nc-unread {
       margin-inline-start: auto;
