@@ -256,7 +256,9 @@ describe("the notification centre", () => {
     expect(text(item("sys:whats_new:0.6"))).toContain("There is a new Dashboard.");
     // Severity is an icon plus a word, never colour alone.
     for (const n of qa(el, ".nc-item")) {
-      expect(n.querySelector(".nc-icon")).not.toBeNull();
+      const callout = n.querySelector("hpu-callout")!;
+      expect(callout.hasAttribute("no-icon")).toBe(false);
+      expect(callout.getAttribute("tone")).toBe({ info: "info", warning: "warning", critical: "danger" }[n.getAttribute("data-severity") as "info"]);
       expect(text(n.querySelector(".nc-severity"))).toMatch(/Info|Warning|Critical/);
     }
     // An unknown type and an unknown action kind render safely.
@@ -577,6 +579,37 @@ describe("origin label", () => {
     const el = await mountWith(createFake({ households: [HOME], notifications: ALL, snapshot: withData }).hass);
     await open(el);
     expect(origins(el, "sys:whats_new:0.6")).toEqual(["Ready Home"]);
+    el.remove();
+  });
+});
+
+describe("cards are shared hpu-callout components", () => {
+  it("builds every card on hpu-callout with the severity as tone, the buttons in the actions slot and the title as a heading", async () => {
+    const fake = createFake({ households: [HOME], notifications: [...ALL, CRITICAL], snapshot: withData });
+    const el = await mountWith(fake.hass);
+    await open(el);
+    const items = qa(el, ".nc-item");
+    expect(items.length).toBeGreaterThan(2);
+    for (const item of items) {
+      const callout = item.querySelector(":scope > hpu-callout")!;
+      expect(callout).not.toBeNull();
+      expect(callout.querySelector("h3.nc-title")).not.toBeNull();
+      expect(callout.querySelector(':scope > [slot="actions"] [data-action=dismiss]')).not.toBeNull();
+    }
+    const tones = Object.fromEntries(items.map((i) => [i.getAttribute("data-severity"), i.querySelector("hpu-callout")!.getAttribute("tone")]));
+    expect(tones).toMatchObject({ critical: "danger", warning: "warning", info: "info" });
+    el.remove();
+  });
+
+  it("shows the Unread label as an hpu-badge only on unread cards and keeps it after the time", async () => {
+    const fake = createFake({ households: [HOME], notifications: ALL, snapshot: withData });
+    const el = await mountWith(fake.hass);
+    await open(el);
+    const card = '[data-notification="home1:stock_expired"]';
+    expect(q(el, `${card} hpu-badge.nc-unread`)).not.toBeNull();
+    await click(el, `${card} [data-action=mark_read]`);
+    expect(q(el, `${card} .nc-unread`)).toBeNull();
+    expect(q(el, `${card}[data-unread="false"] hpu-callout`)).not.toBeNull();
     el.remove();
   });
 });
