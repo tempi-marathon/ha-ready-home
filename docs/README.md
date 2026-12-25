@@ -9,4 +9,4 @@
 7. [Readiness math](07-readiness.md)
 9. [Preparedness sources](09-preparedness-sources.md)
 
-Maintainers: [Releasing](08-releasing.md)
+Maintainers: [Releasing](08-releasing.md); [Panel UI components](10-panel-ui.md)

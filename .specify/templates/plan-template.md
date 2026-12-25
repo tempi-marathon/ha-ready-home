@@ -42,6 +42,15 @@
 
 [Gates determined based on constitution file]
 
+**Panel UI components** (skip if the feature has no panel UI): list each UI part (callout,
+dialog, sheet, button, card, ...) with the `@tempi-marathon/ha-panel-ui` component it uses, or why
+none fits and which route the owner chose (package: add it to the package / local: local fix with
+a code comment and a PR note). Do not plan custom UI without asking the owner first.
+
+| UI part | Package component, or why none fits | Route (package / local) |
+|---------|-------------------------------------|-------------------------|
+| [e.g., confirm dialog] | [e.g., `ha-panel-dialog`] | package |
+
 ## Project Structure
 
 ### Documentation (this feature)
