@@ -7,7 +7,7 @@
 [![Security Policy](https://img.shields.io/badge/Security-Policy-green?style=for-the-badge&logo=github&logoColor=white)](SECURITY.md)
 [![Buy me a coffee](https://img.shields.io/badge/Donate-Buy%20me%20a%20coffee-red?style=for-the-badge&logo=kofi)]([https://www.buymeacoffee.com/clooos](https://ko-fi.com/tempi_marathon/tip))
 
-Track household emergency supplies, measure readiness against water and calorie targets, and surface expired, expiring, and low-stock items as Home Assistant sensors, events, and a sidebar management panel.
+Track household emergency supplies, measure readiness against water and calorie targets, and surface expired, expiring, and low-stock items as Home Assistant sensors, events, in-app notifications and a sidebar panel with a dashboard.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/tempi-marathon/ha-ready-home/main/docs/images/hero.png" alt="Ready Home" width="640" />
@@ -15,6 +15,11 @@ Track household emergency supplies, measure readiness against water and calorie 
 
 ## Features
 
+- **Dashboard** — The panel opens on a Dashboard that shows what needs attention first: expired items, items expiring urgently, items expiring soon and low stock, each as a box you can select to see exactly those items. Readiness cards (overall, water, food, pet food) and category completeness follow. A brand-new household shows a friendly "start filling your supplies" box instead of an alarm
+- **Page menu with links** — Switch between **Dashboard** and **Inventory** from the header (tabs on a desktop, one menu button on a phone). Every page has its own link (`#dashboard`, `#inventory`), so Back and Forward work and you can bookmark a page. The page you used last is remembered per user. **Scan**, **Add item**, **Add from template** and **Push restock list** now sit on the Inventory page
+- **Notification center** — A bell in the header counts what you have not read yet. It lists expired items, items expiring soon, low stock and readiness below your target, as one clear message per situation, with a button that opens the matching items. Mark as read and dismiss are kept per user on the server, so they follow you across devices. Ready Home never creates Home Assistant persistent notifications
+- **What's new notice** — After you upgrade to a new release line (such as 0.6), a short "What's new" message appears once in the bell, in English or Dutch. Nothing is fetched from the internet
+- **Notification event** — `ready_home_notification_created` fires when a notification appears or gets worse, so an automation can send it to your phone. It never contains item names
 - **Several households** — Add Ready Home more than once (home, cabin, parents' house). Each household is separate: its own inventory, targets, pets, sensors and country. One sidebar panel with a **Household** picker, remembered per user
 - **Setup wizard** — A new household opens with a short wizard in the panel that suggests a minimum set of supplies scaled to the people, days and pets. Each item has a short note on where it comes from; quantities from official guidance are marked **Official minimum**, everything else is an estimate you can change later. You can ignore items you never want suggested
 - **Inventory** — Items with quantity, desired quantity, expiry, priority, location, and category
@@ -22,8 +27,8 @@ Track household emergency supplies, measure readiness against water and calorie 
 - **Category completeness** — Checklist scoring for non–food/water categories; kit templates (first aid, go bag, tools, water and food, hygiene and warmth, baby care, pet care) seed checklist items
 - **Sensors** — Overall / water / food readiness %, category completeness, expired / expiring / low-stock counts, needs-attention binary sensor
 - **Actions** — Inventory CRUD, barcode lookup, kit templates, restock → todo list, import/export
-- **Events** — Enter and clear transitions for expired / expiring / low stock
-- **Sidebar** — Ready Home panel (en/nl) for inventory management
+- **Events** — Enter and clear transitions for expired / expiring / low stock, plus the notification event
+- **Sidebar** — Ready Home panel (en/nl) with Dashboard, Inventory, setup wizard and household picker
 - **Barcode** — Open Food Facts lookup via action, websocket, or sidebar panel. Camera scan uses the Home Assistant Companion app; on desktop enter the code and tap Lookup
 
 ## Screenshots

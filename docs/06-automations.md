@@ -177,10 +177,11 @@ actions:
     data:
       title: >-
         Ready Home{% if trigger.event.data.household %} · {{ trigger.event.data.household }}{% endif %}
-      message: "{{ trigger.event.data.type }}: {{ trigger.event.data.count }}"
+      message: >-
+        {{ trigger.event.data.type }}{% if trigger.event.data.count is defined %}: {{ trigger.event.data.count }}{% endif %}
 ```
 
-- `type` is one of `stock_expired`, `stock_expiring`, `stock_low`, `readiness_low` (and `whats_new` or `migration_note` for system notifications, which have no `count`). Swap the `message` for your own wording, for example with a `choose` on `trigger.event.data.type`.
+- `type` is one of `stock_expired`, `stock_expiring`, `stock_low`, `readiness_low` (and `whats_new` or `migration_note` for system notifications). `count` is only present for `stock_expired`, `stock_expiring` and `stock_low`; `readiness_low` and the system notifications have none. Swap the `message` for your own wording, for example with a `choose` on `trigger.event.data.type`.
 - Drop the `severity` line to hear about everything, or use `severity: info` for the quieter ones such as low stock.
 - The event only fires when a notification appears or gets worse, so you are not notified every day about the same expired item. See [5. Sensors and events](05-sensors-and-events.md#notification-event) for what makes it fire.
 - The event never contains item names. To list the items in the message, call `ready_home.list_items` in the same automation.
