@@ -1,0 +1,881 @@
+{
+  "format": 1,
+  "data_version": "2026-12-27.1",
+  "sources": {
+    "eu_112": {
+      "title": "Your Europe: emergency",
+      "url": "https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/index_en.htm",
+      "accessed": "2026-12-25"
+    },
+    "nl_alert": {
+      "title": "Rijksoverheid: What is NL-Alert?",
+      "url": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/vraag-en-antwoord/wat-is-nl-alert",
+      "accessed": "2026-12-25"
+    },
+    "nl_radio": {
+      "title": "Denk Vooruit: television and radio",
+      "url": "https://www.denkvooruit.nl/risico/zo-krijg-je-een-waarschuwing/televisie-en-radio",
+      "accessed": "2026-12-25"
+    },
+    "nl_siren": {
+      "title": "Rijksoverheid: What to do when the siren sounds",
+      "url": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/vraag-en-antwoord/wat-moet-ik-doen-als-de-sirene-gaat",
+      "accessed": "2026-12-25"
+    },
+    "nl_disaster": {
+      "title": "Rijksoverheid: What to do in a disaster",
+      "url": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/vraag-en-antwoord/wat-moet-ik-doen-bij-een-ramp",
+      "accessed": "2026-12-25"
+    },
+    "de_warn": {
+      "title": "Warnung.bund.de (BBK)",
+      "url": "https://warnung.bund.de",
+      "accessed": "2026-12-25"
+    },
+    "at_alert": {
+      "title": "Federal Ministry of the Interior (AT): AT-Alert",
+      "url": "https://www.bmi.gv.at/204/at-alert",
+      "accessed": "2026-12-25"
+    },
+    "be_alert": {
+      "title": "BE-Alert",
+      "url": "https://www.be-alert.be/en",
+      "accessed": "2026-12-25"
+    },
+    "fi_112": {
+      "title": "112 Suomi (Emergency Response Centre Agency)",
+      "url": "https://112.fi/en",
+      "accessed": "2026-12-25"
+    },
+    "se_mcf": {
+      "title": "MCF: About the warning and information systems",
+      "url": "https://www.mcf.se/en/advice-for-individuals/civil-defence-shelters-evacuation-and-warning-systems/public-service-announcement-and-other-varnings/about-the-warning--and-information-systems/",
+      "accessed": "2026-12-25"
+    },
+    "us_alerts": {
+      "title": "Ready.gov: Alerts",
+      "url": "https://www.ready.gov/alerts",
+      "accessed": "2026-12-25"
+    },
+    "us_nwr": {
+      "title": "National Weather Service: NOAA Weather Radio",
+      "url": "https://www.weather.gov/nwr",
+      "accessed": "2026-12-25"
+    },
+    "ca_alert_ready": {
+      "title": "Alert Ready: Wireless alerts",
+      "url": "https://alertready.ca/wireless/",
+      "accessed": "2026-12-25"
+    },
+    "ca_911": {
+      "title": "Parks Canada: Emergency contacts",
+      "url": "https://parks.canada.ca/voyage-travel/securite-safety/urgence-emergency",
+      "accessed": "2026-12-27"
+    },
+    "uk_alerts": {
+      "title": "GOV.UK: Emergency Alerts",
+      "url": "https://www.gov.uk/alerts",
+      "accessed": "2026-12-25"
+    },
+    "uk_999": {
+      "title": "NHS: When to call 999",
+      "url": "https://www.nhs.uk/nhs-services/urgent-and-emergency-care-services/when-to-call-999/",
+      "accessed": "2026-12-27"
+    },
+    "au_000": {
+      "title": "NSW Government: Emergency",
+      "url": "https://www.nsw.gov.au/emergency",
+      "accessed": "2026-12-27"
+    },
+    "ch_emergency": {
+      "title": "ch.ch: Emergencies and danger",
+      "url": "https://www.ch.ch/en/safety-and-justice/emergencies-and-danger/",
+      "accessed": "2026-12-27"
+    },
+    "ch_alertswiss": {
+      "title": "Alertswiss (BABS)",
+      "url": "https://www.alert.swiss/",
+      "accessed": "2026-12-27"
+    }
+  },
+  "countries": {
+    "AT": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "at_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [
+        {
+          "id": "at_at_alert",
+          "label": {
+            "en": "AT-Alert",
+            "nl": "AT-Alert"
+          },
+          "kind": "cell_broadcast",
+          "url": "https://www.bmi.gv.at/204/at-alert",
+          "source": "at_alert"
+        }
+      ],
+      "radio": [],
+      "info_links": []
+    },
+    "BE": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "be_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [
+        {
+          "id": "be_be_alert",
+          "label": {
+            "en": "BE-Alert",
+            "nl": "BE-Alert"
+          },
+          "kind": "other",
+          "url": "https://www.be-alert.be/en",
+          "source": "be_alert"
+        }
+      ],
+      "radio": [],
+      "info_links": []
+    },
+    "BG": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "bg_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "HR": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "hr_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "CY": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "cy_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "CZ": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "cz_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "DK": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "dk_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "EE": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "ee_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "FI": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "fi_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [
+        {
+          "id": "fi_112_suomi",
+          "label": {
+            "en": "112 Suomi",
+            "nl": "112 Suomi"
+          },
+          "kind": "app",
+          "url": "https://112.fi/en",
+          "source": "fi_112"
+        }
+      ],
+      "radio": [],
+      "info_links": []
+    },
+    "FR": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "fr_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "DE": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "de_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [
+        {
+          "id": "de_warn_portal",
+          "label": {
+            "en": "Warnung.bund.de and the NINA app",
+            "nl": "Warnung.bund.de and the NINA app"
+          },
+          "kind": "website",
+          "url": "https://warnung.bund.de",
+          "source": "de_warn"
+        }
+      ],
+      "radio": [],
+      "info_links": []
+    },
+    "GR": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "gr_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "HU": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "hu_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "IE": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "ie_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "IT": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "it_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "LV": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "lv_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "LT": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "lt_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "LU": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "lu_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "MT": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "mt_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "NL": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "nl_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [
+        {
+          "id": "nl_nl_alert",
+          "label": {
+            "en": "NL-Alert",
+            "nl": "NL-Alert"
+          },
+          "kind": "cell_broadcast",
+          "url": "https://www.nl-alert.nl/",
+          "source": "nl_alert"
+        }
+      ],
+      "radio": [
+        {
+          "id": "nl_regional",
+          "label": {
+            "en": "Regional public broadcaster",
+            "nl": "Regionale publieke omroep"
+          },
+          "value": "",
+          "note": {
+            "en": "Each region has its own FM and DAB frequency. Look yours up in the official overview.",
+            "nl": "Elke regio heeft een eigen FM- en DAB-frequentie. Zoek de jouwe op in het officiële overzicht."
+          },
+          "url": "https://www.denkvooruit.nl/risico/zo-krijg-je-een-waarschuwing/televisie-en-radio",
+          "source": "nl_radio"
+        }
+      ],
+      "info_links": [
+        {
+          "id": "nl_radio_overview",
+          "label": {
+            "en": "Radio frequencies per region",
+            "nl": "Radiofrequenties per regio"
+          },
+          "url": "https://www.denkvooruit.nl/risico/zo-krijg-je-een-waarschuwing/televisie-en-radio",
+          "source": "nl_radio"
+        },
+        {
+          "id": "nl_siren",
+          "label": {
+            "en": "What to do when the siren sounds",
+            "nl": "Wat te doen als de sirene gaat"
+          },
+          "note": {
+            "en": "The siren is tested on the first Monday of every month at 12:00.",
+            "nl": "De sirene wordt elke eerste maandag van de maand om 12.00 uur getest."
+          },
+          "url": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/vraag-en-antwoord/wat-moet-ik-doen-als-de-sirene-gaat",
+          "source": "nl_siren"
+        },
+        {
+          "id": "nl_disaster",
+          "label": {
+            "en": "What to do in a disaster",
+            "nl": "Wat te doen bij een ramp"
+          },
+          "url": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/vraag-en-antwoord/wat-moet-ik-doen-bij-een-ramp",
+          "source": "nl_disaster"
+        }
+      ]
+    },
+    "PL": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "pl_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "PT": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "pt_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "RO": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "ro_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "SK": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "sk_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "SI": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "si_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "ES": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "es_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "SE": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [
+        {
+          "id": "se_112",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "112",
+          "source": "eu_112"
+        }
+      ],
+      "warning_services": [
+        {
+          "id": "se_vma",
+          "label": {
+            "en": "Viktigt meddelande till allmänheten (VMA)",
+            "nl": "Viktigt meddelande till allmänheten (VMA)"
+          },
+          "kind": "radio",
+          "url": "https://www.mcf.se/en/advice-for-individuals/civil-defence-shelters-evacuation-and-warning-systems/public-service-announcement-and-other-varnings/about-the-warning--and-information-systems/",
+          "source": "se_mcf"
+        },
+        {
+          "id": "se_se_alert",
+          "label": {
+            "en": "SE-Alert",
+            "nl": "SE-Alert"
+          },
+          "kind": "cell_broadcast",
+          "url": "https://www.mcf.se/en/advice-for-individuals/civil-defence-shelters-evacuation-and-warning-systems/public-service-announcement-and-other-varnings/about-the-warning--and-information-systems/",
+          "source": "se_mcf"
+        }
+      ],
+      "radio": [
+        {
+          "id": "se_p4",
+          "label": {
+            "en": "Sveriges Radio P4",
+            "nl": "Sveriges Radio P4"
+          },
+          "value": "",
+          "note": {
+            "en": "Important public announcements (VMA) are broadcast mainly on Sveriges Radio P4.",
+            "nl": "Viktigt meddelande till allmänheten (VMA) wordt vooral uitgezonden op Sveriges Radio P4."
+          },
+          "url": "https://www.mcf.se/en/advice-for-individuals/civil-defence-shelters-evacuation-and-warning-systems/public-service-announcement-and-other-varnings/about-the-warning--and-information-systems/",
+          "source": "se_mcf"
+        }
+      ],
+      "info_links": []
+    },
+    "GB": {
+      "checked": "2026-12-27",
+      "emergency_numbers": [
+        {
+          "id": "gb_999",
+          "label": {
+            "en": "Emergency services",
+            "nl": "Hulpdiensten"
+          },
+          "value": "999",
+          "source": "uk_999"
+        }
+      ],
+      "warning_services": [
+        {
+          "id": "gb_emergency_alerts",
+          "label": {
+            "en": "Emergency Alerts",
+            "nl": "Emergency Alerts"
+          },
+          "kind": "other",
+          "url": "https://www.gov.uk/alerts",
+          "source": "uk_alerts"
+        }
+      ],
+      "radio": [],
+      "info_links": []
+    },
+    "US": {
+      "checked": "2026-12-25",
+      "emergency_numbers": [],
+      "warning_services": [
+        {
+          "id": "us_wea",
+          "label": {
+            "en": "Wireless Emergency Alerts (WEA)",
+            "nl": "Wireless Emergency Alerts (WEA)"
+          },
+          "kind": "other",
+          "url": "https://www.ready.gov/alerts",
+          "source": "us_alerts"
+        },
+        {
+          "id": "us_eas",
+          "label": {
+            "en": "Emergency Alert System (EAS)",
+            "nl": "Emergency Alert System (EAS)"
+          },
+          "kind": "other",
+          "url": "https://www.ready.gov/alerts",
+          "source": "us_alerts"
+        },
+        {
+          "id": "us_nwr",
+          "label": {
+            "en": "NOAA Weather Radio",
+            "nl": "NOAA Weather Radio"
+          },
+          "kind": "radio",
+          "url": "https://www.weather.gov/nwr",
+          "source": "us_nwr"
+        }
+      ],
+      "radio": [
+        {
+          "id": "us_nwr_freq",
+          "label": {
+            "en": "NOAA Weather Radio",
+            "nl": "NOAA Weather Radio"
+          },
+          "value": "162.400, 162.425, 162.450, 162.475, 162.500, 162.525, 162.550 MHz",
+          "note": {
+            "en": "Which frequency you can receive depends on where you are. A special receiver or scanner is needed.",
+            "nl": "Welke frequentie je kunt ontvangen hangt af van waar je bent. Je hebt een speciale ontvanger of scanner nodig."
+          },
+          "url": "https://www.weather.gov/nwr",
+          "source": "us_nwr"
+        }
+      ],
+      "info_links": []
+    },
+    "CA": {
+      "checked": "2026-12-27",
+      "emergency_numbers": [
+        {
+          "id": "ca_911",
+          "label": {
+            "en": "Emergency services (police, fire, ambulance)",
+            "nl": "Hulpdiensten (politie, brandweer, ambulance)"
+          },
+          "value": "911",
+          "source": "ca_911"
+        }
+      ],
+      "warning_services": [
+        {
+          "id": "ca_alert_ready",
+          "label": {
+            "en": "Alert Ready",
+            "nl": "Alert Ready"
+          },
+          "kind": "other",
+          "url": "https://alertready.ca/wireless/",
+          "source": "ca_alert_ready"
+        }
+      ],
+      "radio": [],
+      "info_links": []
+    },
+    "AU": {
+      "checked": "2026-12-27",
+      "emergency_numbers": [
+        {
+          "id": "au_000",
+          "label": {
+            "en": "Triple Zero (police, ambulance, fire)",
+            "nl": "Triple Zero (politie, ambulance, brandweer)"
+          },
+          "value": "000",
+          "source": "au_000"
+        }
+      ],
+      "warning_services": [],
+      "radio": [],
+      "info_links": []
+    },
+    "CH": {
+      "checked": "2026-12-27",
+      "emergency_numbers": [
+        {
+          "id": "ch_112",
+          "label": {
+            "en": "European emergency number",
+            "nl": "Europees alarmnummer"
+          },
+          "value": "112",
+          "source": "ch_emergency"
+        },
+        {
+          "id": "ch_117",
+          "label": {
+            "en": "Police",
+            "nl": "Politie"
+          },
+          "value": "117",
+          "source": "ch_emergency"
+        },
+        {
+          "id": "ch_118",
+          "label": {
+            "en": "Fire service",
+            "nl": "Brandweer"
+          },
+          "value": "118",
+          "source": "ch_emergency"
+        },
+        {
+          "id": "ch_144",
+          "label": {
+            "en": "Ambulance",
+            "nl": "Ambulance"
+          },
+          "value": "144",
+          "source": "ch_emergency"
+        }
+      ],
+      "warning_services": [
+        {
+          "id": "ch_alertswiss",
+          "label": {
+            "en": "Alertswiss",
+            "nl": "Alertswiss"
+          },
+          "kind": "app",
+          "url": "https://www.alert.swiss/",
+          "source": "ch_alertswiss"
+        }
+      ],
+      "radio": [],
+      "info_links": []
+    }
+  }
+}

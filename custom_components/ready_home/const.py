@@ -143,6 +143,26 @@ NOTIFICATION_MAX_STATE_PER_USER: Final = 120
 NOTIFICATION_MAX_PARAM_STRING: Final = 200
 NOTIFICATION_MAX_ID_LENGTH: Final = 128
 
+# Plans: shipped content and presets (data files inside the integration) and the limits
+# for what a household may store. Nothing here is persisted yet; the plan store comes later.
+PLAN_CONTENT_FORMAT: Final = 1
+PLAN_PRESETS_FORMAT: Final = 1
+# Caps chosen so the worst case fits PLAN_MAX_FILE_BYTES (measured by tests/test_plan_limits.py).
+PLAN_MAX_TEXT: Final = 1000
+PLAN_MAX_TEXT_PRIVATE: Final = 2000
+PLAN_MAX_LABEL: Final = 60
+PLAN_MAX_VALUE: Final = 100
+PLAN_MAX_NOTE: Final = 100
+PLAN_MAX_URL: Final = 400  # shipped presets
+PLAN_MAX_USER_URL: Final = 200  # household entries
+PLAN_MAX_ENTRIES_PER_FIELD: Final = 20
+PLAN_MAX_ENTRIES_TOTAL: Final = 40
+PLAN_MAX_CHECKLIST_CUSTOM: Final = 10
+PLAN_MAX_CHECKLIST_TEXT: Final = 100
+PLAN_MAX_HIDDEN_PRESET_IDS: Final = 10  # per list field
+PLAN_MAX_HIDDEN_ITEMS: Final = 20  # shipped checklist items a household may hide
+PLAN_MAX_FILE_BYTES: Final = 64 * 1024
+
 # Import/export payload version
 EXPORT_FORMAT_VERSION: Final = 1
 
