@@ -247,12 +247,12 @@ describe("the notification centre", () => {
     ]);
     const item = (id: string) => q(el, `[data-notification="${id}"]`)!;
     expect(text(item("home1:stock_expired"))).toContain("Warning");
-    expect(text(item("home1:stock_expired"))).toContain("Expired items");
+    expect(item("home1:stock_expired").querySelector("hpu-callout")!.getAttribute("heading")).toBe("Expired items");
     expect(text(item("home1:stock_expired"))).toContain("2 items are past their expiry date.");
     expect(text(item("home1:stock_expiring"))).toContain("3 items expire soon.");
     expect(text(item("home1:stock_low"))).toContain("1 item is below the quantity you want to have.");
     expect(text(item("home1:readiness_low"))).toContain("Your supplies last about 30 hours. Your target is 72 hours.");
-    expect(text(item("sys:whats_new:0.6"))).toContain("What's new in Ready Home 0.6");
+    expect(item("sys:whats_new:0.6").querySelector("hpu-callout")!.getAttribute("heading")).toBe("What's new in Ready Home 0.6");
     expect(text(item("sys:whats_new:0.6"))).toContain("There is a new Dashboard.");
     // Severity is an icon plus a word, never colour alone.
     for (const n of qa(el, ".nc-item")) {
@@ -593,7 +593,12 @@ describe("cards are shared hpu-callout components", () => {
     for (const item of items) {
       const callout = item.querySelector(":scope > hpu-callout")!;
       expect(callout).not.toBeNull();
-      expect(callout.querySelector("h3.nc-title")).not.toBeNull();
+      // The title is the callout's own heading (level 3 under the dialog's h2), the meta line is in the meta slot.
+      expect(callout.getAttribute("heading")).toBeTruthy();
+      expect(callout.getAttribute("heading-level")).toBe("3");
+      expect(callout.querySelector(':scope > [slot="meta"].nc-head')).not.toBeNull();
+      expect(callout.hasAttribute("accent")).toBe(true);
+      expect(callout.querySelector("h3")).toBeNull();
       expect(callout.querySelector(':scope > [slot="actions"] [data-action=dismiss]')).not.toBeNull();
     }
     const tones = Object.fromEntries(items.map((i) => [i.getAttribute("data-severity"), i.querySelector("hpu-callout")!.getAttribute("tone")]));
@@ -610,6 +615,33 @@ describe("cards are shared hpu-callout components", () => {
     await click(el, `${card} [data-action=mark_read]`);
     expect(q(el, `${card} .nc-unread`)).toBeNull();
     expect(q(el, `${card}[data-unread="false"] hpu-callout`)).not.toBeNull();
+    el.remove();
+  });
+
+  it("renders read cards muted and unread cards not, keeping the severity tone", async () => {
+    const fake = createFake({ households: [HOME], notifications: ALL, snapshot: withData });
+    const el = await mountWith(fake.hass);
+    await open(el);
+    const card = '[data-notification="home1:stock_expired"]';
+    expect(q(el, `${card} hpu-callout`)!.hasAttribute("muted")).toBe(false);
+    await click(el, `${card} [data-action=mark_read]`);
+    const callout = q(el, `${card} hpu-callout`)!;
+    expect(callout.hasAttribute("muted")).toBe(true);
+    expect(callout.getAttribute("tone")).toBe("warning");
+    el.remove();
+  });
+
+  it("does not make the cards that are already listed live regions, but announces one that arrives while open", async () => {
+    const fake = createFake({ households: [HOME], notifications: [LOW], snapshot: withData });
+    const el = await mountWith(fake.hass);
+    await open(el);
+    const live = (id: string) => q(el, `[data-notification="${id}"] hpu-callout`)!.getAttribute("live");
+    expect(live("home1:stock_low")).toBe("none");
+    fake.setNotifications([LOW, EXPIRED]);
+    await settle(el);
+    // The new warning keeps the callout's own role (alert for a warning), so it is announced once on arrival.
+    expect(q(el, '[data-notification="home1:stock_expired"] hpu-callout')!.hasAttribute("live")).toBe(false);
+    expect(live("home1:stock_low")).toBe("none");
     el.remove();
   });
 });

@@ -168,16 +168,13 @@ export const panelStyles = css`
     .nc-item[data-severity='critical'] {
       --_tone-text: var(--hpu-danger-text);
     }
-    .nc-item[data-unread='false'] .nc-title {
-      font-weight: 500;
-    }
+    /* The meta line sits in the callout's meta slot, which sets its size and colour. */
     .nc-head {
+      flex: 1;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 2px 8px;
-      font-size: 0.8125rem;
-      color: var(--hpu-text-muted);
     }
     .nc-severity {
       color: var(--_tone-text);
@@ -195,11 +192,6 @@ export const panelStyles = css`
     }
     .nc-unread {
       margin-inline-start: auto;
-    }
-    .nc-title {
-      margin: 6px 0 2px;
-      font-size: 1rem;
-      font-weight: 700;
     }
     .nc-line {
       margin: 4px 0 0;
