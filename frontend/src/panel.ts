@@ -189,6 +189,8 @@ export class ReadyHomePanel extends LitElement {
   /** null: not known yet; false: the backend has no notifications (older integration), no bell. */
   @state() _notifSupported: boolean | null = null;
   @state() _centerOpen = false;
+  /** Ids in the list when the centre opened: only cards that arrive later are live regions. */
+  _centerBaseline: Set<string> | null = null;
   @state() _notifScope: Scope = "household";
   /** Text for the polite live region (new notifications while the panel is open). */
   @state() _liveMessage = "";
@@ -392,12 +394,14 @@ export class ReadyHomePanel extends LitElement {
   _openNotifications = () => {
     this._closeMenu({ refocus: false });
     this._liveMessage = "";
+    this._centerBaseline = new Set(this._notifications.map((n) => n.id));
     this._centerOpen = true;
   };
 
   _closeNotifications = () => {
     if (!this._centerOpen) return;
     this._centerOpen = false;
+    this._centerBaseline = null;
     void this.updateComplete.then(() =>
       this.shadowRoot?.querySelector<HTMLElement>("[data-notifications-bell]")?.focus(),
     );

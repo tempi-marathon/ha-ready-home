@@ -1,6 +1,8 @@
 /** Ready Home panel views: the notification centre (dialog on desktop, sheet on phones) and the critical banner. */
 
 import { html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { repeat } from "lit/directives/repeat.js";
 import "@tempi-marathon/ha-panel-ui/components/badge/badge.js";
 import "@tempi-marathon/ha-panel-ui/components/callout/callout.js";
 import "@tempi-marathon/ha-panel-ui/components/icon/icon.js";
@@ -93,6 +95,15 @@ function originLabel(host: ReadyHomePanel, n: NotificationDto, showHousehold: bo
   return showHousehold && n.household ? html`<span class="nc-household" data-origin="household">${n.household}</span>` : nothing;
 }
 
+/**
+ * Cards that were already in the list when the centre opened are not live regions (the list is not news).
+ * A card that arrives while the centre is open keeps the callout's own role (alert for warning and
+ * critical, status for info), so a new warning is announced once, when it appears.
+ */
+function liveFor(host: ReadyHomePanel, n: NotificationDto): "none" | undefined {
+  return host._centerBaseline?.has(n.id) === false ? undefined : "none";
+}
+
 function renderItem(host: ReadyHomePanel, n: NotificationDto, showHousehold: boolean, now: number) {
   const severity = asSeverity(n.severity);
   const text = textOf(host, n);
@@ -107,8 +118,16 @@ function renderItem(host: ReadyHomePanel, n: NotificationDto, showHousehold: boo
       data-severity=${severity}
       data-unread=${unread ? "true" : "false"}
     >
-      <hpu-callout class="nc-callout" tone=${SEVERITY_TONE[severity]}>
-        <div class="nc-head">
+      <hpu-callout
+        class="nc-callout"
+        tone=${SEVERITY_TONE[severity]}
+        heading=${text.title}
+        heading-level="3"
+        ?muted=${!unread}
+        accent
+        live=${ifDefined(liveFor(host, n))}
+      >
+        <div slot="meta" class="nc-head">
           <span class="nc-severity">${severityLabel(host, severity)}</span>
           ${originLabel(host, n, showHousehold)}
           ${when ? html`<span class="nc-time">${when}</span>` : nothing}
@@ -116,7 +135,6 @@ function renderItem(host: ReadyHomePanel, n: NotificationDto, showHousehold: boo
             ? html`<hpu-badge class="nc-unread" data-unread-mark tone=${SEVERITY_TONE[severity]}>${host._t("notifications.unread")}</hpu-badge>`
             : nothing}
         </div>
-        <h3 class="nc-title">${text.title}</h3>
         ${text.lines.map((line) => html`<p class="nc-line">${line}</p>`)}
         <div slot="actions" class="nc-actions">
           ${actions.map((a) => renderActionButton(host, n, a))}
@@ -180,7 +198,7 @@ export function renderNotificationCenter(host: ReadyHomePanel) {
       </div>
       ${visible.length
         ? html`<ul class="nc-list" aria-label=${host._t("notifications.title")}>
-            ${visible.map((n) => renderItem(host, n, scope === "all", now))}
+            ${repeat(visible, (n) => n.id, (n) => renderItem(host, n, scope === "all", now))}
           </ul>`
         : html`<div class="nc-empty" data-notifications-empty>
             <hpu-icon class="nc-empty-icon" .path=${MDI_BELL}></hpu-icon>
