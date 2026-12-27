@@ -1,0 +1,1167 @@
+{
+  "format": 1,
+  "data_version": "2026-12-27.1",
+  "disclaimer": {
+    "en": "This is general guidance, not advice for your exact situation. Always follow the instructions of your local authorities and emergency services first.",
+    "nl": "Dit is algemene informatie, geen advies voor jouw precieze situatie. Volg altijd eerst de aanwijzingen van je lokale overheid en de hulpdiensten."
+  },
+  "privacy_note": {
+    "en": "Stored locally in Home Assistant. Everyone who can open the panel can read it. It is never sent anywhere.",
+    "nl": "Lokaal opgeslagen in Home Assistant. Iedereen die het paneel kan openen kan het lezen. Het wordt nergens naartoe gestuurd."
+  },
+  "plans": [
+    {
+      "id": "household",
+      "kind": "household",
+      "title": {
+        "en": "Household plan",
+        "nl": "Huishoudplan"
+      },
+      "intro": {
+        "en": [
+          "A plan you make before something happens, so that everyone knows where to go, whom to call and who does what.",
+          "Fill in what applies to you. Values marked as preset come from public sources for your country; always check them against your local authority."
+        ],
+        "nl": [
+          "Een plan dat je maakt voordat er iets gebeurt, zodat iedereen weet waar je heen gaat, wie je belt en wie wat doet.",
+          "Vul in wat voor jou geldt. Waarden die als voorinstelling zijn gemarkeerd komen uit openbare bronnen voor jouw land; controleer ze altijd bij je gemeente of lokale overheid."
+        ]
+      },
+      "sections": [
+        {
+          "id": "meeting_places",
+          "title": {
+            "en": "Meeting places",
+            "nl": "Verzamelplekken"
+          },
+          "fields": [
+            "meeting_place_near",
+            "meeting_place_far",
+            "out_of_area_contact"
+          ]
+        },
+        {
+          "id": "numbers",
+          "title": {
+            "en": "Important numbers",
+            "nl": "Belangrijke nummers"
+          },
+          "fields": [
+            "important_numbers",
+            "household_contacts"
+          ]
+        },
+        {
+          "id": "information",
+          "title": {
+            "en": "Warnings and information",
+            "nl": "Waarschuwingen en informatie"
+          },
+          "fields": [
+            "warning_services",
+            "radio",
+            "info_links"
+          ]
+        },
+        {
+          "id": "roles",
+          "title": {
+            "en": "Who does what",
+            "nl": "Wie doet wat"
+          },
+          "fields": [
+            "roles"
+          ]
+        },
+        {
+          "id": "people_pets",
+          "title": {
+            "en": "People and pets",
+            "nl": "Mensen en huisdieren"
+          },
+          "fields": [
+            "medical",
+            "pets"
+          ]
+        },
+        {
+          "id": "leaving",
+          "title": {
+            "en": "Leaving home",
+            "nl": "Het huis verlaten"
+          },
+          "fields": [
+            "evacuation_route",
+            "utilities",
+            "notes"
+          ]
+        }
+      ],
+      "checklist": [
+        {
+          "id": "g_1",
+          "text": {
+            "en": "Make sure everyone in the household is accounted for.",
+            "nl": "Controleer of iedereen van het huishouden er is."
+          }
+        },
+        {
+          "id": "g_2",
+          "text": {
+            "en": "Keep phones charged and save battery.",
+            "nl": "Houd telefoons opgeladen en spaar de batterij."
+          }
+        },
+        {
+          "id": "g_3",
+          "text": {
+            "en": "Follow the official information channel for your area.",
+            "nl": "Volg het officiële informatiekanaal voor jouw gebied."
+          }
+        },
+        {
+          "id": "g_4",
+          "text": {
+            "en": "Check the numbers and meeting places in your household plan.",
+            "nl": "Controleer de nummers en verzamelplekken in je huishoudplan."
+          }
+        },
+        {
+          "id": "g_5",
+          "text": {
+            "en": "Look after pets and anyone who needs extra help.",
+            "nl": "Zorg voor huisdieren en voor wie extra hulp nodig heeft."
+          }
+        },
+        {
+          "id": "g_6",
+          "text": {
+            "en": "Check your supplies: water, food, medication, light.",
+            "nl": "Controleer je voorraad: water, eten, medicijnen, licht."
+          }
+        }
+      ]
+    },
+    {
+      "id": "flood",
+      "kind": "scenario",
+      "icon": "flood",
+      "title": {
+        "en": "Flood",
+        "nl": "Overstroming"
+      },
+      "guidance": {
+        "before": {
+          "en": [
+            "Find out whether your home is in an area where flooding can happen and how you would be warned.",
+            "Agree on a higher place to go and the way there, also for pets.",
+            "Know where gas, water and electricity can be switched off.",
+            "Keep important papers, medication and valuables where you can quickly move them upward.",
+            "Remember that electricity, gas, water and internet can fail during a flood."
+          ],
+          "nl": [
+            "Zoek uit of je huis in een gebied ligt waar overstroming kan voorkomen en hoe je dan gewaarschuwd wordt.",
+            "Spreek een hoger gelegen plek af en de weg ernaartoe, ook voor huisdieren.",
+            "Weet waar je gas, water en stroom kunt afsluiten.",
+            "Bewaar belangrijke papieren, medicijnen en kostbaarheden waar je ze snel naar boven kunt brengen.",
+            "Houd er rekening mee dat stroom, gas, water en internet bij een overstroming kunnen uitvallen."
+          ]
+        },
+        "during": {
+          "en": [
+            "Follow the instructions of the authorities and the information on regional radio and warning services.",
+            "Go to a higher floor or higher ground when told to, or when water starts to rise.",
+            "Do not walk, swim or drive through flood water.",
+            "Stay away from electrical equipment that is wet or standing in water.",
+            "Keep your phone and a battery radio charged."
+          ],
+          "nl": [
+            "Volg de aanwijzingen van de overheid en de informatie op regionale radio en waarschuwingsdiensten.",
+            "Ga naar een hogere verdieping of hoger gelegen plek als dat gevraagd wordt of als het water stijgt.",
+            "Loop, zwem of rijd niet door overstroomd gebied.",
+            "Blijf uit de buurt van elektrische apparaten die nat zijn of in water staan.",
+            "Houd je telefoon en een radio op batterijen opgeladen."
+          ]
+        },
+        "after": {
+          "en": [
+            "Return home only when the authorities say it is safe.",
+            "Take photos of damage before you clean up.",
+            "Ask the local authority whether tap water is safe, and do not eat food that touched flood water.",
+            "Have the electrical installation checked before you switch it back on."
+          ],
+          "nl": [
+            "Ga pas terug naar huis als de overheid zegt dat het veilig is.",
+            "Maak foto's van schade voordat je gaat opruimen.",
+            "Vraag de gemeente of het kraanwater veilig is en eet geen voedsel dat met overstromingswater in aanraking kwam.",
+            "Laat de elektrische installatie controleren voordat je die weer aanzet."
+          ]
+        }
+      },
+      "sections": [
+        {
+          "id": "flood_local",
+          "title": {
+            "en": "Your situation",
+            "nl": "Jouw situatie"
+          },
+          "fields": [
+            "flood_high_ground",
+            "flood_valuables"
+          ]
+        }
+      ],
+      "checklist": [
+        {
+          "id": "flood_1",
+          "text": {
+            "en": "Follow the instructions of the authorities.",
+            "nl": "Volg de aanwijzingen van de overheid."
+          }
+        },
+        {
+          "id": "flood_2",
+          "text": {
+            "en": "Move people and pets to a higher floor or higher ground.",
+            "nl": "Breng mensen en huisdieren naar een hogere verdieping of hoger gelegen plek."
+          }
+        },
+        {
+          "id": "flood_3",
+          "text": {
+            "en": "Switch off gas and electricity only if it is safe to do so.",
+            "nl": "Sluit gas en stroom alleen af als dat veilig kan."
+          }
+        },
+        {
+          "id": "flood_4",
+          "text": {
+            "en": "Move important papers, medication and electronics upward.",
+            "nl": "Breng belangrijke papieren, medicijnen en elektronica naar boven."
+          }
+        },
+        {
+          "id": "flood_5",
+          "text": {
+            "en": "Do not walk or drive through flood water.",
+            "nl": "Loop of rijd niet door overstroomd gebied."
+          }
+        },
+        {
+          "id": "flood_6",
+          "text": {
+            "en": "Keep a phone and a radio charged and listen to the official information.",
+            "nl": "Houd een telefoon en radio opgeladen en luister naar de officiële informatie."
+          }
+        },
+        {
+          "id": "flood_7",
+          "text": {
+            "en": "Leave when you are told to evacuate.",
+            "nl": "Vertrek als je het advies krijgt te evacueren."
+          }
+        }
+      ]
+    },
+    {
+      "id": "fire",
+      "kind": "scenario",
+      "icon": "fire",
+      "title": {
+        "en": "Fire",
+        "nl": "Brand"
+      },
+      "guidance": {
+        "before": {
+          "en": [
+            "Fit smoke alarms and test them regularly.",
+            "Agree on two ways out where possible and a meeting place outside, and practise it with everyone, children included.",
+            "Keep escape routes clear.",
+            "Know where the extinguisher or fire blanket is and who can use it."
+          ],
+          "nl": [
+            "Plaats rookmelders en test ze regelmatig.",
+            "Spreek waar mogelijk twee uitgangen af en een verzamelplek buiten, en oefen dit met iedereen, ook met kinderen.",
+            "Houd vluchtroutes vrij.",
+            "Weet waar de brandblusser of blusdeken is en wie ermee kan werken."
+          ]
+        },
+        "during": {
+          "en": [
+            "Get everyone out first and stay out.",
+            "Close doors behind you to slow the fire, and stay low if there is smoke.",
+            "Call the emergency number from a safe place.",
+            "Do not use lifts and do not go back inside for belongings or pets."
+          ],
+          "nl": [
+            "Breng eerst iedereen naar buiten en blijf buiten.",
+            "Sluit deuren achter je om het vuur te vertragen en blijf laag bij rook.",
+            "Bel het alarmnummer vanaf een veilige plek.",
+            "Gebruik geen lift en ga niet terug naar binnen voor spullen of huisdieren."
+          ]
+        },
+        "after": {
+          "en": [
+            "Do not go back in until the fire service says it is safe.",
+            "Get medical advice for anyone who breathed in smoke.",
+            "Tell people who need to know, such as your insurer."
+          ],
+          "nl": [
+            "Ga pas terug naar binnen als de brandweer zegt dat het veilig is.",
+            "Vraag medisch advies voor iedereen die rook heeft ingeademd.",
+            "Informeer wie dat moet weten, zoals je verzekeraar."
+          ]
+        }
+      },
+      "sections": [
+        {
+          "id": "fire_local",
+          "title": {
+            "en": "Your situation",
+            "nl": "Jouw situatie"
+          },
+          "fields": [
+            "fire_escape_route",
+            "fire_extinguisher_location"
+          ]
+        }
+      ],
+      "checklist": [
+        {
+          "id": "fire_1",
+          "text": {
+            "en": "Get everyone out and stay out.",
+            "nl": "Breng iedereen naar buiten en blijf buiten."
+          }
+        },
+        {
+          "id": "fire_2",
+          "text": {
+            "en": "Call the emergency number from a safe place.",
+            "nl": "Bel het alarmnummer vanaf een veilige plek."
+          }
+        },
+        {
+          "id": "fire_3",
+          "text": {
+            "en": "Close doors behind you.",
+            "nl": "Sluit deuren achter je."
+          }
+        },
+        {
+          "id": "fire_4",
+          "text": {
+            "en": "Go to the meeting place and count everyone.",
+            "nl": "Ga naar de verzamelplek en tel iedereen."
+          }
+        },
+        {
+          "id": "fire_5",
+          "text": {
+            "en": "Do not go back inside for belongings.",
+            "nl": "Ga niet terug naar binnen voor spullen."
+          }
+        },
+        {
+          "id": "fire_6",
+          "text": {
+            "en": "Tell the fire service about missing people or pets.",
+            "nl": "Meld vermiste mensen of huisdieren bij de brandweer."
+          }
+        }
+      ]
+    },
+    {
+      "id": "power_outage",
+      "kind": "scenario",
+      "icon": "power_outage",
+      "title": {
+        "en": "Power outage",
+        "nl": "Stroomstoring"
+      },
+      "guidance": {
+        "before": {
+          "en": [
+            "Think about what in your home depends on electricity: heating, water, lifts, medical devices, internet, phone charging.",
+            "Keep torches, spare batteries and a battery or crank radio.",
+            "Agree with family or neighbours who helps whom and who does what.",
+            "Keep phones and power banks charged when bad weather is expected."
+          ],
+          "nl": [
+            "Bedenk wat er in je huis van stroom afhangt: verwarming, water, liften, medische apparaten, internet, telefoon opladen.",
+            "Zorg voor zaklampen, reservebatterijen en een radio op batterijen of een dynamo.",
+            "Spreek met familie of buren af wie wie helpt en wie wat doet.",
+            "Houd telefoons en powerbanks opgeladen als slecht weer wordt verwacht."
+          ]
+        },
+        "during": {
+          "en": [
+            "Check whether only your home or the whole street is affected.",
+            "Use a torch rather than candles.",
+            "Keep the fridge and freezer closed as much as possible.",
+            "Unplug sensitive appliances so they are not damaged when power returns.",
+            "Never use a barbecue, camping stove or generator indoors: carbon monoxide is dangerous.",
+            "Check on neighbours who may need help."
+          ],
+          "nl": [
+            "Controleer of alleen jouw huis of de hele straat zonder stroom zit.",
+            "Gebruik een zaklamp in plaats van kaarsen.",
+            "Houd koelkast en vriezer zoveel mogelijk dicht.",
+            "Haal gevoelige apparaten uit het stopcontact zodat ze niet beschadigen als de stroom terugkomt.",
+            "Gebruik nooit een barbecue, kooktoestel of generator binnen: koolmonoxide is gevaarlijk.",
+            "Ga na of buren hulp nodig hebben."
+          ]
+        },
+        "after": {
+          "en": [
+            "Switch appliances back on one by one.",
+            "Throw away food that may have gone unsafe if the fridge or freezer stayed warm for long.",
+            "Recharge phones, radios and torches."
+          ],
+          "nl": [
+            "Zet apparaten een voor een weer aan.",
+            "Gooi voedsel weg dat onveilig geworden kan zijn als koelkast of vriezer lang warm is geweest.",
+            "Laad telefoons, radio's en zaklampen weer op."
+          ]
+        }
+      },
+      "sections": [
+        {
+          "id": "power_outage_local",
+          "title": {
+            "en": "Your situation",
+            "nl": "Jouw situatie"
+          },
+          "fields": [
+            "outage_light_heat",
+            "outage_medical_power"
+          ]
+        }
+      ],
+      "checklist": [
+        {
+          "id": "power_outage_1",
+          "text": {
+            "en": "Check whether the neighbours are affected too.",
+            "nl": "Controleer of de buren ook zonder stroom zitten."
+          }
+        },
+        {
+          "id": "power_outage_2",
+          "text": {
+            "en": "Use torches, not candles.",
+            "nl": "Gebruik zaklampen, geen kaarsen."
+          }
+        },
+        {
+          "id": "power_outage_3",
+          "text": {
+            "en": "Keep the fridge and freezer closed.",
+            "nl": "Houd koelkast en vriezer dicht."
+          }
+        },
+        {
+          "id": "power_outage_4",
+          "text": {
+            "en": "Unplug sensitive appliances.",
+            "nl": "Haal gevoelige apparaten uit het stopcontact."
+          }
+        },
+        {
+          "id": "power_outage_5",
+          "text": {
+            "en": "Make sure medical devices have a power source.",
+            "nl": "Zorg dat medische apparaten stroom hebben."
+          }
+        },
+        {
+          "id": "power_outage_6",
+          "text": {
+            "en": "Tune a battery radio to the official information channel.",
+            "nl": "Zet een radio op batterijen op het officiële informatiekanaal."
+          }
+        },
+        {
+          "id": "power_outage_7",
+          "text": {
+            "en": "Check on neighbours who may need help.",
+            "nl": "Ga na of buren hulp nodig hebben."
+          }
+        }
+      ]
+    },
+    {
+      "id": "earthquake",
+      "kind": "scenario",
+      "icon": "earthquake",
+      "title": {
+        "en": "Earthquake",
+        "nl": "Aardbeving"
+      },
+      "guidance": {
+        "before": {
+          "en": [
+            "Secure heavy furniture and objects that could fall.",
+            "Decide on safe spots in every room: under sturdy furniture and away from windows.",
+            "Know how to switch off gas and water.",
+            "Keep sturdy shoes and a torch within reach of the beds."
+          ],
+          "nl": [
+            "Zet zwaar meubilair en voorwerpen die kunnen vallen vast.",
+            "Bepaal in elke kamer veilige plekken: onder stevig meubilair en weg van ramen.",
+            "Weet hoe je gas en water afsluit.",
+            "Houd stevige schoenen en een zaklamp binnen handbereik van de bedden."
+          ]
+        },
+        "during": {
+          "en": [
+            "Drop to the floor, take cover under sturdy furniture and hold on until the shaking stops.",
+            "Stay away from windows, mirrors and heavy furniture. Do not rely on a doorway.",
+            "Outdoors, move away from buildings, trees and power lines.",
+            "Do not run outside while the ground is shaking."
+          ],
+          "nl": [
+            "Ga op de grond zitten, schuil onder stevig meubilair en houd je vast tot het schudden stopt.",
+            "Blijf weg van ramen, spiegels en zwaar meubilair. Vertrouw niet op een deuropening.",
+            "Ga buiten weg van gebouwen, bomen en elektriciteitsleidingen.",
+            "Ren niet naar buiten terwijl de grond beweegt."
+          ]
+        },
+        "after": {
+          "en": [
+            "Expect aftershocks.",
+            "Check yourself and others for injuries.",
+            "If you smell gas, open windows, leave, and switch off the gas only if it is safe.",
+            "Use stairs, not lifts, and follow official information.",
+            "Send messages rather than call, to keep phone lines free."
+          ],
+          "nl": [
+            "Reken op nabevingen.",
+            "Controleer jezelf en anderen op verwondingen.",
+            "Ruik je gas, open dan ramen, ga naar buiten en sluit het gas alleen af als dat veilig kan.",
+            "Gebruik de trap, geen lift, en volg de officiële informatie.",
+            "Stuur berichtjes in plaats van te bellen, zodat lijnen vrij blijven."
+          ]
+        }
+      },
+      "sections": [
+        {
+          "id": "earthquake_local",
+          "title": {
+            "en": "Your situation",
+            "nl": "Jouw situatie"
+          },
+          "fields": [
+            "quake_safe_spots",
+            "quake_gas_shutoff"
+          ]
+        }
+      ],
+      "checklist": [
+        {
+          "id": "earthquake_1",
+          "text": {
+            "en": "Drop, cover and hold on until the shaking stops.",
+            "nl": "Ga zitten, schuil en houd je vast tot het schudden stopt."
+          }
+        },
+        {
+          "id": "earthquake_2",
+          "text": {
+            "en": "Stay away from windows and heavy furniture.",
+            "nl": "Blijf weg van ramen en zwaar meubilair."
+          }
+        },
+        {
+          "id": "earthquake_3",
+          "text": {
+            "en": "When it stops, check people for injuries.",
+            "nl": "Controleer na afloop mensen op verwondingen."
+          }
+        },
+        {
+          "id": "earthquake_4",
+          "text": {
+            "en": "Switch off gas only if you suspect a leak and it is safe.",
+            "nl": "Sluit gas alleen af als je een lek vermoedt en het veilig kan."
+          }
+        },
+        {
+          "id": "earthquake_5",
+          "text": {
+            "en": "Expect aftershocks.",
+            "nl": "Reken op nabevingen."
+          }
+        },
+        {
+          "id": "earthquake_6",
+          "text": {
+            "en": "Use stairs, not lifts.",
+            "nl": "Gebruik de trap, geen lift."
+          }
+        },
+        {
+          "id": "earthquake_7",
+          "text": {
+            "en": "Follow the official information.",
+            "nl": "Volg de officiële informatie."
+          }
+        }
+      ]
+    },
+    {
+      "id": "heatwave",
+      "kind": "scenario",
+      "icon": "heatwave",
+      "title": {
+        "en": "Heatwave",
+        "nl": "Hittegolf"
+      },
+      "guidance": {
+        "before": {
+          "en": [
+            "Know the coolest room in your home and how to shade it.",
+            "Plan for older people, babies, people with health problems and pets.",
+            "Ask your doctor or pharmacist how heat affects your medication.",
+            "Keep enough drinking water."
+          ],
+          "nl": [
+            "Weet welke kamer het koelst is en hoe je die schaduwrijk houdt.",
+            "Maak een plan voor ouderen, baby's, mensen met gezondheidsproblemen en huisdieren.",
+            "Vraag je huisarts of apotheker hoe warmte je medicijnen beïnvloedt.",
+            "Zorg voor genoeg drinkwater."
+          ]
+        },
+        "during": {
+          "en": [
+            "Stay in the coolest place and keep curtains closed on the sunny side.",
+            "Drink regularly; do not wait until you are thirsty.",
+            "Avoid hard effort in the hottest hours.",
+            "Never leave people or pets in a parked car.",
+            "Check on older people, small children, neighbours and pets.",
+            "Heavy sweating, dizziness, headache or nausea can be signs of heat exhaustion; confusion or hot, dry skin can be heat stroke and is an emergency."
+          ],
+          "nl": [
+            "Blijf op de koelste plek en houd gordijnen aan de zonkant dicht.",
+            "Drink regelmatig; wacht niet tot je dorst hebt.",
+            "Vermijd zware inspanning in de heetste uren.",
+            "Laat nooit mensen of dieren achter in een geparkeerde auto.",
+            "Ga langs bij ouderen, jonge kinderen, buren en huisdieren.",
+            "Veel zweten, duizeligheid, hoofdpijn of misselijkheid kunnen tekenen zijn van uitputting door hitte; verwardheid of hete, droge huid kan een hitteberoerte zijn en is een noodgeval."
+          ]
+        },
+        "after": {
+          "en": [
+            "Keep drinking and rest.",
+            "Keep checking on people who are vulnerable until it cools down."
+          ],
+          "nl": [
+            "Blijf drinken en rust uit.",
+            "Blijf bij kwetsbare mensen langsgaan tot het afkoelt."
+          ]
+        }
+      },
+      "sections": [
+        {
+          "id": "heatwave_local",
+          "title": {
+            "en": "Your situation",
+            "nl": "Jouw situatie"
+          },
+          "fields": [
+            "heat_cool_room",
+            "heat_check_on"
+          ]
+        }
+      ],
+      "checklist": [
+        {
+          "id": "heatwave_1",
+          "text": {
+            "en": "Stay in the coolest room and keep the sun out.",
+            "nl": "Blijf in de koelste kamer en houd de zon buiten."
+          }
+        },
+        {
+          "id": "heatwave_2",
+          "text": {
+            "en": "Drink regularly.",
+            "nl": "Drink regelmatig."
+          }
+        },
+        {
+          "id": "heatwave_3",
+          "text": {
+            "en": "Avoid hard effort in the hottest hours.",
+            "nl": "Vermijd zware inspanning in de heetste uren."
+          }
+        },
+        {
+          "id": "heatwave_4",
+          "text": {
+            "en": "Check on older people, children, neighbours and pets.",
+            "nl": "Ga langs bij ouderen, kinderen, buren en huisdieren."
+          }
+        },
+        {
+          "id": "heatwave_5",
+          "text": {
+            "en": "Never leave people or pets in a parked car.",
+            "nl": "Laat nooit mensen of dieren achter in een geparkeerde auto."
+          }
+        },
+        {
+          "id": "heatwave_6",
+          "text": {
+            "en": "Know the signs of heat exhaustion and heat stroke.",
+            "nl": "Ken de tekenen van uitputting door hitte en hitteberoerte."
+          }
+        }
+      ]
+    },
+    {
+      "id": "winter_storm",
+      "kind": "scenario",
+      "icon": "winter_storm",
+      "title": {
+        "en": "Winter storm",
+        "nl": "Winterstorm"
+      },
+      "guidance": {
+        "before": {
+          "en": [
+            "Check that your heating works and how you would stay warm without it.",
+            "Keep warm clothes, blankets and a torch ready.",
+            "Protect pipes that could freeze.",
+            "Keep phones charged and avoid travelling during warnings."
+          ],
+          "nl": [
+            "Controleer of je verwarming werkt en hoe je warm blijft zonder.",
+            "Houd warme kleding, dekens en een zaklamp klaar.",
+            "Bescherm leidingen die kunnen bevriezen.",
+            "Houd telefoons opgeladen en reis niet tijdens waarschuwingen."
+          ]
+        },
+        "during": {
+          "en": [
+            "Stay indoors and stay off the roads.",
+            "Keep warm in one room and wear layers.",
+            "Never use a barbecue, camping stove or generator indoors: carbon monoxide is dangerous.",
+            "Check on neighbours, especially older people.",
+            "Shivering, slurred speech or confusion can be signs of hypothermia and need urgent help."
+          ],
+          "nl": [
+            "Blijf binnen en blijf van de weg.",
+            "Houd je warm in een kamer en draag meerdere lagen.",
+            "Gebruik nooit een barbecue, kooktoestel of generator binnen: koolmonoxide is gevaarlijk.",
+            "Ga langs bij buren, vooral bij ouderen.",
+            "Rillen, onduidelijk praten of verwardheid kunnen tekenen zijn van onderkoeling en vragen om snelle hulp."
+          ]
+        },
+        "after": {
+          "en": [
+            "Be careful of ice, fallen branches and power lines.",
+            "Let frozen pipes thaw slowly and check for leaks.",
+            "Check on neighbours."
+          ],
+          "nl": [
+            "Wees voorzichtig met ijs, afgebroken takken en elektriciteitsleidingen.",
+            "Laat bevroren leidingen langzaam ontdooien en controleer op lekkage.",
+            "Ga langs bij buren."
+          ]
+        }
+      },
+      "sections": [
+        {
+          "id": "winter_storm_local",
+          "title": {
+            "en": "Your situation",
+            "nl": "Jouw situatie"
+          },
+          "fields": [
+            "winter_heat_source",
+            "winter_water_pipes"
+          ]
+        }
+      ],
+      "checklist": [
+        {
+          "id": "winter_storm_1",
+          "text": {
+            "en": "Stay indoors and off the roads.",
+            "nl": "Blijf binnen en blijf van de weg."
+          }
+        },
+        {
+          "id": "winter_storm_2",
+          "text": {
+            "en": "Keep warm in one room.",
+            "nl": "Houd je warm in een kamer."
+          }
+        },
+        {
+          "id": "winter_storm_3",
+          "text": {
+            "en": "Use any alternative heating only with ventilation and never a barbecue indoors.",
+            "nl": "Gebruik alternatieve verwarming alleen met ventilatie en nooit een barbecue binnen."
+          }
+        },
+        {
+          "id": "winter_storm_4",
+          "text": {
+            "en": "Protect pipes from freezing.",
+            "nl": "Bescherm leidingen tegen bevriezen."
+          }
+        },
+        {
+          "id": "winter_storm_5",
+          "text": {
+            "en": "Keep phones charged.",
+            "nl": "Houd telefoons opgeladen."
+          }
+        },
+        {
+          "id": "winter_storm_6",
+          "text": {
+            "en": "Check on neighbours.",
+            "nl": "Ga langs bij buren."
+          }
+        },
+        {
+          "id": "winter_storm_7",
+          "text": {
+            "en": "Watch for signs of hypothermia.",
+            "nl": "Let op tekenen van onderkoeling."
+          }
+        }
+      ]
+    }
+  ],
+  "fields": {
+    "meeting_place_near": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Meeting place near home",
+        "nl": "Verzamelplek bij huis"
+      },
+      "hint": {
+        "en": "A place everyone can reach on foot, for example in front of the building or at a neighbour's.",
+        "nl": "Een plek die iedereen te voet kan bereiken, bijvoorbeeld voor het huis of bij een buur."
+      }
+    },
+    "meeting_place_far": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Meeting place outside the neighbourhood",
+        "nl": "Verzamelplek buiten de buurt"
+      },
+      "hint": {
+        "en": "Where to meet if you cannot go home or the neighbourhood is closed off.",
+        "nl": "Waar jullie afspreken als je niet naar huis kunt of de buurt is afgesloten."
+      }
+    },
+    "out_of_area_contact": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Contact person elsewhere",
+        "nl": "Contactpersoon elders"
+      },
+      "hint": {
+        "en": "One relative or friend outside your area whom everyone calls or messages, with their phone number.",
+        "nl": "Een familielid of vriend buiten jullie regio die iedereen belt of appt, met telefoonnummer."
+      }
+    },
+    "important_numbers": {
+      "type": "list",
+      "item": "labelled_value",
+      "preset": "emergency_numbers",
+      "value_format": "phone",
+      "label": {
+        "en": "Emergency numbers",
+        "nl": "Alarmnummers"
+      },
+      "hint": {
+        "en": "Numbers to call when someone is in danger. Values for your country come from public sources; check them.",
+        "nl": "Nummers om te bellen als iemand in gevaar is. Waarden voor jouw land komen uit openbare bronnen; controleer ze."
+      }
+    },
+    "household_contacts": {
+      "type": "list",
+      "item": "labelled_value",
+      "preset": null,
+      "value_format": "phone",
+      "label": {
+        "en": "Other important numbers",
+        "nl": "Andere belangrijke nummers"
+      },
+      "hint": {
+        "en": "For example your doctor, a neighbour, the school, work or your insurer.",
+        "nl": "Bijvoorbeeld je huisarts, een buur, school, werk of verzekeraar."
+      }
+    },
+    "warning_services": {
+      "type": "list",
+      "item": "service",
+      "preset": "warning_services",
+      "value_format": "free",
+      "label": {
+        "en": "How the authorities warn people",
+        "nl": "Hoe de overheid waarschuwt"
+      },
+      "hint": {
+        "en": "Official warning services where you live. Check which ones apply to you and whether you must install or switch on something.",
+        "nl": "Officiële waarschuwingsdiensten waar je woont. Controleer welke voor jou gelden en of je iets moet installeren of aanzetten."
+      }
+    },
+    "radio": {
+      "type": "list",
+      "item": "labelled_value",
+      "preset": "radio",
+      "value_format": "frequency",
+      "label": {
+        "en": "Radio for emergency information",
+        "nl": "Radio voor noodinformatie"
+      },
+      "hint": {
+        "en": "Stations or frequencies that give official information. Frequencies often depend on where you are; add the one you can receive.",
+        "nl": "Zenders of frequenties met officiële informatie. Frequenties hangen vaak af van waar je bent; voeg toe wat je kunt ontvangen."
+      }
+    },
+    "info_links": {
+      "type": "list",
+      "item": "link",
+      "preset": "info_links",
+      "value_format": "free",
+      "label": {
+        "en": "Official information pages",
+        "nl": "Officiële informatiepagina's"
+      },
+      "hint": {
+        "en": "Pages of the authorities where you can read more.",
+        "nl": "Pagina's van de overheid waar je meer kunt lezen."
+      }
+    },
+    "roles": {
+      "type": "list",
+      "item": "labelled_value",
+      "preset": null,
+      "value_format": "free",
+      "label": {
+        "en": "Who does what",
+        "nl": "Wie doet wat"
+      },
+      "hint": {
+        "en": "Give every task a name, for example who takes the children, the pets, the go-bag or switches off the gas.",
+        "nl": "Geef elke taak een naam, bijvoorbeeld wie de kinderen, de huisdieren of de noodtas pakt of het gas afsluit."
+      }
+    },
+    "medical": {
+      "type": "text",
+      "max": 2000,
+      "label": {
+        "en": "Medical information",
+        "nl": "Medische gegevens"
+      },
+      "hint": {
+        "en": "Allergies, medication, medical devices, doctors. Stored locally in Home Assistant and visible to everyone who can open the panel.",
+        "nl": "Allergieën, medicijnen, medische apparaten, artsen. Lokaal opgeslagen in Home Assistant en zichtbaar voor iedereen die het paneel kan openen."
+      },
+      "private": true
+    },
+    "pets": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Pets",
+        "nl": "Huisdieren"
+      },
+      "hint": {
+        "en": "Where they stay, carriers, food, the vet's number.",
+        "nl": "Waar ze verblijven, manden, voer, het nummer van de dierenarts."
+      }
+    },
+    "evacuation_route": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Way out of the house and the area",
+        "nl": "Route uit huis en uit de buurt"
+      },
+      "hint": {
+        "en": "Your main route and an alternative, and how you leave if you cannot drive.",
+        "nl": "Je hoofdroute en een alternatief, en hoe je vertrekt als je niet kunt rijden."
+      }
+    },
+    "utilities": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Gas, water and electricity",
+        "nl": "Gas, water en stroom"
+      },
+      "hint": {
+        "en": "Where each can be switched off and who knows how.",
+        "nl": "Waar je ze kunt afsluiten en wie weet hoe."
+      }
+    },
+    "notes": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Other notes",
+        "nl": "Overige notities"
+      },
+      "hint": {
+        "en": "Anything else your household should know.",
+        "nl": "Alles wat je huishouden verder moet weten."
+      }
+    },
+    "flood_high_ground": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Where we go if the water rises",
+        "nl": "Waar we heen gaan als het water stijgt"
+      },
+      "hint": {
+        "en": "A higher floor or higher ground nearby, and the way there.",
+        "nl": "Een hogere verdieping of hoger gelegen plek in de buurt, en de weg ernaartoe."
+      }
+    },
+    "flood_valuables": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "What we move up first",
+        "nl": "Wat we eerst naar boven brengen"
+      },
+      "hint": {
+        "en": "Papers, medication, electronics and other things worth saving.",
+        "nl": "Papieren, medicijnen, elektronica en andere dingen die je wilt redden."
+      }
+    },
+    "fire_escape_route": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Our escape routes",
+        "nl": "Onze vluchtroutes"
+      },
+      "hint": {
+        "en": "Two ways out where possible, and who helps whom.",
+        "nl": "Waar mogelijk twee uitgangen, en wie wie helpt."
+      }
+    },
+    "fire_extinguisher_location": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Where the extinguisher and alarms are",
+        "nl": "Waar blusser en melders zijn"
+      },
+      "hint": {
+        "en": "Fire extinguisher, fire blanket and smoke alarms.",
+        "nl": "Brandblusser, blusdeken en rookmelders."
+      }
+    },
+    "outage_light_heat": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Light, heating and cooking without power",
+        "nl": "Licht, verwarming en koken zonder stroom"
+      },
+      "hint": {
+        "en": "What you use, where it is kept, and how you use it safely.",
+        "nl": "Wat je gebruikt, waar het ligt en hoe je het veilig gebruikt."
+      }
+    },
+    "outage_medical_power": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Things that need power for health",
+        "nl": "Wat stroom nodig heeft voor de gezondheid"
+      },
+      "hint": {
+        "en": "Medical devices, medication that must stay cold, and the backup plan.",
+        "nl": "Medische apparaten, medicijnen die koel moeten blijven, en het noodplan."
+      }
+    },
+    "quake_safe_spots": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Safe spots in each room",
+        "nl": "Veilige plekken per kamer"
+      },
+      "hint": {
+        "en": "Sturdy furniture to shelter under and places away from windows.",
+        "nl": "Stevig meubilair om onder te schuilen en plekken weg van ramen."
+      }
+    },
+    "quake_gas_shutoff": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Gas and water shut-off",
+        "nl": "Gas en water afsluiten"
+      },
+      "hint": {
+        "en": "Where the main taps and switches are and who can operate them.",
+        "nl": "Waar de hoofdkranen en schakelaars zijn en wie ze kan bedienen."
+      }
+    },
+    "heat_cool_room": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Coolest room and how we keep it cool",
+        "nl": "Koelste kamer en hoe we die koel houden"
+      },
+      "hint": {
+        "en": "Shading, ventilation at night, a place to go if home gets too hot.",
+        "nl": "Zonwering, 's nachts ventileren, een plek om heen te gaan als het thuis te warm wordt."
+      }
+    },
+    "heat_check_on": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Who we check on",
+        "nl": "Bij wie we langsgaan"
+      },
+      "hint": {
+        "en": "Older relatives, neighbours, small children and pets, with phone numbers.",
+        "nl": "Oudere familieleden, buren, jonge kinderen en huisdieren, met telefoonnummers."
+      }
+    },
+    "winter_heat_source": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Staying warm if the heating fails",
+        "nl": "Warm blijven als de verwarming uitvalt"
+      },
+      "hint": {
+        "en": "One room to stay in, blankets, and any safe alternative heat source.",
+        "nl": "Een kamer om in te blijven, dekens en eventueel een veilige alternatieve warmtebron."
+      }
+    },
+    "winter_water_pipes": {
+      "type": "text",
+      "max": 1000,
+      "label": {
+        "en": "Protecting pipes and the house",
+        "nl": "Leidingen en huis beschermen"
+      },
+      "hint": {
+        "en": "What you do before and during a hard frost.",
+        "nl": "Wat je doet voor en tijdens strenge vorst."
+      }
+    }
+  }
+}
